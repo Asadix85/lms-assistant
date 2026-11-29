@@ -5057,7 +5057,7 @@ Mobile More Page
   }
 }
 .sidebar {
-  width: 240px !important;
+  width: 237px !important;
   padding: 0.8rem 0.6rem;
 }
 
@@ -6466,4 +6466,797 @@ button.card-link, a.card-link {
   .arch-dot { display: none; }
 }
 @media print {
-  .sidebar, .topbar,
+  .sidebar, .topbar, .bottom-nav, .doc-toc, .doc-search-row, .doc-progress, .abt-tabs, .doc-cta, .site-footer { display: none !important; }
+  body { background: #fff; color: #000; display: block; }
+  .doc-layout { grid-template-columns: 1fr; }
+  .card, .doc-hero { box-shadow: none !important; background: #fff !important; border: 1px solid #ddd !important; backdrop-filter: none !important; }
+  .doc-sec { break-inside: avoid; }
+  details { open: true; }
+  details > *:not(summary) { display: block !important; }
+}
+
+/* =========================================================================
+   FX — چیدمان دو‌ردیفی: ابزارها بالا، فیلترها پایین
+   ========================================================================= */
+.fx-gone { display: none !important; }
+.fx-stack { display: flex; flex-direction: column; gap: .5rem; }
+
+.fx-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+}
+
+/* ظرف‌ها فقط نگهدارنده‌اند؛ فرزندانشان مستقیم در ردیف می‌نشینند */
+.fx-row > .fx-seg,
+.fx-row .lib-topic-pills,
+.fx-row .lib-view-toggle,
+.fx-row .filter-bar,
+.fx-row .crs-pills,
+.fx-row .adm-pills,
+.fx-row .cal-chips { display: contents; }
+
+.fx-row .lib-topic-nav {
+  background: transparent !important;
+  border-color: transparent !important;
+  padding: 0 !important;
+}
+
+/* ---------- ردیف ابزار ---------- */
+.fx-tools > .search-box,
+.fx-tools > [class*="-search"] {
+  flex: 1 1 230px;
+  min-width: 200px;
+  max-width: 420px;
+  padding: .3rem .95rem;
+  min-height: 38px;
+}
+.fx-tools .search-box input { font-size: .86rem; padding: .35rem 0; }
+.fx-tools .search-ico { font-size: .9rem; }
+
+.fx-tools select,
+.fx-tools select.input {
+  flex: 0 0 auto;
+  width: auto !important;
+  min-width: 148px !important;
+  max-width: 220px;
+  height: 38px;
+  padding: .3rem 1.9rem .3rem .9rem !important;
+  font-size: .82rem !important;
+  border-radius: 999px !important;
+}
+
+.fx-tools .lq-btn,
+.fx-tools .btn {
+  flex: 0 0 auto;
+  min-height: 38px !important;
+  padding: .42rem 1rem !important;
+  font-size: .82rem !important;
+}
+.fx-tools .lq-btn.lq-lg { min-height: 38px !important; font-size: .82rem !important; }
+.fx-tools .lq-ico { width: 1.1em; height: 1.1em; }
+
+.fx-tools [class*="-vt"],
+.fx-tools [class*="-viewtoggle"],
+.fx-tools .lib-view-toggle { flex: 0 0 auto; padding: .18rem !important; gap: .12rem !important; }
+.fx-tools [class*="-vt"] button,
+.fx-tools [class*="-viewtoggle"] button,
+.fx-tools .lib-view-btn {
+  width: 32px !important; height: 32px !important; min-height: 32px !important;
+  font-size: .85rem !important; padding: 0 !important;
+}
+
+/* ---------- ردیف فیلتر ---------- */
+.fx-chips .lq-chip,
+.fx-chips .crs-pill, .fx-chips .asg-pill, .fx-chips .wal-pill,
+.fx-chips .cnt-pill, .fx-chips .chg-pill, .fx-chips .qra-pill,
+.fx-chips .adm-pill, .fx-chips .adm-tab, .fx-chips .crs-tab,
+.fx-chips .stg-tab, .fx-chips .mx-tab, .fx-chips .lib-pill,
+.fx-chips .cal-chip-btn, .fx-chips .sup-pill {
+  flex: 0 0 auto;
+  min-height: 34px !important;
+  padding: .32rem .85rem !important;
+  font-size: .8rem !important;
+  border-radius: 999px !important;
+  gap: .32rem;
+}
+.fx-chips .lq-chip b,
+.fx-chips [class*="-pill"] b,
+.fx-chips [class*="-tab"] b,
+.fx-chips .lib-pill-count { font-size: .72rem !important; opacity: .72; }
+.fx-chips .mx-tab-ico,
+.fx-chips .crs-tab > span:first-child,
+.fx-chips .stg-tab > span:first-child,
+.fx-chips .adm-tab > span:first-child { font-size: .9rem; }
+
+.fx-chips .lq-btn, .fx-chips .btn {
+  min-height: 34px !important; padding: .32rem .85rem !important; font-size: .8rem !important;
+}
+.fx-chips .lq-link { min-height: 32px !important; padding: .26rem .75rem !important; font-size: .76rem !important; }
+.fx-chips .crs-pill-sep { width: 1px; height: 18px; margin-inline: .15rem; }
+.fx-chips [class*="-saved"] > span:first-child,
+.fx-chips .crs-muted, .fx-chips .wal-muted, .fx-chips .cnt-muted,
+.fx-chips .chg-muted, .fx-chips .qra-muted, .fx-chips .mx-muted { font-size: .74rem; white-space: nowrap; }
+.fx-chips [class*="-sv"] { padding: .14rem .24rem .14rem .7rem !important; }
+.fx-chips [class*="-sv"] button { font-size: .76rem !important; }
+
+/* جستجوی کتابخانه در صفحهٔ درس (بیرون از toolbar) */
+.fx-tools > .search-box:has(#lib-q) { max-width: 520px; }
+
+@media (max-width: 900px) {
+  .fx-tools > .search-box,
+  .fx-tools > [class*="-search"] { flex: 1 1 100%; max-width: none; }
+  .fx-tools select, .fx-tools select.input { flex: 1 1 140px; min-width: 130px !important; }
+  .fx-row { gap: .35rem; }
+  .fx-chips .lq-chip, .fx-chips [class*="-pill"], .fx-chips [class*="-tab"] {
+    min-height: 33px !important; padding: .28rem .75rem !important; font-size: .78rem !important;
+  }
+}
+
+/* =========================================================================
+   Lens Select — لیست کشویی شیشه‌ای (جایگزین popup بومی select)
+   ========================================================================= */
+.lq-selwrap { position: relative; display: inline-flex; min-width: 0; }
+.field > .lq-selwrap, .stg-field > .lq-selwrap, .asg-field > .lq-selwrap,
+.mx-field > .lq-selwrap, .chg-field > .lq-selwrap, .qra-field > .lq-selwrap,
+.glass-form > .lq-selwrap, .glass-form-row > div > .lq-selwrap { display: flex; width: 100%; }
+.fx-row > .lq-selwrap, .fx-row .lq-selwrap { flex: 0 0 auto; }
+
+/* select واقعی پنهان ولی زنده (مقدار و رویدادها کار می‌کنند) */
+select.lq-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  width: 1px !important; height: 1px !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
+  pointer-events: none !important;
+  appearance: none !important;
+}
+
+/* دکمهٔ شیشه‌ای */
+.lq-selbtn {
+  position: relative;
+  isolation: isolate;
+  display: flex; align-items: center; justify-content: space-between; gap: .55rem;
+  width: 100%; min-width: 0;
+  min-height: 40px;
+  padding: .45rem 1.05rem .45rem 2rem;
+  border: 0; border-radius: 999px;
+  background-image: linear-gradient(168deg, var(--lq-fill-a, rgba(255,255,255,.085)), var(--lq-fill-b, rgba(255,255,255,.02)) 62%);
+  background-color: transparent;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(1.06);
+  backdrop-filter: blur(16px) saturate(180%) brightness(1.06);
+  color: var(--text);
+  font: inherit; font-size: .86rem; font-weight: 600;
+  text-align: start; cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--lq-spec, rgba(255,255,255,.3)), 0 2px 6px -2px var(--lq-depth, rgba(0,0,0,.5));
+  transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s, border-color .2s;
+}
+html[dir="rtl"] .lq-selbtn { padding: .45rem 2rem .45rem 1.05rem; }
+.lq-selbtn::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.1px;
+  background: conic-gradient(from 205deg,
+    var(--lq-rim-hi, rgba(255,255,255,.42)) 0deg, var(--lq-rim-lo, rgba(255,255,255,.05)) 90deg,
+    var(--lq-rim-lo, rgba(255,255,255,.05)) 190deg, var(--lq-rim-hi, rgba(255,255,255,.42)) 300deg,
+    var(--lq-rim-hi, rgba(255,255,255,.42)) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  pointer-events: none; z-index: 2;
+}
+.lq-selbtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: inset 0 1.5px 0 var(--lq-rim-hi, rgba(255,255,255,.42)), 0 8px 20px -10px var(--lq-depth, rgba(0,0,0,.5)); }
+.lq-selbtn:active:not(:disabled) { transform: scale(.98); }
+.lq-selbtn:disabled { opacity: .45; cursor: not-allowed; }
+.lq-selbtn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.lq-selbtn-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lq-selbtn.is-empty .lq-selbtn-label { color: var(--faint); }
+.lq-selbtn-chev {
+  position: absolute; inset-inline-end: .8rem; top: 50%; transform: translateY(-50%);
+  font-size: .72rem; color: var(--muted); transition: transform .22s cubic-bezier(.22,1,.36,1), color .2s;
+}
+.lq-selwrap.is-open .lq-selbtn-chev { transform: translateY(-50%) rotate(180deg); color: var(--primary); }
+.lq-selwrap.is-open .lq-selbtn { box-shadow: inset 0 1.5px 0 var(--lq-rim-hi, rgba(255,255,255,.42)), inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent), 0 8px 22px -10px color-mix(in srgb, var(--primary) 45%, transparent); }
+
+/* لیست بازشونده */
+.lq-sellist {
+  position: fixed;
+  top: 0; left: 0;
+  z-index: 10002;
+  display: none;
+  flex-direction: column;
+  gap: .18rem;
+  width: max-content;
+  padding: .32rem;
+  border-radius: 18px;
+  background-color: var(--glass-bg-strong);
+  border: 1px solid color-mix(in srgb, var(--glass-border) 80%, transparent);
+  box-shadow: 0 18px 44px rgba(0,0,0,.34), inset 0 1px 0 var(--glass-hi);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary) 55%, transparent) transparent;
+}
+.lq-sellist.is-open { display: flex; animation: lqsel-in .18s cubic-bezier(.22,1,.36,1) both; }
+.lq-sellist::-webkit-scrollbar { width: 8px; }
+.lq-sellist::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--primary), var(--accent));
+  border-radius: 99px; border: 2px solid transparent; background-clip: padding-box;
+}
+@media (prefers-reduced-motion: reduce) { .lq-sellist.is-open { animation: none; } }
+.lq-sellist::-webkit-scrollbar { width: 8px; }
+.lq-sellist::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--primary), var(--accent)); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
+@keyframes lqsel-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes lqsel-in-up { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* آیتم‌ها: گرد و شیشه‌ای، نه مستطیل تیز */
+.lq-selopt {
+  display: flex; align-items: center; justify-content: space-between; gap: .7rem;
+  width: 100%;
+  padding: .52rem .8rem;
+  border: 0; border-radius: 13px;
+  background: transparent;
+  color: var(--text);
+  font: inherit; font-size: .85rem; font-weight: 550;
+  text-align: start; cursor: pointer; white-space: nowrap;
+  transition: background .14s ease, color .14s ease, transform .12s ease;
+}
+.lq-selopt-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lq-selopt:hover, .lq-selopt.is-hi {
+  background: color-mix(in srgb, var(--primary) 13%, transparent);
+  color: color-mix(in srgb, var(--primary) 82%, var(--text));
+}
+.lq-selopt:active { transform: scale(.985); }
+.lq-selopt.is-sel {
+  background: color-mix(in srgb, var(--primary) 17%, transparent);
+  color: var(--primary); font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent), inset 0 1px 0 var(--glass-hi);
+}
+.lq-selopt-chk { font-size: .8rem; font-weight: 800; color: var(--primary); flex-shrink: 0; }
+.lq-selopt.is-dis { opacity: .42; cursor: not-allowed; }
+.lq-selopt + .lq-selopt { margin-top: .12rem; }
+
+/* اندازهٔ فشرده داخل ردیف فیلترها */
+.fx-row .lq-selbtn, .fx-tools .lq-selbtn {
+  min-height: 32px; padding-top: .2rem; padding-bottom: .2rem; font-size: .76rem;
+}
+.fx-tools .lq-selwrap { min-width: 148px; max-width: 230px; }
+.fx-row .lq-sellist { max-width: min(300px, 80vw); }
+.fx-row .lq-selopt { padding: .42rem .7rem; font-size: .78rem; border-radius: 11px; }
+
+@media (max-width: 900px) {
+  .lq-selbtn { min-height: 38px; font-size: .82rem; }
+  .lq-sellist { max-width: 82vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-selbtn, .lq-selbtn-chev, .lq-selopt, .lq-sellist { transition: none !important; animation: none !important; }
+}
+/* ===== Bus Stop Card ===== */
+body.bs-locked{overflow:hidden}
+.bs-layer{position:fixed;inset:0;z-index:10005;display:flex;align-items:center;justify-content:center;padding:1.2rem}
+.bs-scrim{position:absolute;inset:0;background:rgba(3,8,16,.6);-webkit-backdrop-filter:blur(8px) saturate(140%);backdrop-filter:blur(8px) saturate(140%);opacity:0;transition:opacity .24s}
+.bs-layer.is-open .bs-scrim{opacity:1}
+.bs-layer.is-leaving .bs-scrim{opacity:0}
+.bs-shell{position:relative;width:min(400px,100%);margin-top:44px;opacity:0;transform:translateY(18px) scale(.96);transition:opacity .3s cubic-bezier(.22,1,.36,1),transform .3s cubic-bezier(.22,1,.36,1)}
+.bs-layer.is-open .bs-shell{opacity:1;transform:none}
+.bs-layer.is-leaving .bs-shell{opacity:0;transform:translateY(12px) scale(.97)}
+
+/* دایرهٔ شیشه‌ای شماره توقفگاه */
+.bs-badge{--p:0;--tone:var(--mx-bus);position:absolute;top:-46px;left:50%;transform:translateX(-50%);width:92px;height:92px;border-radius:50%;display:grid;place-items:center;z-index:3;
+  background:conic-gradient(var(--tone) calc(var(--p)*1%),color-mix(in srgb,var(--tone) 16%,transparent) 0);
+  box-shadow:0 12px 30px -10px color-mix(in srgb,var(--tone) 70%,transparent);transition:background .9s linear}
+.bs-badge[data-state="arriving"]{--tone:var(--accent);animation:bs-badge-pulse 1.4s ease-in-out infinite}
+.bs-badge[data-state="idle"]{--tone:var(--warning)}
+@keyframes bs-badge-pulse{0%,100%{box-shadow:0 12px 30px -10px color-mix(in srgb,var(--accent) 70%,transparent)}50%{box-shadow:0 12px 44px -6px color-mix(in srgb,var(--accent) 95%,transparent)}}
+.bs-badge-in{position:absolute;inset:5px;border-radius:50%;display:grid;place-items:center;gap:0;
+  background:var(--glass-bg-strong);border:1px solid var(--glass-border);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 -10px 20px -14px rgba(0,0,0,.5)}
+.bs-badge-in b{font-size:1.65rem;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bs-badge-in small{font-size:.6rem;color:var(--muted);margin-top:.15rem}
+
+.bs-card{position:relative;padding:3.2rem 1.25rem 1.2rem;border-radius:28px;overflow:hidden;
+  background:linear-gradient(170deg,color-mix(in srgb,var(--mx-bus) 10%,transparent),transparent 45%),var(--glass-bg-strong);
+  border:1px solid var(--glass-border);box-shadow:var(--shadow-lg),inset 0 1px 0 var(--glass-hi);
+  -webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%)}
+.bs-card::before{content:"";position:absolute;inset-inline:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--mx-bus),var(--accent),transparent);opacity:.7}
+.bs-top{display:flex;align-items:center;gap:.4rem;margin-bottom:.2rem}
+.bs-mini{width:32px;height:32px;border-radius:50%;border:1px solid var(--glass-border);background:var(--glass-bg-soft);color:var(--muted);cursor:pointer;font-size:.85rem;display:grid;place-items:center;transition:.16s}
+.bs-mini:hover{color:var(--text);border-color:var(--mx-bus)}
+.bs-name{font-size:1.2rem;font-weight:800;line-height:1.45;text-align:center;margin:.1rem 0 .5rem}
+.bs-meta{display:flex;flex-wrap:wrap;gap:.3rem .6rem;justify-content:center;font-size:.74rem;color:var(--muted);margin-bottom:1rem}
+.bs-code{font-weight:700;color:var(--mx-bus);background:color-mix(in srgb,var(--mx-bus) 13%,transparent);border-radius:999px;padding:.1rem .6rem}
+
+/* بخش زمان‌بندی */
+.bs-arr{--tone:var(--mx-bus);position:relative;padding:.9rem .95rem 1rem;border-radius:22px;overflow:hidden;
+  background:color-mix(in srgb,var(--tone) 9%,var(--glass-bg-soft));
+  border:1px solid color-mix(in srgb,var(--tone) 28%,transparent);transition:background .5s,border-color .5s}
+.bs-arr.s-arriving{--tone:var(--accent)}
+.bs-arr.s-idle{--tone:var(--warning)}
+.bs-arr.s-arriving::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,color-mix(in srgb,var(--accent) 22%,transparent) 50%,transparent 65%);background-size:220% 100%;animation:bs-sweep 1.9s linear infinite;pointer-events:none}
+@keyframes bs-sweep{from{background-position:120% 0}to{background-position:-60% 0}}
+.bs-arr-head{display:flex;align-items:center;gap:.7rem;position:relative;z-index:1}
+.bs-arr-ico{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:1.3rem;flex-shrink:0;
+  background:color-mix(in srgb,var(--tone) 20%,transparent);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.bs-arr.s-arriving .bs-arr-ico{animation:bs-bob .9s ease-in-out infinite}
+@keyframes bs-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.bs-arr-txt{flex:1;min-width:0}
+.bs-arr-txt b{display:block;font-size:1rem;font-weight:800;color:var(--tone);line-height:1.4}
+.bs-arr-txt small{display:block;font-size:.73rem;color:var(--muted);line-height:1.7;margin-top:.15rem}
+.bs-arr-clock{text-align:center;flex-shrink:0}
+.bs-arr-clock b{display:block;font-size:1.4rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--tone)}
+.bs-arr-clock small{font-size:.62rem;color:var(--muted)}
+
+/* جاده و اتوبوس */
+.bs-road{position:relative;height:34px;margin:.85rem 0 .3rem}
+.bs-road-line{position:absolute;top:16px;inset-inline:10px;height:3px;border-radius:99px;
+  background:color-mix(in srgb,var(--tone) 30%,transparent)}
+.bs-arr.s-idle .bs-road-line{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--warning) 45%,transparent) 0 7px,transparent 7px 14px)}
+.bs-road-flow{position:absolute;top:16px;inset-inline:10px;height:3px;border-radius:99px;overflow:hidden;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tone) 85%,transparent),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:bs-flow 1.8s linear infinite;opacity:.85}
+.bs-arr.s-idle .bs-road-flow{animation-duration:3.4s;opacity:.5}
+@keyframes bs-flow{from{background-position:130% 0}to{background-position:-40% 0}}
+.bs-mark{position:absolute;top:11px;width:13px;height:13px;border-radius:50%;border:3px solid var(--glass-bg-strong);background:var(--tone)}
+.bs-origin{right:4px;opacity:.55}
+.bs-stop{left:4px;box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 25%,transparent)}
+.bs-bus{position:absolute;top:2px;font-size:1.15rem;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4));
+  right:calc(6px + var(--prog,0) * (100% - 34px));transition:right .95s linear;transform:scaleX(-1)}
+.bs-arr.s-idle .bs-bus{opacity:.3;filter:grayscale(1)}
+.bs-arr.s-arriving .bs-bus{animation:bs-arrive .8s ease-in-out infinite}
+@keyframes bs-arrive{0%,100%{transform:scaleX(-1) translateY(0)}50%{transform:scaleX(-1) translateY(-2px)}}
+.bs-rings{position:absolute;top:8px;left:1px;width:20px;height:20px;opacity:0;pointer-events:none}
+.bs-arr.s-arriving .bs-rings{opacity:1}
+.bs-rings i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);animation:bs-ring 1.8s ease-out infinite}
+.bs-rings i:nth-child(2){animation-delay:.6s}
+.bs-rings i:nth-child(3){animation-delay:1.2s}
+@keyframes bs-ring{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+.bs-road-cap{display:flex;justify-content:space-between;font-size:.66rem;color:var(--faint)}
+.bs-road-cap span:nth-child(2){color:var(--tone);font-weight:600;font-size:.72rem}
+.bs-road-cap b{font-variant-numeric:tabular-nums}
+
+.bs-next{margin-top:.9rem}
+.bs-next>b{font-size:.72rem;color:var(--muted);display:block;margin-bottom:.35rem}
+.bs-next-row{display:flex;gap:.35rem;flex-wrap:wrap}
+.bs-next-chip{font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums;padding:.24rem .7rem;border-radius:999px;
+  background:var(--glass-bg-soft);border:1px solid var(--glass-border);color:var(--muted)}
+.bs-next-chip.first{background:color-mix(in srgb,var(--mx-bus) 15%,transparent);border-color:color-mix(in srgb,var(--mx-bus) 34%,transparent);color:var(--mx-bus)}
+.bs-next-chip.muted{opacity:.6;font-weight:600}
+.bs-lines{display:flex;flex-direction:column;gap:.3rem;margin-top:.8rem}
+.bs-line{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--muted);padding:.4rem .65rem;border-radius:12px;background:var(--glass-bg-soft)}
+.bs-line-dot{width:7px;height:7px;border-radius:50%;background:var(--mx-bus);flex-shrink:0;box-shadow:0 0 8px var(--mx-bus)}
+.bs-acts{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--glass-border)}
+.bs-acts .lq-btn{flex:1;min-width:110px;justify-content:center}
+
+@media (max-width:600px){
+  .bs-layer{align-items:flex-end;padding:0}
+  .bs-shell{width:100%;margin-top:0;margin-bottom:0}
+  .bs-badge{width:78px;height:78px;top:-38px}
+  .bs-badge-in b{font-size:1.4rem}
+  .bs-card{border-radius:26px 26px 0 0;padding:2.9rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom,0px))}
+  .bs-shell{transform:translateY(100%)}
+  .bs-layer.is-open .bs-shell{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .bs-shell,.bs-scrim,.bs-bus,.bs-badge{transition:none!important}
+  .bs-arr.s-arriving::after,.bs-road-flow,.bs-rings i,.bs-arr.s-arriving .bs-arr-ico,.bs-arr.s-arriving .bs-bus,.bs-badge[data-state="arriving"]{animation:none!important}
+}
+:root, [data-theme="light"] { --mx-metro: #7c3aed; }
+[data-theme="dark"] { --mx-metro: #a78bfa; }
+.mx-tab.c-metro.on { background: var(--mx-metro); }
+.mx-row-ico.c-metro, .mx-dwr-ico.c-metro { --c: var(--mx-metro); }
+.mx-badge.c-metro { background: color-mix(in srgb, var(--mx-metro) 15%, transparent); color: var(--mx-metro); }
+.mx-pin.c-metro { --c: var(--mx-metro); }
+.mx-src{display:inline-flex;align-items:center;gap:.35rem;margin-top:.5rem;font-size:.72rem;font-weight:700;
+  padding:.2rem .7rem;border-radius:999px;width:max-content}
+.mx-src.ok{background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.mx-src.warn{background:var(--warning-soft);color:var(--warning);border:1px solid color-mix(in srgb,var(--warning) 32%,transparent)}
+/* ===== Bus Stop Card — اصلاح وسط‌چینی و جهت مسیر ===== */
+
+/* دایرهٔ شماره: وسط‌چین مستقل از جهت + عدد دقیقاً در مرکز */
+.bs-badge {
+  left: 0 !important;
+  right: 0 !important;
+  margin-inline: auto;
+  transform: none !important;
+}
+.bs-badge-in { display: grid; place-items: center; }
+.bs-badge-in b {
+  font-size: 1.75rem;
+  line-height: 1;
+  transform: translateY(-3px);
+}
+.bs-badge-in small {
+  position: absolute;
+  bottom: 11px;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: .56rem;
+  margin: 0;
+}
+
+/* مسیر: مبدا چپ → ایستگاه راست */
+.bs-road { height: 42px; }
+.bs-road-line, .bs-road-flow { top: 28px; inset-inline: 14px; }
+.bs-mark { top: 22px; }
+.bs-origin { left: 6px; right: auto; opacity: .55; }
+.bs-stop { left: auto; right: 6px; }
+
+/* اتوبوس بالای خط حرکت می‌کند، هرگز روی نقطه‌ها نمی‌افتد */
+.bs-bus {
+  top: 0;
+  right: auto;
+  left: calc(10px + var(--prog, 0) * (100% - 40px));
+  transition: left .95s linear;
+  transform: scaleX(-1);
+}
+.bs-rings { top: 19px; left: auto; right: 2px; }
+
+/* جهت جریان و انیمیشن‌ها معکوس شد */
+@keyframes bs-flow { from { background-position: -40% 0; } to { background-position: 130% 0; } }
+@keyframes bs-arrive {
+  0%, 100% { transform: scaleX(-1) translateY(0); }
+  50%      { transform: scaleX(-1) translateY(-2px); }
+}
+
+@media (max-width: 600px) {
+  .bs-badge-in b { font-size: 1.45rem; transform: translateY(-2px); }
+  .bs-badge-in small { bottom: 9px; font-size: .52rem; }
+  .bs-road { height: 40px; }
+}
+/* ===== پنل کناری نقشه ===== */
+.mx-mapstage { position: relative; }
+.mx-panel {
+  position: absolute; top: 14px; right: 14px; bottom: 14px; z-index: 500;
+  width: min(340px, 44%);
+  display: flex; flex-direction: column; gap: .7rem;
+  padding: 1rem 1.05rem;
+  border-radius: 32px;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--hue) 12%, transparent), transparent 46%), var(--glass-bg-strong);
+  border: 1px solid color-mix(in srgb, var(--hue) 26%, var(--glass-border));
+  box-shadow: 0 20px 50px -18px rgba(0,0,0,.6), inset 0 1px 0 var(--glass-hi);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+  animation: mx-panel-in .3s cubic-bezier(.22,1,.36,1) both;
+  transition: opacity .2s, transform .2s;
+}
+.mx-panel.hidden { display: none; }
+.mx-panel.is-leaving { opacity: 0; transform: translateX(14px); }
+@keyframes mx-panel-in { from { opacity: 0; transform: translateX(22px) scale(.97); } to { opacity: 1; transform: none; } }
+.mx-panel-head { display: flex; align-items: flex-start; gap: .6rem; }
+.mx-panel-ico {
+  width: 44px; height: 44px; border-radius: 16px; display: grid; place-items: center;
+  font-size: 1.25rem; flex-shrink: 0;
+  background: color-mix(in srgb, var(--hue) 18%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+.mx-panel-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3rem; }
+.mx-panel-title b { font-size: .98rem; font-weight: 800; line-height: 1.5; }
+.mx-panel-x {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+  border: 1px solid var(--glass-border); background: var(--glass-bg-soft); color: var(--muted);
+}
+.mx-panel-x:hover { color: var(--text); border-color: var(--hue); }
+.mx-panel-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; padding-inline-end: .2rem; }
+.mx-panel-desc { margin: 0; font-size: .84rem; line-height: 1.9; color: var(--muted); }
+.mx-panel-kv { display: flex; flex-direction: column; gap: .35rem; padding: .65rem .8rem; border-radius: 18px; background: var(--glass-bg-soft); border: 1px solid var(--glass-border); }
+.mx-panel-kv div { display: flex; justify-content: space-between; gap: .8rem; font-size: .8rem; }
+.mx-panel-kv span { color: var(--muted); }
+.mx-panel-kv b { text-align: end; }
+.mx-panel-lines { display: flex; flex-direction: column; gap: .3rem; }
+.mx-panel-acts { display: flex; gap: .35rem; flex-wrap: wrap; padding-top: .7rem; border-top: 1px solid var(--glass-border); }
+.mx-panel-acts .lq-btn { flex: 1 1 auto; min-height: 36px; padding: .35rem .8rem; font-size: .78rem; justify-content: center; }
+.mx-panel-arr {
+  display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; border-radius: 20px;
+  --tone: var(--mx-bus);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+}
+.mx-panel-arr.s-arriving { --tone: var(--accent); }
+.mx-panel-arr.s-idle { --tone: var(--warning); }
+.mx-panel-arr-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); flex-shrink: 0; box-shadow: 0 0 9px var(--tone); }
+.mx-panel-arr.s-arriving .mx-panel-arr-dot { animation: dsh-pulse 1.2s infinite; }
+.mx-panel-arr > div { flex: 1; min-width: 0; }
+.mx-panel-arr b { display: block; font-size: .85rem; font-weight: 750; color: var(--tone); }
+.mx-panel-arr small { font-size: .72rem; color: var(--muted); }
+.mx-panel-code { font-size: .95rem; font-weight: 800; padding: .15rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--tone) 20%, transparent); color: var(--tone); }
+.mx-panel-body::-webkit-scrollbar { width: 7px; }
+.mx-panel-body::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--hue), var(--accent)); border-radius: 99px; }
+
+/* پین انتخاب‌شده */
+.mx-pin.is-sel {
+  transform: rotate(-45deg) scale(1.28);
+  box-shadow: 0 6px 18px rgba(0,0,0,.5), 0 0 0 5px color-mix(in srgb, var(--c) 28%, transparent);
+  animation: mx-pin-pop .35s cubic-bezier(.22,1,.36,1);
+}
+@keyframes mx-pin-pop { from { transform: rotate(-45deg) scale(.9); } to { transform: rotate(-45deg) scale(1.28); } }
+
+@media (max-width: 900px) {
+  .mx-panel {
+    top: auto; left: 10px; right: 10px; bottom: 10px; width: auto;
+    max-height: 54%; border-radius: 26px; padding: .85rem .9rem;
+    animation-name: mx-panel-up;
+  }
+  @keyframes mx-panel-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  .mx-panel.is-leaving { transform: translateY(16px); }
+  .mx-panel-ico { width: 38px; height: 38px; font-size: 1.1rem; }
+  .mx-panel-title b { font-size: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-panel, .mx-pin.is-sel { animation: none !important; transition: none !important; }
+}
+/* ===== کلاس‌های من روی نقشه ===== */
+:root, [data-theme="light"] { --mx-mine: #0f9f6e; }
+[data-theme="dark"] { --mx-mine: #2dd4a7; }
+.mx-tab.c-mine.on { background: var(--mx-mine); color: #04231a; }
+.mx-badge-mine { background: color-mix(in srgb, var(--mx-mine) 16%, transparent); color: var(--mx-mine); font-weight: 700; }
+
+.mx-pin.has-class { box-shadow: 0 4px 12px rgba(0,0,0,.35), 0 0 0 3px color-mix(in srgb, var(--mx-mine) 55%, transparent); }
+.mx-pin-n {
+  position: absolute; top: -6px; inset-inline-end: -6px;
+  min-width: 17px; height: 17px; padding: 0 .25rem; border-radius: 999px;
+  display: grid; place-items: center; font-style: normal;
+  font-size: .6rem; font-weight: 800; color: #04231a;
+  background: var(--mx-mine); border: 2px solid var(--glass-bg-strong);
+  transform: rotate(45deg);
+}
+
+.mx-mine {
+  padding: .7rem .85rem; border-radius: 20px;
+  background: color-mix(in srgb, var(--mx-mine) 10%, var(--glass-bg-soft));
+  border: 1px solid color-mix(in srgb, var(--mx-mine) 28%, transparent);
+}
+.mx-mine-head { display: flex; align-items: center; gap: .45rem; margin-bottom: .5rem; }
+.mx-mine-head b { flex: 1; font-size: .82rem; font-weight: 750; color: var(--mx-mine); }
+.mx-mine-n { font-size: .68rem; font-weight: 800; padding: .08rem .45rem; border-radius: 999px; background: var(--mx-mine); color: #04231a; }
+.mx-mine-courses { display: flex; gap: .3rem; flex-wrap: wrap; }
+.mx-mine-chip {
+  border: 1px solid color-mix(in srgb, var(--mx-mine) 32%, transparent);
+  background: var(--glass-bg-strong); color: var(--text);
+  border-radius: 999px; padding: .22rem .7rem;
+  font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; transition: .15s;
+}
+.mx-mine-chip:hover { border-color: var(--mx-mine); color: var(--mx-mine); transform: translateY(-1px); }
+.mx-mine-chip.is-static { cursor: default; opacity: .85; }
+.mx-sess { display: flex; flex-direction: column; gap: .3rem; margin-top: .55rem; }
+.mx-sess-row {
+  display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  padding: .4rem .6rem; border-radius: 12px;
+  background: var(--glass-bg-strong); border: 1px solid var(--glass-border);
+  font-size: .76rem;
+}
+.mx-sess-row b { min-width: 62px; font-weight: 750; }
+.mx-sess-time { font-variant-numeric: tabular-nums; color: var(--mx-mine); font-weight: 700; }
+.mx-sess-course { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-sess-row small { width: 100%; font-size: .68rem; color: var(--faint); }
+/* ===== Map Mobile ===== */
+.mx-tools-extra { display: contents; }
+.mx-tools-anchor { display: none; }
+
+@media (min-width: 901px) {
+  .mxm-btn, .mxm-cats-btn, .mx-hero-toggle { display: none !important; }
+}
+
+@media (max-width: 900px) {
+  /* هیرو جمع‌وجور */
+  .mx-hero { position: relative; padding: .7rem .95rem; gap: .5rem; align-items: center; border-radius: 22px; }
+  .mx-hero-main { flex: 1 1 auto; min-width: 0; }
+  .mx-hero-main h3 { font-size: 1rem; }
+  .mx-hero:not(.is-open) .mx-hero-sub,
+  .mx-hero:not(.is-open) .mx-src,
+  .mx-hero:not(.is-open) .mx-stats { display: none !important; }
+  .mx-hero.is-open { align-items: flex-start; }
+  .mx-hero.is-open .mx-hero-sub { font-size: .76rem; }
+  .mx-hero.is-open .mx-stats { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+  .mx-hero.is-open .mx-stat { min-width: 0; padding: .5rem .35rem; }
+  .mx-hero.is-open .mx-stat b { font-size: 1.05rem; }
+  .mx-hero.is-open .mx-stat span { font-size: .64rem; }
+  .mx-hero-toggle {
+    width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; cursor: pointer;
+    border: 1px solid var(--glass-border); background: var(--glass-bg-soft);
+    color: var(--muted); font-size: .8rem;
+  }
+  .mx-hero-toggle:hover { color: var(--primary); border-color: var(--primary); }
+
+  /* تولبار: یک ردیف */
+  .fx-row.fx-tools { flex-wrap: nowrap !important; gap: .35rem; }
+  .fx-tools > .search-box, .fx-tools > .mx-search { flex: 1 1 auto !important; min-width: 0 !important; max-width: none !important; }
+  .mx-tools-extra { display: none; }
+  .mxm-btn { flex: 0 0 auto; }
+  .fx-tools .mx-vt { flex: 0 0 auto; }
+
+  /* دسته‌ها: یک ردیف اسکرول‌افقی */
+  .fx-row.fx-chips {
+    flex-wrap: nowrap !important;
+    overflow-x: auto; overflow-y: hidden;
+    padding-bottom: .35rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fx-row.fx-chips::-webkit-scrollbar { display: none; }
+  .fx-chips .mx-saved { display: none; }
+  .mxm-cats-btn {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: .3rem;
+    min-height: 34px; padding: .3rem .8rem; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: .78rem; font-weight: 700;
+    border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent);
+    background: color-mix(in srgb, var(--primary) 14%, var(--glass-bg-soft));
+    color: var(--primary);
+  }
+
+  /* نقشه بالاتر و بزرگ‌تر */
+  .mx-map { height: 52vh !important; }
+  .mx-listcol { padding-bottom: 6.5rem; }
+  .mx-mapbar { padding: .5rem .7rem; }
+  .mx-mapbtns .btn, .mx-mapbtns .lq-btn { min-height: 32px; padding: .28rem .7rem; font-size: .76rem; }
+}
+
+/* باتم‌شیت */
+body.mxm-locked { overflow: hidden; }
+.mxm-layer { position: fixed; inset: 0; z-index: 10004; }
+.mxm-scrim { position: absolute; inset: 0; background: rgba(3,8,16,.6);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .22s; }
+.mxm-layer.is-open .mxm-scrim { opacity: 1; }
+.mxm-layer.is-leaving .mxm-scrim { opacity: 0; }
+.mxm-sheet {
+  position: absolute; inset-inline: 0; bottom: 0; max-height: 76vh;
+  display: flex; flex-direction: column; gap: .7rem;
+  padding: .5rem 1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 26px 26px 0 0;
+  background: var(--glass-bg-strong); border: 1px solid var(--glass-border); border-bottom: 0;
+  box-shadow: 0 -18px 50px -18px rgba(0,0,0,.65), inset 0 1px 0 var(--glass-hi);
+  -webkit-backdrop-filter: blur(24px) saturate(185%); backdrop-filter: blur(24px) saturate(185%);
+  transform: translateY(100%); transition: transform .28s cubic-bezier(.22,1,.36,1);
+}
+.mxm-layer.is-open .mxm-sheet { transform: none; }
+.mxm-layer.is-leaving .mxm-sheet { transform: translateY(100%); }
+.mxm-grip { display: block; width: 42px; height: 4px; border-radius: 99px; background: var(--glass-border); margin: .2rem auto .1rem; }
+.mxm-head { display: flex; align-items: center; gap: .6rem; }
+.mxm-head b { flex: 1; font-size: .95rem; font-weight: 750; }
+.mxm-x { width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--glass-border); background: var(--glass-bg-soft); color: var(--muted); }
+.mxm-body { overflow-y: auto; min-height: 0; }
+.mxm-cats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .45rem; padding-bottom: .3rem; }
+.mxm-cat { width: 100%; justify-content: space-between; min-height: 44px !important; font-size: .82rem !important; }
+.mxm-tools { display: flex; flex-direction: column; gap: .5rem; }
+.mxm-tools .mx-tools-extra { display: flex !important; flex-direction: column; gap: .5rem; width: 100%; }
+.mxm-tools .lq-btn, .mxm-tools .btn { width: 100%; justify-content: flex-start; min-height: 44px !important; font-size: .86rem !important; }
+.mxm-tools .lq-selwrap { width: 100%; }
+.mxm-tools .lq-selbtn { width: 100%; min-height: 44px; }
+.mxm-empty { padding: 1.2rem; text-align: center; color: var(--muted); font-size: .85rem; }
+.mxm-body::-webkit-scrollbar { width: 7px; }
+.mxm-body::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--primary), var(--accent)); border-radius: 99px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mxm-sheet, .mxm-scrim { transition: none !important; }
+}
+/* ===== نشان نهادها — SVG درون‌خطی و theme-aware ===== */
+:root {
+  --inst-ink: #26306a;
+  --inst-ui-field: #7ecfc6;
+  --inst-paper: #f5f9fc;
+}
+[data-theme="dark"] {
+  --inst-ink: #bcc7f5;
+  --inst-ui-field: #2fb3a8;
+  --inst-paper: #0c1322;
+}
+.inst-svg { width: 26px; height: 26px; display: block; flex-shrink: 0; }
+.inst-svg .i-ink-s { stroke: var(--inst-ink); fill: none; }
+.inst-svg .i-ink-f { fill: var(--inst-ink); }
+.inst-svg .i-field { fill: var(--inst-ui-field); }
+.inst-svg .i-paper { fill: var(--inst-paper); }
+
+.mx-group-head .inst-svg { width: 34px; height: 34px; }
+.mx-row-ico:has(.inst-svg) { background: transparent; padding: 3px; }
+.mx-row-ico .inst-svg { width: 32px; height: 32px; }
+.mx-card .mx-row-ico .inst-svg { width: 36px; height: 36px; }
+
+.inst-fallback {
+  width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center;
+  font-size: .95rem; flex-shrink: 0;
+  background: color-mix(in srgb, var(--mx-bus) 16%, transparent); color: var(--mx-bus);
+}
+.mx-group-head .inst-fallback { width: 34px; height: 34px; border-radius: 11px; font-size: 1.1rem; }
+/* ===== گروه‌های تاشوی نقشه + لوگوی نهادها ===== */
+.mx-group {
+  margin-bottom: .7rem;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: var(--glass-bg-soft);
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+}
+.mx-group-head {
+  display: flex; align-items: center; gap: .7rem; width: 100%;
+  padding: .65rem .85rem; border: 0; background: transparent;
+  color: var(--text); font: inherit; font-size: .9rem; font-weight: 750;
+  cursor: pointer; text-align: start; transition: background .18s ease;
+}
+.mx-group-head:hover { background: var(--glass-bg-strong); }
+.mx-group-head b { flex: 1; min-width: 0; }
+.mx-group-n {
+  font-size: .68rem; font-weight: 800; padding: .12rem .55rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary);
+}
+.mx-group-chev { color: var(--muted); font-size: .8rem; transition: transform .26s cubic-bezier(.22,1,.36,1); }
+.mx-group.is-collapsed .mx-group-chev { transform: rotate(-90deg); }
+.mx-group-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .32s cubic-bezier(.22,1,.36,1); }
+.mx-group.is-collapsed .mx-group-body { grid-template-rows: 0fr; }
+.mx-group-clip { overflow: hidden; min-height: 0; }
+.mx-group-clip .item-list, .mx-group-clip .mx-grid { padding: .15rem .7rem .8rem; }
+
+/* ===== نشان نهادها — SVG درون‌خطی و theme-aware ===== */
+:root {
+  --inst-ink: #26306a;
+  --inst-ui-field: #7ecfc6;
+  --inst-paper: #f5f9fc;
+}
+[data-theme="dark"] {
+  --inst-ink: #bcc7f5;
+  --inst-ui-field: #2fb3a8;
+  --inst-paper: #0c1322;
+}
+.inst-svg { width: 26px; height: 26px; display: block; flex-shrink: 0; }
+.inst-svg .i-ink-s { stroke: var(--inst-ink); fill: none; }
+.inst-svg .i-ink-f { fill: var(--inst-ink); }
+.inst-svg .i-field { fill: var(--inst-ui-field); }
+.inst-svg .i-paper { fill: var(--inst-paper); }
+
+.mx-group-head .inst-svg { width: 34px; height: 34px; }
+.mx-row-ico:has(.inst-svg) { background: transparent; padding: 3px; }
+.mx-row-ico .inst-svg { width: 32px; height: 32px; }
+.mx-card .mx-row-ico .inst-svg { width: 36px; height: 36px; }
+
+.inst-fallback {
+  width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center;
+  font-size: .95rem; flex-shrink: 0;
+  background: color-mix(in srgb, var(--mx-bus) 16%, transparent); color: var(--mx-bus);
+}
+.mx-group-head .inst-fallback { width: 34px; height: 34px; border-radius: 11px; font-size: 1.1rem; }
+/* ===== نشان دانشگاه روی پین، پنل و دراور ===== */
+.mx-pin.has-logo {
+  background: #eef4f9;
+  border-color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .4), 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+[data-theme="dark"] .mx-pin.has-logo {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .6), 0 0 0 2px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+.mx-pin > .inst-svg { width: 19px; height: 19px; }
+.mx-pin.has-logo.is-sel { box-shadow: 0 6px 18px rgba(0,0,0,.5), 0 0 0 5px color-mix(in srgb, var(--primary) 30%, transparent); }
+
+.mx-panel-ico:has(.inst-svg),
+.mx-dwr-ico:has(.inst-svg) { background: transparent; padding: 0; box-shadow: none; }
+.mx-panel-ico .inst-svg { width: 44px; height: 44px; }
+.mx-dwr-ico .inst-svg { width: 50px; height: 50px; }
+.mx-panel-ico .inst-svg, .mx-dwr-ico .inst-svg { border-radius: 14px; }
+/* ===== نشان اتوبوسرانی شهرداری اصفهان ===== */
+:root {
+  --inst-city-gold: #c9a227;
+  --inst-city-field: #0d3b2e;
+}
+[data-theme="dark"] {
+  --inst-city-gold: #e8c964;
+  --inst-city-field: #0a2f24;
+}
+.inst-svg .c-field { fill: var(--inst-city-field); }
+.inst-svg .c-ring { fill: none; stroke: var(--inst-city-gold); }
+.inst-svg .c-gold-s { fill: none; stroke: var(--inst-city-gold); }
+.inst-svg .c-gold-f { fill: var(--inst-city-gold); }
+[data-theme="dark"] .inst-svg.inst-city {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--inst-city-gold) 45%, transparent));
+}
+/* پینِ نشان‌دار برای اتوبوس‌ها کمی بزرگ‌تر تا نشان خوانا بماند */
+.mx-pin.has-logo > .inst-svg { width: 20px; height: 20px; }
+/* ===== نشان شرکت مترو منطقه اصفهان ===== */
+:root { --inst-metro-star: #f2c500; }
+[data-theme="dark"] { --inst-metro-star: #ffd52e; }
+.inst-svg .m-star { fill: var(--inst-metro-star); }
+.inst-svg .m-ring { fill: var(--inst-paper); stroke: var(--inst-ink); }
+.inst-svg .m-navy { fill: var(--inst-ink); }
+.inst-svg .m-paper { fill: var(--inst-paper); }
+[data-theme="dark"] .inst-svg.inst-metro {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--inst-metro-star) 42%, transparent));
+}
