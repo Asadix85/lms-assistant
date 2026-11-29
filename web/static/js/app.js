@@ -1417,7 +1417,7 @@ bdWire();
 // ---------- Courses v2 (درس‌ها + جزئیات درس) ----------
 // ورود = یک‌بار fetch؛ تب/فیلتر/جستجو/مرتب‌سازی کلاینتی. نقشه‌ها lazy و دارای teardown.
 const CRS_TABS = [
-  ["overview", "نمای کلی", "▦"], ["assignments", "تکالیف", "📝"],
+  ["overview", "نمای کلی", "▦"], ["assignments", "تکالیف", "📝"],  ["events", "رویدادها", "📅"],
   ["contents", "محتواها", "📁"], ["posts", "پیام‌ها", "💬"],
   ["members", "اعضا", "👥"], ["location", "مکان و برنامه", "📍"],
   ["library", "کتابخانه", "📚"],
@@ -1533,18 +1533,13 @@ async function renderCourses() {
   catch (_) { try { rows = await api("/courses"); } catch (e) {
     contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری درس‌ها<small>${cesc(e.message)}</small></div>`; return; } }
   Crs.items = rows.map((c) => ({ ...c, stats: c.stats || null }));
-  const terms = [...new Set(Crs.items.filter((c) => c.source === "lms" && c.term).map((c) => c.term.trim()))].sort().reverse();
-  Crs.currentTerm = terms[0] || null;
   contentEl.innerHTML = `
     ${pageHead("درس‌ها", "همه درس‌های LMS و کلاس‌های کوئرا")}
     <div class="card crs-hero" id="crs-hero"></div>
     <div class="crs-toolbar">
       <div class="search-box crs-search"><span class="search-ico">${ICON_SEARCH}</span>
         <input id="crs-q" type="search" value="${cesc(Crs.q)}" placeholder="جستجوی نام درس، استاد یا کد…" aria-label="جستجوی درس"></div>
-      <select id="crs-term" class="input crs-sel" aria-label="فیلتر ترم">
-        <option value="all">همه ترم‌ها</option>
         ${Crs.currentTerm ? `<option value="current">ترم جاری (${cesc(Crs.currentTerm)})</option>` : ""}
-        ${terms.map((t) => `<option value="${cesc(t)}">ترم ${cesc(t)}</option>`).join("")}
       </select>
       <select id="crs-sort" class="input crs-sel" aria-label="مرتب‌سازی">
         <option value="name">الفبایی</option><option value="open">بیشترین تکلیف باز</option>
@@ -1561,7 +1556,6 @@ async function renderCourses() {
     <div class="crs-saved" id="crs-saved"></div>
     <div id="crs-list"></div>`;
   document.getElementById("crs-sort").value = Crs.sort;
-  document.getElementById("crs-term").value = Crs.term;
   crsPaintAll();
 }
 function crsPaintAll() { crsPaintHero(); crsPaintPills(); crsPaintSaved(); crsPaintList(); }
@@ -1604,8 +1598,6 @@ function crsFiltered() {
     if (Crs.source !== "all" && c.source !== Crs.source) return false;
     if (Crs.status === "active" && c.status !== "active") return false;
     if (Crs.status === "finished" && c.status === "active") return false;
-    if (Crs.term === "current" && c.term !== Crs.currentTerm) return false;
-    if (Crs.term !== "all" && Crs.term !== "current" && c.term !== Crs.term) return false;
     return true;
   });
   if (q) l = l.filter((c) => `${c.name} ${c.teacher || ""} ${c.code || ""} ${c.domain || ""}`.toLowerCase().includes(q));
@@ -1752,7 +1744,7 @@ function crsPaintDStats() {
 function crsPaintDTabs() {
   const box = document.getElementById("crs-tabs"); if (!box || !Crs.detail) return;
   const d = Crs.detail;
-  const n = { overview: 0, assignments: (d.assignments || []).filter((a) => !a.is_done).length,
+  const n = { overview: 0, assignments: (d.assignments || []).filter((a) => !a.is_done).length,    events: (d.events || []).length,
     contents: (d.contents || []).length, posts: (d.posts || []).filter((p) => p.is_new).length,
     members: (d.members || []).length, location: (d.locations || []).length, library: Crs.lib ? Crs.lib.length : 0 };
   box.innerHTML = CRS_TABS.map(([k, l, i]) =>
@@ -1773,8 +1765,9 @@ function crsPaintDBody() {
   if (Crs.tab !== "location") crsDestroyMaps();
   const extra = document.getElementById("crs-dextra"); if (extra) extra.innerHTML = "";
   const d = Crs.detail;
-  const fn = { overview: crsTabOverview, assignments: crsTabAssignments, contents: crsTabContents,
-    posts: crsTabPosts, members: crsTabMembers, location: crsTabLocation, library: crsTabLibrary }[Crs.tab];
+  const fn = { overview: crsTabOverview, assignments: crsTabAssignments, events: crsTabEvents,
+    contents: crsTabContents, posts: crsTabPosts, members: crsTabMembers,
+    location: crsTabLocation, library: crsTabLibrary }[Crs.tab];
   box.innerHTML = fn(d);
   if (Crs.tab === "location") requestAnimationFrame(() => crsInitMaps(d.locations || []));
   if (Crs.tab === "contents") {
@@ -1819,6 +1812,33 @@ function crsTabOverview(d) {
         <div class="row-body"><div class="row-title"><a href="${cesc(proxyUrl(x.url))}" target="_blank" rel="noopener noreferrer">${cesc(x.title)}</a></div>
         <div class="row-meta"><span>${cesc(x.content_type || "")}</span></div></div></div>`).join("") : `<div class="crs-empty-inline">محتوایی نیست</div>`}</div></div>
   </div>`;
+}
+function crsTabEvents(d) {
+  const l = (d.events || [])
+    .filter((e) => crsMatch(`${e.title} ${e.description || ""}`))
+    .sort((a, b) => (crsParse(a.start_at)?.ms ?? Infinity) - (crsParse(b.start_at)?.ms ?? Infinity));
+  if (!l.length) return `<div class="empty"><span class="empty-icon">📅</span>رویدادی برای این درس نیست<small>آزمون‌ها و جلسات پس از همگام‌سازی اینجا می‌آیند</small></div>`;
+  return `<div class="item-list">${l.map((e) => {
+    const p = crsParse(e.start_at);
+    const m = eventMeta(e.event_type);
+    const manual = String(e.id || "").startsWith("manual_");
+    const past = p && p.ms < Date.now();
+    const link = e.url ? proxyUrl(e.url) : null;
+    return `<div class="list-row">
+      <span class="row-icon ${past ? "" : ""}">${m.icon}</span>
+      <div class="row-body">
+        <div class="row-title">${cesc(e.title)}
+          <span class="badge ${m.cls}">${m.label}</span>
+          ${manual ? `<span class="badge">دستی</span>` : ""}
+          ${past ? `<span class="badge badge-expired">گذشته</span>` : ""}</div>
+        <div class="row-meta">
+          ${p ? `<span>${crsJal(p)}${p.hasTime ? ` · ${cfa(p.time)}` : ""}</span><span class="${past ? "is-over" : ""}">${crsLeft(p.ms)}</span>` : `<span>بدون زمان</span>`}
+          ${e.description ? `<span>${cesc(e.description.slice(0, 90))}</span>` : ""}
+        </div>
+      </div>
+      ${link ? `<div class="row-actions"><a class="btn btn-soft btn-sm" href="${cesc(link)}" target="_blank" rel="noopener noreferrer">ورود ↗</a></div>` : ""}
+    </div>`;
+  }).join("")}</div>`;
 }
 function crsTabAssignments(d) {
   const l = (d.assignments || []).filter((a) => crsMatch(`${a.title} ${a.description || ""}`))
@@ -2029,7 +2049,6 @@ function crsWire() {
   });
   document.addEventListener("change", (e) => {
     if (e.target.id === "crs-sort") { Crs.sort = e.target.value; localStorage.setItem("crs:sort", Crs.sort); crsPaintList(); }
-    if (e.target.id === "crs-term") { Crs.term = e.target.value; crsPaintList(); }
     if (e.target.dataset && e.target.dataset.crsSel !== undefined) {
       const id = e.target.dataset.crsSel;
       e.target.checked ? Crs.dsel.add(id) : Crs.dsel.delete(id);
@@ -5626,6 +5645,186 @@ function qraWire() {
 qraWire();
 window.syncQuera = qraSync;
 
+// ---------- Bus Stop Card (کارت توقفگاه) ----------
+const Bs = { open: null, timer: null, sound: localStorage.getItem("bs:sound") !== "0", ac: null, last: "" };
+const bsfa = (n) => faDigits(String(n));
+const bsesc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function bsHash(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) >>> 0; return h; }
+function bsConfig(p) {
+  const h = bsHash(p.id);
+  const code = String(p.stop_code || "").trim() || String(101 + (h % 40));
+  const headway = Number(p.headway) || 0;
+  const started = !!(p.service_start && p.service_end);
+  return {
+    code,
+    headway: headway || (started ? 12 : 0),
+    start: p.service_start || (headway ? "06:30" : ""),
+    end: p.service_end || (headway ? "21:00" : ""),
+    offset: Number(p.origin_offset) || (headway ? 3 + (h % 9) : 0),
+    lines: p.lines || [],
+  };
+}
+function bsMinutes(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+function bsClock(ms) { const d = new Date(ms); return `${bsfa(String(d.getHours()).padStart(2, "0"))}:${bsfa(String(d.getMinutes()).padStart(2, "0"))}`; }
+function bsTimetable(cfg) {
+  if (!cfg.headway || cfg.start == null) return [];
+  const s = bsMinutes(cfg.start), e = bsMinutes(cfg.end);
+  if (s == null || e == null) return [];
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  const out = [];
+  for (let m = s + cfg.offset; m <= e; m += cfg.headway) out.push(base.getTime() + m * 60000);
+  return out;
+}
+function bsState(p) {
+  const cfg = bsConfig(p), times = bsTimetable(cfg), now = Date.now();
+  if (!cfg.headway || !times.length)
+    return { kind: "idle", cfg, title: "منتظر راه‌اندازی سرویس", note: "زمان‌بندی این خط هنوز اعلام نشده است.", next: null, delta: null, progress: 0 };
+  const next = times.find((t) => t > now);
+  const first = times[0], last = times[times.length - 1];
+  if (now < first - cfg.offset * 60000)
+    return { kind: "idle", cfg, title: "منتظر اعزام از مبدا", note: `نخستین سرویس ساعت ${bsClock(first)} به این ایستگاه می‌رسد.`, next: first, delta: first - now, progress: 0, upcoming: times.filter((t) => t > now).slice(0, 3) };
+  if (!next)
+    return { kind: "idle", cfg, title: "سرویس امروز پایان یافت", note: `آخرین سرویس ${bsClock(last)} بود؛ فردا از ${bsClock(first)}.`, next: null, delta: null, progress: 0 };
+  const delta = next - now, span = cfg.headway * 60000;
+  const progress = Math.max(0, Math.min(1, 1 - delta / span));
+  const upcoming = times.filter((t) => t > now).slice(0, 3);
+  if (delta <= 60000)
+    return { kind: "arriving", cfg, title: "در حال ورود…", note: "اتوبوس به توقفگاه نزدیک شده است.", next, delta, progress: 1, upcoming };
+  return { kind: "scheduled", cfg, title: "اتوبوس بعدی", note: `سرویس هر ${bsfa(cfg.headway)} دقیقه از مبدا حرکت می‌کند.`, next, delta, progress, upcoming };
+}
+function bsBeep() {
+  if (!Bs.sound) return;
+  try {
+    Bs.ac = Bs.ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (Bs.ac.state === "suspended") Bs.ac.resume();
+    [[784, 0], [1046, 0.13]].forEach(([f, d]) => {
+      const o = Bs.ac.createOscillator(), g = Bs.ac.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      const t = Bs.ac.currentTime + d;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.13, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(Bs.ac.destination); o.start(t); o.stop(t + 0.25);
+    });
+  } catch (_) {}
+}
+function bsClose() {
+  if (Bs.timer) { clearInterval(Bs.timer); Bs.timer = null; }
+  if (Bs.open) { const w = Bs.open.wrap; w.classList.add("is-leaving"); setTimeout(() => w.remove(), 230); Bs.open = null; }
+  document.body.classList.remove("bs-locked");
+  Bs.last = "";
+}
+function bsOpen(p) {
+  bsClose();
+  const prev = document.activeElement;
+  const wrap = document.createElement("div");
+  wrap.className = "bs-layer";
+  wrap.innerHTML = `<div class="bs-scrim"></div>
+    <div class="bs-shell" role="dialog" aria-modal="true" aria-label="کارت توقفگاه">
+      <div class="bs-badge" id="bs-badge"><span class="bs-badge-in"><b id="bs-num"></b><small>توقفگاه</small></span></div>
+      <div class="bs-card">
+        <div class="bs-top">
+          <button class="bs-mini" id="bs-snd" aria-label="صدا">${Bs.sound ? "🔊" : "🔇"}</button>
+          <span class="spacer"></span>
+          <button class="bs-mini" id="bs-x" aria-label="بستن">✕</button>
+        </div>
+        <h2 class="bs-name" id="bs-name"></h2>
+        <div class="bs-meta" id="bs-meta"></div>
+        <div class="bs-arr" id="bs-arr">
+          <div class="bs-arr-head">
+            <span class="bs-arr-ico" id="bs-ico">🚌</span>
+            <div class="bs-arr-txt"><b id="bs-title"></b><small id="bs-note"></small></div>
+            <div class="bs-arr-clock" id="bs-clockwrap"><b id="bs-cd"></b><small id="bs-cdcap">مانده</small></div>
+          </div>
+          <div class="bs-road" id="bs-road">
+            <i class="bs-road-line"></i>
+            <i class="bs-road-flow"></i>
+            <span class="bs-mark bs-origin"></span>
+            <span class="bs-mark bs-stop"></span>
+            <span class="bs-rings"><i></i><i></i><i></i></span>
+            <span class="bs-bus" id="bs-bus">🚌</span>
+          </div>
+            <div class="bs-road-cap"><span>این ایستگاه</span><span id="bs-eta"></span><span>مبدا</span></div>
+        </div>
+        <div class="bs-next" id="bs-next"></div>
+        <div class="bs-lines" id="bs-lines"></div>
+        <div class="bs-acts">
+          <a class="lq-btn lq-sm is-on" style="--lq-hue:var(--mx-bus)" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">مسیریابی ↗</a>
+          <button class="lq-btn lq-sm" id="bs-copy">📋 کد توقفگاه</button>
+          <button class="lq-btn lq-sm" id="bs-full">جزئیات مکان</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  document.body.classList.add("bs-locked");
+  Bs.open = { wrap, place: p };
+  wrap.querySelector(".bs-scrim").addEventListener("click", bsClose);
+  wrap.querySelector("#bs-x").addEventListener("click", bsClose);
+  wrap.querySelector("#bs-snd").addEventListener("click", (e) => {
+    Bs.sound = !Bs.sound; localStorage.setItem("bs:sound", Bs.sound ? "1" : "0");
+    e.currentTarget.textContent = Bs.sound ? "🔊" : "🔇"; if (Bs.sound) bsBeep();
+  });
+  wrap.querySelector("#bs-copy").addEventListener("click", () => {
+    const c = bsConfig(p).code;
+    const done = () => (typeof mxToast === "function" ? mxToast("📋 کد توقفگاه کپی شد") : toast("📋 کپی شد"));
+    if (navigator.clipboard) navigator.clipboard.writeText(c).then(done, done); else done();
+  });
+  wrap.querySelector("#bs-full").addEventListener("click", () => { bsClose(); if (typeof mxOpenPlaceDetail === "function") mxOpenPlaceDetail(p.id); });
+  wrap.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const f = [...wrap.querySelectorAll('a[href],button:not(:disabled)')].filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+  });
+  requestAnimationFrame(() => { wrap.classList.add("is-open"); wrap.querySelector("#bs-x").focus(); });
+  bsPaint(); Bs.timer = setInterval(bsPaint, 1000);
+}
+function bsPaint() {
+  if (!Bs.open) return;
+  const p = Bs.open.place, w = Bs.open.wrap, st = bsState(p), cfg = st.cfg;
+  const q = (s) => w.querySelector(s);
+  q("#bs-num").textContent = bsfa(cfg.code);
+  q("#bs-name").textContent = p.name.replace(/^ایستگاه اتوبوس\s*[—-]\s*/, "");
+  q("#bs-meta").innerHTML = `<span class="bs-code">توقفگاه ${bsfa(cfg.code)}</span>
+    <span>${bsfa(cfg.lines.length || 1)} خط سرویس</span>
+    <span>${cfg.headway ? `هر ${bsfa(cfg.headway)} دقیقه` : "بدون زمان‌بندی"}</span>
+    ${p.hours ? `<span>${bsesc(p.hours)}</span>` : ""}`;
+  const arr = q("#bs-arr");
+  arr.className = "bs-arr s-" + st.kind;
+  q("#bs-title").textContent = st.title;
+  q("#bs-note").textContent = st.note;
+  q("#bs-ico").textContent = st.kind === "arriving" ? "🚍" : st.kind === "idle" ? "🕓" : "🚌";
+  q("#bs-badge").style.setProperty("--p", Math.round(st.progress * 100));
+  q("#bs-badge").dataset.state = st.kind;
+  q("#bs-road").style.setProperty("--prog", st.progress.toFixed(3));
+  if (st.kind === "scheduled") {
+    const s = Math.max(0, Math.round(st.delta / 1000));
+    q("#bs-clockwrap").hidden = false;
+    q("#bs-cd").textContent = `${bsfa(String(Math.floor(s / 60)).padStart(2, "0"))}:${bsfa(String(s % 60).padStart(2, "0"))}`;
+    q("#bs-cdcap").textContent = "مانده";
+    q("#bs-eta").innerHTML = `رسیدن حدود <b>${bsClock(st.next)}</b>`;
+  } else if (st.kind === "arriving") {
+    q("#bs-clockwrap").hidden = false;
+    q("#bs-cd").textContent = bsfa(Math.max(0, Math.round(st.delta / 1000)));
+    q("#bs-cdcap").textContent = "ثانیه";
+    q("#bs-eta").innerHTML = `<b>در حال ورود</b>`;
+  } else {
+    q("#bs-clockwrap").hidden = true;
+    q("#bs-eta").innerHTML = st.next ? `نخستین سرویس <b>${bsClock(st.next)}</b>` : "سرویسی در راه نیست";
+  }
+  const up = st.upcoming || [];
+  q("#bs-next").innerHTML = up.length
+    ? `<b>سرویس‌های بعدی</b><div class="bs-next-row">${up.map((t, i) => `<span class="bs-next-chip ${i === 0 ? "first" : ""}">${bsClock(t)}</span>`).join("")}</div>`
+    : `<b>سرویس‌های بعدی</b><div class="bs-next-row"><span class="bs-next-chip muted">اعلام نشده</span></div>`;
+  q("#bs-lines").innerHTML = (cfg.lines.length ? cfg.lines : ["سرویس داخلی دانشگاه"]).map((l) =>
+    `<div class="bs-line"><span class="bs-line-dot"></span><span>${bsesc(l)}</span></div>`).join("");
+  if (st.kind === "arriving" && Bs.last !== "arriving") bsBeep();
+  Bs.last = st.kind;
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && Bs.open) bsClose(); });
+window.__bsTeardown = bsClose;
+
 // ---------- Map v2 (نقشه مکان‌ها) ----------
 // تب‌بار دسته‌بندی + جستجو/مرتب‌سازی + خوشه‌بندی + «نزدیک من» + پنل ادمین.
 // ورود = یک‌بار fetch؛ تب/فیلتر/مرتب‌سازی کلاینتی. نقشه هنگام خروج destroy می‌شود.
@@ -5635,6 +5834,7 @@ const MapX = {
   view: localStorage.getItem("mx:view") || "split",
   views: JSON.parse(localStorage.getItem("mx:views") || "{}"),
   sel: new Set(), layers: [], wired: false, loaded: false,
+  groups: [], collapsedGroups: new Set(JSON.parse(localStorage.getItem("mx:groups") || "[]")),
   map: null, markerLayer: null, tile: null, me: null, meLayer: null,
   pickMode: false, themeObs: null, admin: false, seedNote: localStorage.getItem("mx:note") !== "1",
 };
@@ -5711,6 +5911,10 @@ function mxOwnToast(msg, o = {}) {
 }
 const mxCloseAll = () => MapX.layers.slice().forEach((l) => l.close());
 function mxDestroy() {
+  if (typeof mxmClose === "function") mxmClose();
+  if (typeof bsClose === "function") bsClose();
+  if (typeof mxmApply === "function") mxmApply();
+  MapX.selected = null;
   if (MapX.map) { try { MapX.map.remove(); } catch (_) {} }
   MapX.map = null; MapX.markerLayer = null; MapX.tile = null; MapX.meLayer = null; MapX.pickMode = false;
 }
@@ -5722,25 +5926,24 @@ async function renderMap() {
   MapX.sel.clear(); MapX.admin = mxIsAdmin();
   contentEl.innerHTML = `${pageHead("نقشه دانشگاه", "کلاس‌ها، ایستگاه اتوبوس، سلف، کتابخانه و مکان‌های مهم")}
     <div class="mx-skel-wrap"><div class="mx-skel big"></div><div class="mx-skel-col">${'<div class="mx-skel"></div>'.repeat(4)}</div></div>`;
-  let cat = { categories: [], places: [] }, locs = [];
+  let cat = { categories: [], places: [] }, locs = [], mine = { buildings: [] };
   try {
-    [cat, locs] = await Promise.all([
+    [cat, locs, mine] = await Promise.all([
       api("/map/places").catch(() => ({ categories: [], places: [] })),
       api("/map/locations").catch(() => []),
+      api("/map/my-classes").catch(() => ({ buildings: [] })),
     ]);
   } catch (e) {
     contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری نقشه<small>${mesc(e.message)}</small></div>`;
     return;
   }
   MapX.cats = cat.categories || [];
-  const catalog = (cat.places || []).map((p) => ({ ...p, tags: p.tags || [], lines: p.lines || [], readonly: false }));
-  const fromCourses = (locs || []).map((l, i) => ({
-    id: `loc_${i}`, cat: "class", name: l.name, lat: l.lat, lng: l.lng, readonly: true,
-    desc: (l.courses || []).length ? `درس‌ها: ${l.courses.join("، ")}` : (l.building || ""),
-    hours: "", tags: l.courses || [], lines: [],
-  }));
-  const seen = new Set(catalog.map((p) => p.name.trim()));
-  MapX.places = catalog.concat(fromCourses.filter((p) => !seen.has(p.name.trim())));
+  MapX.groups = cat.groups || [];  
+  MapX.center = Array.isArray(cat.center) ? cat.center : [32.607220, 51.658300];
+  MapX.bbox = Array.isArray(cat.bbox) ? cat.bbox : null;
+  MapX.diag = { source: cat.source, count: cat.count, code: cat.code_count, overlay: cat.overlay_count };
+  MapX.places = mxMergeMine(cat.places || [], locs || [], (mine && mine.buildings) || []);
+  MapX.myCount = MapX.places.filter((p) => (p.myCourses || []).length).length;
   MapX.loaded = true;
 
   contentEl.innerHTML = `
@@ -5768,7 +5971,10 @@ async function renderMap() {
     <div id="mx-bulk"></div>
     <div class="mx-body" id="mx-body">
       <div class="mx-mapcard" id="mx-mapcard">
-        <div id="mx-map" class="mx-map"></div>
+        <div class="mx-mapstage">
+          <div id="mx-map" class="mx-map"></div>
+          <aside class="mx-panel hidden" id="mx-panel" aria-live="polite"></aside>
+        </div>
         <div class="mx-mapbar">
           <span class="mx-muted" id="mx-mapcount"></span>
           <div class="mx-mapbtns">
@@ -5785,7 +5991,10 @@ async function renderMap() {
 }
 function mxFiltered() {
   const q = MapX.q.trim().toLowerCase();
-  let l = MapX.places.filter((p) => MapX.tab === "all" || p.cat === MapX.tab);
+  let l = MapX.places.filter((p) =>
+    MapX.tab === "all" ? true
+    : MapX.tab === "mine" ? (p.myCourses || []).length > 0
+    : p.cat === MapX.tab);
   if (q) l = l.filter((p) => `${p.name} ${p.desc || ""} ${(p.tags || []).join(" ")} ${(p.lines || []).join(" ")}`.toLowerCase().includes(q));
   const s = MapX.sort;
   return l.slice().sort((a, b) => {
@@ -5799,8 +6008,9 @@ function mxPaintHero() {
   const box = document.getElementById("mx-hero"); if (!box) return;
   const n = (c) => MapX.places.filter((p) => p.cat === c).length;
   box.innerHTML = `<div class="mx-hero-main"><h3>${mfa(MapX.places.length)} مکان روی نقشه</h3>
-    <p class="mx-hero-sub">${mfa(MapX.cats.length)} دسته · ${mfa(n("bus"))} ایستگاه اتوبوس · ${mfa(n("class"))} کلاس و دانشکده${MapX.me ? " · موقعیت شما فعال است" : ""}</p></div>
-    <div class="mx-stats">
+  <p class="mx-hero-sub">${mfa(MapX.cats.length)} دسته · ${mfa(n("bus"))} ایستگاه اتوبوس · ${mfa(n("class"))} کلاس و دانشکده${MapX.me ? " · موقعیت شما فعال است" : ""}</p>
+    ${MapX.diag ? `<span class="mx-src ${MapX.diag.code >= 100 ? "ok" : "warn"}">
+      ${MapX.diag.code >= 100 ? "✓" : "⚠"} کاتالوگ کد: ${mfa(MapX.diag.code)} مکان${MapX.diag.overlay ? ` · ${mfa(MapX.diag.overlay)} ویرایش موقت` : ""}</span>` : ""}</div>    <div class="mx-stats">
       ${[["bus", "اتوبوس"], ["food", "تغذیه"], ["study", "مطالعه"], ["sport", "ورزشی"]].map(([c, l]) =>
         `<button class="mx-stat" data-mx="tab" data-v="${c}"><b style="color:var(--mx-${c})">${mfa(n(c))}</b><span>${l}</span></button>`).join("")}
     </div>`;
@@ -5809,7 +6019,9 @@ function mxPaintTabs() {
   const box = document.getElementById("mx-tabs"); if (!box) return;
   const pill = (id, title, icon, n) => `<button class="mx-tab ${MapX.tab === id ? "on" : ""} c-${id}" data-mx="tab" data-v="${id}" role="tab" aria-selected="${MapX.tab === id}">
     <span class="mx-tab-ico">${icon}</span>${mesc(title)}<b>${mfa(n)}</b></button>`;
+  const mineN = MapX.places.filter((p) => (p.myCourses || []).length).length;
   box.innerHTML = pill("all", "همه", "🧭", MapX.places.length)
+    + (mineN ? pill("mine", "کلاس‌های من", "🎓", mineN) : "")
     + MapX.cats.map((c) => pill(c.id, c.title, c.icon, MapX.places.filter((p) => p.cat === c.id).length)).join("");
 }
 function mxPaintSaved() {
@@ -5840,11 +6052,11 @@ function mxRow(p) {
   const c = mxCat(p.cat), d = mxDist(p);
   return `<div class="mx-row c-${p.cat}" data-mx-card="${mesc(p.id)}">
     ${MapX.admin && !p.readonly ? `<input type="checkbox" class="mx-chk" data-mx-sel="${mesc(p.id)}" ${MapX.sel.has(p.id) ? "checked" : ""} aria-label="انتخاب ${mesc(p.name)}">` : ""}
-    <span class="mx-row-ico c-${p.cat}">${c.icon}</span>
+    <span class="mx-row-ico c-${p.cat}">${mxIco(p, c)}</span>
     <div class="mx-row-main">
       <div class="row-title"><button class="mx-link" data-mx="detail" data-id="${mesc(p.id)}">${mesc(p.name)}</button>
         <span class="badge mx-badge c-${p.cat}">${mesc(c.title)}</span>
-        ${p.readonly ? `<span class="badge">از درس‌ها</span>` : ""}</div>
+        ${(p.myCourses || []).length ? `<span class="badge mx-badge-mine">🎓 کلاس شما · ${mfa(p.myCourses.length)}</span>` : p.readonly ? `<span class="badge">از درس‌ها</span>` : ""}</div>
       <div class="row-meta">
         ${p.hours ? `<span>🕒 ${mesc(p.hours)}</span>` : ""}
         ${d ? `<span class="mx-dist">📐 ${d}</span>` : ""}
@@ -5857,14 +6069,104 @@ function mxRow(p) {
       <button class="btn btn-ghost btn-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات</button>
     </div></div>`;
 }
+
+const INST_SVG = {
+  ui: `<svg class="inst-svg" viewBox="0 0 64 64" aria-hidden="true">
+    <circle class="i-ink-s" cx="32" cy="32" r="30.4" stroke-width="2.4"/>
+    <circle class="i-ink-s" cx="32" cy="32" r="27.6" stroke-width="1.1"/>
+    <circle class="i-field" cx="32" cy="32" r="26.6"/>
+    <g class="i-paper">
+      <circle cx="32" cy="32" r="15.5"/>
+      <circle cx="32" cy="15.5" r="6"/><circle cx="43.7" cy="20.3" r="6"/>
+      <circle cx="48.5" cy="32" r="6"/><circle cx="43.7" cy="43.7" r="6"/>
+      <circle cx="32" cy="48.5" r="6"/><circle cx="20.3" cy="43.7" r="6"/>
+      <circle cx="15.5" cy="32" r="6"/><circle cx="20.3" cy="20.3" r="6"/>
+    </g>
+    <path class="i-ink-f" d="M32 19c-4.6 6-7 10-7 13.6a7 7 0 0 0 14 0C39 29 36.6 25 32 19z"/>
+    <path class="i-paper" d="M32 26.5c-1.8 2.6-2.8 4.6-2.8 6.2a2.8 2.8 0 0 0 5.6 0c0-1.6-1-3.6-2.8-6.2z"/>
+    <path class="i-paper" d="M32 36.2l2.6 2.6-2.6 2.6-2.6-2.6z"/>
+    <path class="i-ink-f" d="M21 45c3-3.4 6.6-5 11-5s8 1.6 11 5v2.6H21z"/>
+    <path class="i-ink-f" d="M24 40.6c-2.6.6-4.6 2-6 4.2l2.2 1.4c1-1.6 2.4-2.7 4.2-3.2z"/>
+    <path class="i-ink-f" d="M40 40.6c2.6.6 4.6 2 6 4.2l-2.2 1.4c-1-1.6-2.4-2.7-4.2-3.2z"/>
+  </svg>`,
+  mui: `<svg class="inst-svg" viewBox="0 0 64 72" aria-hidden="true">
+    <path class="i-ink-s" stroke-width="3.4" stroke-linejoin="round"
+      d="M7 12h21c1.6 6 2.4 9.6 4 13 1.6-3.4 2.4-7 4-13h21v26c0 15-9.6 25.4-25 30C16.6 63.4 7 53 7 38z"/>
+    <path class="i-ink-s" stroke-width="3" stroke-linejoin="round" d="M32 30 50 48 32 66 14 48z"/>
+    <g class="i-ink-f">
+      <path d="M32 36.5l3.4 3.4-3.4 3.4-3.4-3.4z"/>
+      <path d="M40 44.5l3.4 3.4-3.4 3.4-3.4-3.4z"/>
+      <path d="M24 44.5l3.4 3.4-3.4 3.4-3.4-3.4z"/>
+      <path d="M32 52.5l3.4 3.4-3.4 3.4-3.4-3.4z"/>
+      <path d="M32 44.5l3.4 3.4-3.4 3.4-3.4-3.4z"/>
+    </g>
+  </svg>`,
+    city: `<svg class="inst-svg inst-city" viewBox="0 0 64 64" aria-hidden="true">
+    <circle class="c-field" cx="32" cy="32" r="30"/>
+    <circle class="c-ring" cx="32" cy="32" r="28.4" stroke-width="3"/>
+    <g class="c-gold-s" stroke-width="2.6" stroke-linecap="round">
+      <path d="M10 27.5h15M12 32.5h13M15 37.5h10"/>
+      <path d="M54 27.5H39M52 32.5H39M49 37.5H39"/>
+    </g>
+    <circle class="c-gold-s" cx="32" cy="29.5" r="7.5" stroke-width="2.6"/>
+    <path class="c-gold-f" d="M32 24c2.6 2.2 3.9 4 3.9 5.6a3.9 3.9 0 0 1-7.8 0c0-1.6 1.3-3.4 3.9-5.6z"/>
+    <g class="c-gold-f">
+      <rect x="25" y="43.5" width="14" height="7" rx="2"/>
+      <circle cx="28.2" cy="52.2" r="1.6"/>
+      <circle cx="35.8" cy="52.2" r="1.6"/>
+    </g>
+    <path class="c-gold-s" stroke-width="1.5" d="M27.5 47h9"/>
+  </svg>`,
+    metro: `<svg class="inst-svg inst-metro" viewBox="0 0 64 64" aria-hidden="true">
+    <g class="m-star">
+      <rect x="13" y="13" width="38" height="38" rx="3"/>
+      <rect x="13" y="13" width="38" height="38" rx="3" transform="rotate(45 32 32)"/>
+    </g>
+    <circle class="m-ring" cx="32" cy="32" r="14.5" stroke-width="2.6"/>
+    <rect class="m-navy" x="22" y="31" width="20" height="6.2" rx="1"/>
+    <rect class="m-paper" x="24.6" y="33" width="4.2" height="2.1" rx=".6"/>
+    <rect class="m-paper" x="35.2" y="33" width="4.2" height="2.1" rx=".6"/>
+    <rect class="m-navy" x="24.5" y="39.6" width="15" height="2.1" rx="1"/>
+    <rect class="m-navy" x="27" y="43.2" width="10" height="2.1" rx="1"/>
+  </svg>`,
+};
+function mxInstLogo(inst) {
+  if (INST_SVG[inst]) return INST_SVG[inst];
+  return `<span class="inst-fallback">${inst === "city" ? "🚌" : "🏛"}</span>`;
+}
+function mxIco(p, c) { return INST_SVG[p.inst] ? mxInstLogo(p.inst) : c.icon; }
+
 function mxPaintList() {
   const box = document.getElementById("mx-list"); if (!box) return;
+  document.querySelectorAll(".mx-vt button").forEach((b) => { const on = b.dataset.v === MapX.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   const l = mxFiltered();
   const cnt = document.getElementById("mx-mapcount");
   if (cnt) cnt.textContent = `${mfa(l.length)} مکان در این نما`;
-  box.innerHTML = l.length ? l.map(mxRow).join("")
-    : `<div class="empty"><span class="empty-icon">🔍</span>مکانی با این فیلتر نیست<small>دستهٔ دیگری را انتخاب کن یا عبارت جستجو را پاک کن</small>
-       <div class="mx-actions" style="justify-content:center;margin-top:.7rem"><button class="btn btn-ghost btn-sm" data-mx="tab" data-v="all">نمایش همه</button></div></div>`;
+  if (!l.length) {
+    box.innerHTML = `<div class="empty"><span class="empty-icon">🔍</span>مکانی با این فیلترها نیست
+      <small>دستهٔ دیگری را انتخاب کن یا عبارت جستجو را پاک کن</small>
+      <div class="mx-actions" style="justify-content:center;margin-top:.7rem"><button class="btn btn-ghost btn-sm" data-mx="tab" data-v="all">نمایش همه</button></div></div>`;
+    return;
+  }
+  const wrap = (items) => MapX.view === "grid"
+    ? `<div class="mx-grid">${items.map((p) => mxRow(p, true)).join("")}</div>`
+    : `<div class="item-list">${items.map((p) => mxRow(p, false)).join("")}</div>`;
+  const gs = (MapX.groups || []).filter((g) => g.cat === MapX.tab);
+  if (!gs.length) { box.innerHTML = wrap(l); return; }
+  const used = new Set(gs.map((g) => g.id));
+  const rest = l.filter((p) => !used.has(p.group));
+  box.innerHTML = gs.map((g) => {
+    const items = l.filter((p) => p.group === g.id);
+    if (!items.length) return "";
+    const collapsed = MapX.collapsedGroups.has(g.id);
+    return `<section class="mx-group ${collapsed ? "is-collapsed" : ""}" data-mxg="${mesc(g.id)}">
+      <button type="button" class="mx-group-head" data-mx="group-toggle" data-g="${mesc(g.id)}" aria-expanded="${!collapsed}">
+        ${mxInstLogo(g.inst)}<b>${mesc(g.title)}</b>
+        <span class="mx-group-n">${mfa(items.length)}</span>
+        <span class="mx-group-chev">▾</span></button>
+      <div class="mx-group-body"><div class="mx-group-clip">${wrap(items)}</div></div>
+    </section>`;
+  }).join("") + (rest.length ? wrap(rest) : "");
 }
 
 /* ---- نقشه ---- */
@@ -5876,8 +6178,7 @@ function mxInitMap() {
   }
   mxDestroy();
   try {
-    const map = L.map(el, { zoomControl: true, attributionControl: false, preferCanvas: true }).setView([32.6072, 51.6583], 15);
-    MapX.map = map;
+    const map = L.map(el, { zoomControl: true, attributionControl: false, preferCanvas: true }).setView(MapX.center || [32.607220, 51.658300], 15);    MapX.map = map;
     map.on("zoomend", mxRenderMarkers);
     map.on("click", (e) => {
       if (!MapX.pickMode) return;
@@ -5899,6 +6200,11 @@ function mxFit() {
   try {
     const b = L.latLngBounds(l.map((p) => [p.lat, p.lng]));
     if (MapX.me) b.extend([MapX.me.lat, MapX.me.lng]);
+    if (MapX.tab === "all" && !MapX.q && MapX.bbox) {
+      const [s, w, n, e] = MapX.bbox;
+      map.fitBounds([[s, w], [n, e]], { padding: [24, 24] });
+      return;
+    }
     map.fitBounds(b, { padding: [42, 42], maxZoom: 17 });
   } catch (_) {}
 }
@@ -5919,9 +6225,9 @@ function mxRenderMarkers() {
       const p = items[0], c = mxCat(p.cat);
       const m = L.marker([p.lat, p.lng], {
         title: p.name, keyboard: true,
-        icon: L.divIcon({ className: "mx-pin-wrap", html: `<span class="mx-pin c-${p.cat}">${c.icon}</span>`, iconSize: [32, 32], iconAnchor: [16, 16] }),
+        icon: L.divIcon({ className: "mx-pin-wrap", html: `<span class="mx-pin c-${p.cat} ${INST_SVG[p.inst] ? "has-logo" : ""} ${(p.myCourses || []).length ? "has-class" : ""} ${String(MapX.selected) === String(p.id) ? "is-sel" : ""}">${mxIco(p, c)}${(p.myCourses || []).length ? `<i class="mx-pin-n">${mfa(p.myCourses.length)}</i>` : ""}</span>`, iconSize: [32, 32], iconAnchor: [16, 16] }),
       }).addTo(layer);
-      m.on("click", () => mxOpenDetail(p.id));
+      m.on("click", () => mxSelectPlace(p.id));
       m.bindTooltip(mesc(p.name), { direction: "top", offset: [0, -14] });
     } else {
       const lat = items.reduce((a, p) => a + p.lat, 0) / items.length;
@@ -5961,10 +6267,15 @@ function mxLocate() {
 function mxFind(id) { return MapX.places.find((p) => p.id === id); }
 function mxOpenDetail(id) {
   const p = mxFind(id); if (!p) return;
+  if (p.cat === "bus") { bsOpen(p); return; }
+  mxOpenPlaceDetail(id);
+}
+function mxOpenPlaceDetail(id) {
+  const p = mxFind(id); if (!p) return;
   const c = mxCat(p.cat), d = mxDist(p);
   if (MapX.map) { try { MapX.map.panTo([p.lat, p.lng]); } catch (_) {} }
   mxLayer({ type: "drawer", title: "جزئیات مکان", html: `<div class="mx-dwr">
-    <div class="mx-dwr-head"><span class="mx-dwr-ico c-${p.cat}">${c.icon}</span>
+    <div class="mx-dwr-head"><span class="mx-dwr-ico c-${p.cat}">${mxIco(p, c)}</span>
       <div><h2>${mesc(p.name)}</h2><div class="mx-badges"><span class="badge mx-badge c-${p.cat}">${mesc(c.title)}</span>
         ${p.readonly ? `<span class="badge">همگام‌شده از درس‌ها</span>` : ""}</div></div>
       <button class="mx-x" data-lib-close aria-label="بستن">✕</button></div>
@@ -6081,6 +6392,255 @@ function mxDelete(ids) {
   mxToast(`🗑 ${mfa(list.length)} مکان حذف شد`, { action: "برگردان", dur: 6000, onAction() { undone = true; clearTimeout(timer); restore(); mxToast("↩️ برگشت"); } });
 }
 
+/* ---- انتخاب مکان: زوم + پنل کناری ---- */
+function mxClosePanel() {
+  const p = document.getElementById("mx-panel");
+  if (p) { p.classList.add("is-leaving"); setTimeout(() => { p.classList.add("hidden"); p.classList.remove("is-leaving"); p.innerHTML = ""; }, 200); }
+  MapX.selected = null;
+  mxRenderMarkers();
+}
+function mxFocusPlace(p) {
+  const map = MapX.map, el = document.getElementById("mx-map"), panel = document.getElementById("mx-panel");
+  if (!map || !el) return;
+  const zoom = Math.max(map.getZoom(), 17);
+  const W = el.clientWidth, H = el.clientHeight;
+  let dx = 0, dy = 0;
+  if (panel && !panel.classList.contains("hidden")) {
+    if (W < 640) dy = (panel.offsetHeight + 18) / 2;
+    else dx = (panel.offsetWidth + 20) / 2;
+  }
+  try {
+    const pt = map.project([p.lat, p.lng], zoom);
+    const center = map.unproject(pt.add([dx, dy]), zoom);
+    map.flyTo(center, zoom, { duration: .75 });
+  } catch (_) { map.setView([p.lat, p.lng], zoom); }
+}
+function mxPaintPanel(p) {
+  const box = document.getElementById("mx-panel"); if (!box) return;
+  const c = mxCat(p.cat), d = mxDist(p);
+  const isBus = p.cat === "bus";
+  const st = isBus && typeof bsState === "function" ? bsState(p) : null;
+  const hue = `var(--mx-${p.cat}, var(--primary))`;
+  box.style.setProperty("--hue", hue);
+  box.innerHTML = `
+    <div class="mx-panel-head">
+      <span class="mx-panel-ico">${mxIco(p, c)}</span>
+      <div class="mx-panel-title"><b>${mesc(p.name)}</b>
+        <span class="badge mx-badge c-${p.cat}">${mesc(c.title)}</span></div>
+      <button class="mx-panel-x" data-mx="panel-close" aria-label="بستن">✕</button>
+    </div>
+    <div class="mx-panel-body">
+      ${st ? `<div class="mx-panel-arr s-${st.kind}">
+        <span class="mx-panel-arr-dot"></span>
+        <div><b>${mesc(st.title)}</b><small>${st.next ? `رسیدن حدود ${bsClock(st.next)}` : mesc(st.note)}</small></div>
+        ${st.cfg.code ? `<span class="mx-panel-code">${mfa(st.cfg.code)}</span>` : ""}
+      </div>` : ""}
+      ${mxMineBlock(p)}
+      ${p.desc ? `<p class="mx-panel-desc">${mesc(p.desc)}</p>` : ""}
+      <div class="mx-panel-kv">
+        ${p.hours ? `<div><span>ساعت</span><b>${mesc(p.hours)}</b></div>` : ""}
+        ${d ? `<div><span>فاصله</span><b>${d}</b></div>` : ""}
+        ${isBus && st && st.cfg.headway ? `<div><span>هر</span><b>${mfa(st.cfg.headway)} دقیقه</b></div>` : ""}
+        <div><span>مختصات</span><b dir="ltr">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</b></div>
+      </div>
+      ${(p.tags || []).length ? `<div class="mx-chips">${p.tags.map((t) => `<span class="mx-chip">${mesc(t)}</span>`).join("")}</div>` : ""}
+      ${(p.lines || []).length ? `<div class="mx-panel-lines">${p.lines.map((l) => `<div class="mx-line">${mesc(l)}</div>`).join("")}</div>` : ""}
+    </div>
+    <div class="mx-panel-acts">
+      <a class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">🧭 نشان</a>
+      <a class="lq-btn lq-sm" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener noreferrer">🗺 گوگل</a>
+      ${isBus ? `<button class="lq-btn lq-sm" style="--lq-hue:var(--mx-bus)" data-mx="detail" data-id="${mesc(p.id)}">🚌 کارت توقفگاه</button>`
+              : `<button class="lq-btn lq-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات کامل</button>`}
+      <button class="lq-btn lq-sm" data-mx="copy" data-id="${mesc(p.id)}">📋</button>
+    </div>`;
+  box.classList.remove("hidden", "is-leaving");
+}
+function mxSelectPlace(id) {
+  const p = mxFind(id); if (!p) return;
+  MapX.selected = String(id);
+  mxPaintPanel(p);
+  mxRenderMarkers();
+  requestAnimationFrame(() => mxFocusPlace(p));
+  const row = document.querySelector(`[data-mx-card="${CSS.escape(String(id))}"]`);
+  if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+/* ---- ادغام «کلاس‌های من» با کاتالوگ ---- */
+function mxNorm(s) {
+  return String(s || "").replace(/[\u200c\s]/g, "").replace(/[يى]/g, "ی").replace(/ك/g, "ک").toLowerCase();
+}
+function mxNear(a, b) {
+  const dx = (a.lat - b.lat) * 111000;
+  const dy = (a.lng - b.lng) * 111000 * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(dx, dy);
+}
+function mxMergeMine(places, locs, buildings) {
+  const catalog = places.map((p) => ({
+    ...p, tags: p.tags || [], lines: p.lines || [], aliases: p.aliases || [],
+    readonly: false, myCourses: [], mySessions: [],
+  }));
+  const legacy = (locs || []).map((l, i) => ({
+    key: "loc" + i, name: l.name, lat: l.lat, lng: l.lng,
+    building: l.building || "", faculty: l.faculty || "",
+    courses: (l.courses || []).map((n) => ({ id: null, name: n })), sessions: [],
+  }));
+  const src = buildings.length ? buildings : legacy;
+  const used = new Set();
+  src.forEach((b) => {
+    if (!b || !Number.isFinite(+b.lat) || !Number.isFinite(+b.lng)) return;
+    const nb = mxNorm(b.name);
+    let hit = catalog.find((p) => p.cat === "class" && nb && (mxNorm(p.name) === nb || mxNorm(p.name).includes(nb) || nb.includes(mxNorm(p.name))));
+    if (!hit) hit = catalog.find((p) => mxNear(p, b) < 70);
+    if (hit) {
+      hit.myCourses = b.courses || [];
+      hit.mySessions = b.sessions || [];
+      used.add(b.key);
+    }
+  });
+  src.filter((b) => b && !used.has(b.key)).forEach((b, i) => {
+    catalog.push({
+      id: "my_" + (b.key || i), cat: "class", name: b.name,
+      lat: +b.lat, lng: +b.lng, readonly: true,
+      desc: b.building || b.faculty || "", hours: "",
+      tags: [], lines: [], aliases: [],
+      myCourses: b.courses || [], mySessions: b.sessions || [],
+    });
+  });
+  return catalog;
+}
+function mxMineBlock(p) {
+  const cs = p.myCourses || [], ss = p.mySessions || [];
+  if (!cs.length) return "";
+  return `<div class="mx-mine">
+    <div class="mx-mine-head"><span>🎓</span><b>کلاس‌های شما در این ساختمان</b><span class="mx-mine-n">${mfa(cs.length)}</span></div>
+    <div class="mx-mine-courses">${cs.map((c) => c.id
+      ? `<button class="mx-mine-chip" data-mx="course" data-id="${mesc(c.id)}">${mesc(c.name)}</button>`
+      : `<span class="mx-mine-chip is-static">${mesc(c.name)}</span>`).join("")}</div>
+    ${ss.length ? `<div class="mx-sess">${ss.map((s) => `<div class="mx-sess-row">
+      <b>${mesc(s.weekday || "—")}</b>
+      <span class="mx-sess-time">${mfa(s.start || "")}${s.end ? `–${mfa(s.end)}` : ""}</span>
+      <span class="mx-sess-course">${mesc(s.course_name || "")}</span>
+      ${s.room ? `<small>${mesc(s.room)}</small>` : ""}
+    </div>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+// ---------- Map Mobile (چیدمان جمع‌وجور موبایل) ----------
+const MxM = { open: null, heroOpen: localStorage.getItem("mx:hero") === "1", wired: false };
+const mxmIsMobile = () => window.matchMedia("(max-width: 900px)").matches;
+
+function mxmClose() {
+  if (!MxM.open) return;
+  const w = MxM.open;
+  const extra = w.querySelector(".mx-tools-extra");
+  const anchor = document.querySelector(".mx-tools-anchor");
+  if (extra && anchor && anchor.parentNode) anchor.parentNode.insertBefore(extra, anchor);
+  w.classList.add("is-leaving");
+  setTimeout(() => w.remove(), 220);
+  document.body.classList.remove("mxm-locked");
+  MxM.open = null;
+}
+function mxmSheet(kind) {
+  mxmClose();
+  const w = document.createElement("div");
+  w.className = "mxm-layer";
+  w.innerHTML = `<div class="mxm-scrim"></div>
+    <div class="mxm-sheet" role="dialog" aria-modal="true" aria-label="${kind === "cats" ? "دسته‌ها" : "ابزارها"}">
+      <i class="mxm-grip"></i>
+      <div class="mxm-head"><b>${kind === "cats" ? "همهٔ دسته‌ها" : "ابزارها و مرتب‌سازی"}</b>
+        <button class="mxm-x" type="button" aria-label="بستن">✕</button></div>
+      <div class="mxm-body"></div>
+    </div>`;
+  document.body.appendChild(w);
+  document.body.classList.add("mxm-locked");
+  const body = w.querySelector(".mxm-body");
+  if (kind === "cats") {
+    const grid = document.createElement("div");
+    grid.className = "mxm-cats";
+    document.querySelectorAll(".mx-tabs .mx-tab").forEach((t) => {
+      const c = t.cloneNode(true);
+      c.removeAttribute("data-mx");
+      c.classList.add("mxm-cat");
+      c.addEventListener("click", () => { t.click(); mxmClose(); });
+      grid.appendChild(c);
+    });
+    body.appendChild(grid);
+  } else {
+    body.classList.add("mxm-tools");
+    const extra = document.querySelector(".mx-tools-extra");
+    if (extra) body.appendChild(extra);
+    else body.innerHTML = `<div class="mxm-empty">ابزاری در دسترس نیست</div>`;
+  }
+  w.querySelector(".mxm-scrim").addEventListener("click", mxmClose);
+  w.querySelector(".mxm-x").addEventListener("click", mxmClose);
+  requestAnimationFrame(() => w.classList.add("is-open"));
+  MxM.open = w;
+}
+function mxmApply() {
+  const root = document.getElementById("content");
+  if (!root) return;
+  const toolbar = root.querySelector(".mx-toolbar");
+  if (!toolbar) return;
+  const hero = root.querySelector(".mx-hero");
+  const tabs = root.querySelector(".mx-tabs");
+
+  if (hero && !hero.querySelector(".mx-hero-toggle")) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mx-hero-toggle";
+    b.setAttribute("aria-label", "نمایش جزئیات آمار");
+    b.textContent = MxM.heroOpen ? "▴" : "▾";
+    b.addEventListener("click", () => {
+      MxM.heroOpen = !MxM.heroOpen;
+      localStorage.setItem("mx:hero", MxM.heroOpen ? "1" : "0");
+      hero.classList.toggle("is-open", MxM.heroOpen);
+      b.textContent = MxM.heroOpen ? "▴" : "▾";
+    });
+    hero.appendChild(b);
+    hero.classList.toggle("is-open", MxM.heroOpen);
+  }
+
+  if (!toolbar.querySelector(".mx-tools-extra")) {
+    const anchor = document.createElement("i");
+    anchor.className = "mx-tools-anchor"; anchor.hidden = true;
+    const extra = document.createElement("div");
+    extra.className = "mx-tools-extra";
+    toolbar.appendChild(anchor);
+    toolbar.appendChild(extra);
+    [...toolbar.children].forEach((n) => {
+      if (n === extra || n === anchor) return;
+      if (n.classList.contains("mx-search") || n.classList.contains("mx-vt") || n.classList.contains("mxm-btn")) return;
+      extra.appendChild(n);
+    });
+  }
+
+  if (!toolbar.querySelector(".mxm-btn")) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "lq-icon lq-sm mxm-btn";
+    b.setAttribute("aria-label", "ابزارها و مرتب‌سازی");
+    b.textContent = "⚙";
+    b.addEventListener("click", () => mxmSheet("tools"));
+    toolbar.insertBefore(b, toolbar.querySelector(".mx-tools-anchor"));
+  }
+
+  if (tabs && !tabs.querySelector(".mxm-cats-btn")) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mxm-cats-btn";
+    b.setAttribute("aria-label", "همهٔ دسته‌ها");
+    b.innerHTML = `<span>▦</span>دسته‌ها`;
+    b.addEventListener("click", () => mxmSheet("cats"));
+    tabs.insertBefore(b, tabs.firstChild);
+  }
+}
+function mxmWire() {
+  if (MxM.wired) return;
+  MxM.wired = true;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && MxM.open) mxmClose(); });
+  window.addEventListener("resize", () => { if (MxM.open) mxmClose(); });
+}
+mxmWire();
+window.mxmApply = mxmApply;
+window.mxmClose = mxmClose;
+
 /* ---- delegation ---- */
 function mxWire() {
   if (MapX.wired) return; MapX.wired = true;
@@ -6088,7 +6648,7 @@ function mxWire() {
     const el = e.target.closest("[data-mx]");
     if (!el) {
       const card = e.target.closest("[data-mx-card]");
-      if (card && !e.target.closest("a,button,input,select")) mxOpenDetail(card.dataset.mxCard);
+      if (card && !e.target.closest("a,button,input,select")) mxSelectPlace(card.dataset.mxCard);
       return;
     }
     const act = el.dataset.mx, id = el.dataset.id, v = el.dataset.v;
@@ -6101,6 +6661,9 @@ function mxWire() {
       case "add": mxOpenForm(null, null); break;
       case "edit": { const p = mxFind(id); if (p) mxOpenForm(p, null); break; }
       case "del": mxDelete([id]); break;
+      case "course": if (id) location.hash = "#/course/" + encodeURIComponent(id); break;
+      case "select": mxSelectPlace(id); break;
+      case "panel-close": mxClosePanel(); break;
       case "bulk-del": mxDelete([...MapX.sel]); break;
       case "bulk-clear": MapX.sel.clear(); mxPaintBulk(); mxPaintList(); break;
       case "note-ok": MapX.seedNote = false; localStorage.setItem("mx:note", "1"); document.getElementById("mx-note")?.remove(); break;
@@ -6126,6 +6689,15 @@ function mxWire() {
           localStorage.setItem("mx:views", JSON.stringify(MapX.views));
           L.close(); mxPaintSaved(); mxToast("💾 نما ذخیره شد");
         }); } }); break;
+      case "group-toggle": {
+        const g = el.dataset.g;
+        MapX.collapsedGroups.has(g) ? MapX.collapsedGroups.delete(g) : MapX.collapsedGroups.add(g);
+        localStorage.setItem("mx:groups", JSON.stringify([...MapX.collapsedGroups]));
+        const sec = el.closest(".mx-group");
+        if (sec) { sec.classList.toggle("is-collapsed"); el.setAttribute("aria-expanded", String(!sec.classList.contains("is-collapsed"))); }
+        setTimeout(() => { if (MapX.map) MapX.map.invalidateSize(); }, 340);
+        break;
+      }
       case "view-apply": { const x = MapX.views[el.dataset.k]; if (!x) break;
         Object.assign(MapX, x); localStorage.setItem("mx:view", MapX.view);
         const qi = document.getElementById("mx-q"); if (qi) qi.value = MapX.q;
@@ -7301,17 +7873,20 @@ function calBuild(events, assignments, courses) {
   Cal.courses = courses || [];
   Cal.courseNames = Object.fromEntries(Cal.courses.map((c) => [c.id, c.name]));
   const items = [], noDate = [];
-  for (const e of events || []) {
-    const p = calParseDT(e.start_at);
-    const it = {
-      uid: "e:" + e.id, id: e.id, kind: "event", type: calEventType(e.event_type),
-      title: e.title || "بدون عنوان", desc: e.description || "",
-      jdn: p ? p.jdn : null, dateStr: p ? p.dateStr : "", time: p ? p.time : "",
-      course: e.course_name || Cal.courseNames[e.course_id] || "", courseId: e.course_id || "",
-      url: e.url || "", done: false, expired: false, manual: calIsManual(e), raw: e,
-    };
-    (p ? items : noDate).push(it);
-  }
+    for (const e of events || []) {
+      const p = calParseDT(e.start_at);
+      const manual = calIsManual(e);
+      let type = calEventType(e.event_type);
+      if (manual && type === "deadline") type = "task";
+      const it = {
+        uid: "e:" + e.id, id: e.id, kind: "event", type,
+        title: e.title || "بدون عنوان", desc: e.description || "",
+        jdn: p ? p.jdn : null, dateStr: p ? p.dateStr : "", time: p ? p.time : "",
+        course: e.course_name || Cal.courseNames[e.course_id] || "", courseId: e.course_id || "",
+        url: e.url || "", done: false, expired: false, manual, raw: e,
+      };
+      (p ? items : noDate).push(it);
+    }
   for (const a of assignments || []) {
     const p = calParseDT(a.deadline);
     if (!p) continue;
@@ -7637,6 +8212,10 @@ function calOpenForm({ dateStr = "", item = null } = {}) {
       const course_id = w.querySelector("#cal-f-course").value || null;
       let ok = calFieldErr(w, "title", title ? "" : "عنوان الزامی است");
       ok = calFieldErr(w, "date", calParseDT(date + "T00:00") ? "" : "تاریخ معتبر نیست") && ok;
+      if (event_type === "assignment" && !course_id) {
+        calToast("⚠️ برای «تکلیف / کار» باید یک درس انتخاب کنی تا در صفحهٔ آن درس هم بیاید");
+        ok = false;
+      }
       if (!ok) return;
       btn.disabled = true; btn.textContent = "در حال ذخیره…";
       const body = { title, description, date, time, event_type, course_id };
@@ -8329,7 +8908,15 @@ async function openLibrarySubmitModal(prefillCourse = "", preloadedTopics = null
         <button class="btn btn-primary" id="lib-submit" data-autofocus>ارسال برای تایید</button></div>
     </div>`,
     onMount: (wrap, L) => {
-      const courseEl = wrap.querySelector("#lib-course"), topicEl = wrap.querySelector("#lib-topic");
+    const courseEl = wrap.querySelector("#lib-course"), topicEl = wrap.querySelector("#lib-topic");
+    const courseSel = w.querySelector("#cal-f-course");
+    const courseLbl = courseSel?.closest(".cal-field")?.querySelector(".field-label");
+    const typeSel = w.querySelector("#cal-f-type");
+    const syncCourseLbl = () => {
+      if (courseLbl) courseLbl.textContent = typeSel.value === "assignment" ? "درس *" : "درس (اختیاری)";
+    };
+    typeSel.addEventListener("change", syncCourseLbl);
+    syncCourseLbl();
       if (courseEl && courseEl.tagName === "SELECT")
         courseEl.addEventListener("change", async () => { topicEl.innerHTML = topicOpts(await libTopicsFor(courseEl.value)); });
       const btn = wrap.querySelector("#lib-submit");
@@ -8601,6 +9188,215 @@ window.toggleAssignment = async (id, done) => {
   toast(ok ? (done ? "✅ انجام‌شده علامت خورد" : "علامت انجام برداشته شد") : "❌ ثبت وضعیت ناموفق بود");
   if (ok) { if (typeof refreshNavBadge === "function") refreshNavBadge(); renderPage(currentRoute()); }
 };
+
+// ---------- FX: چیدمان دو‌ردیفی فیلترها ----------
+const FX_PAGES = [
+  { tools: [".asg-toolbar"], chips: [".asg-pills", ".asg-saved"] },
+  { tools: [".crs-toolbar"], chips: [".crs-pills", ".crs-saved"] },
+  { tools: ["#crs-dtools"], chips: [".crs-tabs"] },
+  { tools: [".wal-toolbar"], chips: [".wal-pills", ".wal-saved"] },
+  { tools: [".cnt-toolbar"], chips: [".cnt-pills", ".cnt-saved"] },
+  { tools: [".chg-toolbar"], chips: [".chg-pills", ".chg-saved"] },
+  { tools: [".qra-toolbar"], chips: [".qra-pills", ".qra-saved"] },
+  { tools: [".sup-toolbar"], chips: [".sup-pills"] },
+  { tools: [".mx-toolbar"], chips: [".mx-tabs", ".mx-saved"] },
+  { tools: [".adm-toolbar"], chips: [".adm-tabs", ".adm-pills"] },
+  { tools: [".lib-toolbar .search-box"], chips: [".lib-toolbar .filter-bar"] },
+  { tools: ["#lib-q"], chips: [".lib-topic-nav"] },
+  { tools: [".cal-filters"], chips: [] },
+  { tools: [], chips: [".stg-tabs"] },
+];
+function fxResolve(root, sel) {
+  const el = root.querySelector(sel);
+  if (!el) return null;
+  if (sel === "#lib-q") return el.closest(".search-box") || el;
+  return el;
+}
+function fxCompact() {
+  const root = document.getElementById("content");
+  if (!root) return;
+  for (const page of FX_PAGES) {
+    const tools = page.tools.map((s) => fxResolve(root, s)).filter(Boolean);
+    const chips = page.chips.map((s) => fxResolve(root, s)).filter(Boolean);
+    const all = [...tools, ...chips];
+    if (!all.length) continue;
+    if (all[0].parentElement && all[0].parentElement.classList.contains("fx-row")) continue;
+
+    const anchor = all[0];
+    const host = anchor.parentElement;
+    if (!host) continue;
+
+    const stack = document.createElement("div");
+    stack.className = "fx-stack";
+    host.insertBefore(stack, anchor);
+
+    const build = (els, kind) => {
+      if (!els.length) return;
+      const row = document.createElement("div");
+      row.className = `fx-row fx-${kind}`;
+      stack.appendChild(row);
+      els.forEach((el) => {
+        const old = el.parentElement;
+        el.classList.add("fx-seg");
+        row.appendChild(el);
+        if (old && old !== row && old !== stack && !old.querySelector(":scope > *")) {
+          old.classList.add("fx-gone");
+        }
+      });
+    };
+    build(tools, "tools");
+    build(chips, "chips");
+  }
+}
+window.fxCompact = fxCompact;
+
+// ---------- Lens Select: لیست کشویی شیشه‌ای به‌جای select بومی ----------
+const LqSel = { wired: false, open: null, _t: null };
+function lqSelHighlight(state, i) {
+  const opts = [...state.list.children];
+  if (!opts.length) return;
+  state.hi = Math.max(0, Math.min(opts.length - 1, i));
+  opts.forEach((o, k) => o.classList.toggle("is-hi", k === state.hi));
+}
+function lqSelBuildOptions(state) {
+  const { sel, list } = state;
+  list.innerHTML = "";
+  [...sel.options].forEach((op, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "lq-selopt" + (op.selected ? " is-sel" : "") + (op.disabled ? " is-dis" : "");
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", op.selected ? "true" : "false");
+    b.innerHTML = `<span class="lq-selopt-t">${op.textContent}</span>${op.selected ? '<span class="lq-selopt-chk">✓</span>' : ""}`;
+    b.addEventListener("mouseenter", () => lqSelHighlight(state, i));
+    b.addEventListener("click", () => {
+      if (op.disabled) return;
+      sel.value = op.value;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      lqSelSync(state);
+      lqSelClose();
+      state.btn.focus();
+    });
+    list.appendChild(b);
+  });
+}
+function lqSelSync(state) {
+  const op = state.sel.selectedOptions[0];
+  state.btn.querySelector(".lq-selbtn-label").textContent = op ? op.textContent : "";
+  state.btn.disabled = state.sel.disabled;
+  state.btn.classList.toggle("is-empty", !op || !op.textContent);
+  lqSelBuildOptions(state);
+}
+function lqSelPlace(state) {
+  const { btn, list } = state;
+  const r = btn.getBoundingClientRect();
+  list.style.visibility = "hidden";
+  list.classList.add("is-open");
+  list.style.minWidth = r.width + "px";
+  list.style.maxWidth = Math.min(340, window.innerWidth - 16) + "px";
+  const lh = Math.min(288, Math.max(120, list.scrollHeight || 200));
+  list.style.maxHeight = lh + "px";
+  const lw = list.offsetWidth;
+  let left = r.left;
+  if (left + lw > window.innerWidth - 8) left = window.innerWidth - 8 - lw;
+  if (left < 8) left = 8;
+  const below = window.innerHeight - r.bottom;
+  const up = below < lh + 14 && r.top > lh + 14;
+  const top = up ? Math.max(8, r.top - lh - 7) : Math.min(r.bottom + 7, window.innerHeight - lh - 8);
+  list.style.left = left + "px";
+  list.style.top = top + "px";
+  list.style.visibility = "";
+}
+function lqSelOpen(state) {
+  if (LqSel.open) lqSelClose();
+  LqSel.open = state;
+  state.wrap.classList.add("is-open");
+  state.btn.setAttribute("aria-expanded", "true");
+  if (state.list.parentNode !== document.body) document.body.appendChild(state.list);
+  lqSelBuildOptions(state);
+  lqSelPlace(state);
+  lqSelHighlight(state, [...state.sel.options].findIndex((o) => o.selected));
+  requestAnimationFrame(() => {
+    const hi = state.list.querySelector(".is-hi");
+    if (hi) hi.scrollIntoView({ block: "nearest" });
+  });
+}
+function lqSelClose() {
+  if (!LqSel.open) return;
+  const s = LqSel.open;
+  s.wrap.classList.remove("is-open");
+  s.list.classList.remove("is-open");
+  s.btn.setAttribute("aria-expanded", "false");
+  LqSel.open = null;
+}
+function lqSelEnhance(root) {
+  (root || document).querySelectorAll("select").forEach((sel) => {
+    if (sel.dataset.lqDone || sel.closest(".lq-selwrap")) return;
+    sel.dataset.lqDone = "1";
+    const wrap = document.createElement("div");
+    wrap.className = "lq-selwrap";
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(sel);
+    sel.classList.add("lq-native");
+    sel.setAttribute("tabindex", "-1");
+    sel.setAttribute("aria-hidden", "true");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "lq-selbtn";
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", sel.getAttribute("aria-label")
+      || (sel.labels && sel.labels[0] ? sel.labels[0].textContent.trim() : "انتخاب"));
+    btn.innerHTML = `<span class="lq-selbtn-label"></span><span class="lq-selbtn-chev">▾</span>`;
+    wrap.appendChild(btn);
+    const list = document.createElement("div");
+    list.className = "lq-sellist";
+    list.setAttribute("role", "listbox");
+    wrap.appendChild(list);
+    const state = { sel, btn, list, wrap, hi: -1 };
+    btn.addEventListener("click", () => (LqSel.open === state ? lqSelClose() : lqSelOpen(state)));
+    btn.addEventListener("keydown", (e) => {
+      const openNow = LqSel.open === state;
+      if (!openNow && ["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); lqSelOpen(state); return; }
+      if (!openNow) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); lqSelHighlight(state, state.hi + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); lqSelHighlight(state, state.hi - 1); }
+      else if (e.key === "Home") { e.preventDefault(); lqSelHighlight(state, 0); }
+      else if (e.key === "End") { e.preventDefault(); lqSelHighlight(state, state.list.children.length - 1); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); const o = state.list.children[state.hi]; if (o) o.click(); }
+      else if (e.key === "Escape") { e.preventDefault(); lqSelClose(); btn.focus(); }
+      else if (e.key === "Tab") lqSelClose();
+    });
+    sel.addEventListener("change", () => lqSelSync(state));
+    sel.addEventListener("lq-sync", () => lqSelSync(state));
+    new MutationObserver(() => lqSelSync(state))
+      .observe(sel, { childList: true, subtree: true, attributes: true });
+    lqSelSync(state);
+  });
+}
+function lqSelWire() {
+  if (LqSel.wired) return;
+  LqSel.wired = true;
+  document.addEventListener("click", (e) => {
+  if (LqSel.open && !e.target.closest(".lq-selwrap") && !e.target.closest(".lq-sellist")) lqSelClose();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && LqSel.open) { const b = LqSel.open.btn; lqSelClose(); b.focus(); }
+  });
+  window.addEventListener("scroll", () => { if (LqSel.open) lqSelPlace(LqSel.open); }, { passive: true, capture: true });
+  window.addEventListener("resize", () => { if (LqSel.open) lqSelPlace(LqSel.open); });
+  const mo = new MutationObserver(() => {
+    if (LqSel.open && !document.contains(LqSel.open.btn)) lqSelClose();
+    clearTimeout(LqSel._t);
+    LqSel._t = setTimeout(() => lqSelEnhance(document), 60);
+  } );
+  mo.observe(document.body, { childList: true, subtree: true });
+  lqSelEnhance(document);
+}
+lqSelWire();
+window.lqSelRefresh = () => document.querySelectorAll(".lq-selwrap select")
+  .forEach((s) => s.dispatchEvent(new Event("lq-sync")));
+
 // ---------- Router ----------
 
 function currentRoute() {
@@ -8680,6 +9476,8 @@ async function renderPage(route) {
       }[route] || renderDashboard;
       await fn();
     }
+    fxCompact();
+    if (typeof mxmApply === "function") mxmApply();
   } catch (e) {
     contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری صفحه<small>${esc(e.message)}</small></div>`;
   }
