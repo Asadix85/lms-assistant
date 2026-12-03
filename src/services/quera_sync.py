@@ -57,10 +57,10 @@ class QueraSyncService:
                     logger.warning("کوکی نامعتبر بود، تلاش با username/password...")
                     if not self.auth.login(self.username, self.password):
                         result["error"] = (
-                            "ورود به کوئرا ناموفق بود. "
-                            "لطفاً از تنظیمات، کوکی نشست کوئرا را دوباره وارد کنید."
+                            "ورود به کوئرا ناموفق بود: کوکی نشست نامعتبر یا منقضی است. "
+                            "از تنظیمات → اتصال کوئرا دوباره وصل شو."
                         )
-                        return result
+                    return result
             else:
                 # اولویت ۲: استفاده از username/password
                 logger.info("تلاش ورود با username/password...")

@@ -406,21 +406,16 @@ class SessionManager:
         threading.Thread(target=run, daemon=True, name=f"full-sync-{uid[:8]}").start()
         return True
     def run_quera_sync(self, user_id: str | None = None) -> dict:
-
         uid = user_id or self._active_user_id
         if not uid:
             return {"error": "کاربر مشخص نیست"}
-        
         secrets = UserRepository(self.db).load_secrets(uid)
-        username = (secrets.get("quera_username") or "").strip()
-        password = (secrets.get("quera_password") or "").strip()
-        
-        if not username or not password:
-            return {"error": "اعتبارنامه Quera تنظیم نشده است. از تنظیمات، نام کاربری و رمز کوئرا را وارد کنید."}
-        
+        cookie = (secrets.get("quera_password") or "").strip()
+        if not cookie:
+            return {"error": "اتصال کوئرا تنظیم نشده است"}
         service = QueraSyncService(
-            username,
-            password,
+            secrets.get("quera_username") or "cookie",
+            cookie,
             self.db,
             uid,
         )

@@ -101,13 +101,91 @@ const ICON_EXTERNAL = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="
 const ICON_MAIL = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`;
 const ICON_DOWNLOAD = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 const ICON_QUERA = `<svg class="ico-quera" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="var(--info)"/><circle cx="24" cy="24" r="22.4" fill="none" stroke="var(--glass-hi)" stroke-opacity=".45"/><rect x="12" y="12" width="24" height="24" rx="8.5" fill="var(--surface)"/><path d="M29 29 L36.5 36.5" stroke="var(--surface)" stroke-width="7.5" stroke-linecap="round"/><path d="M24 24 L31.5 31.5" stroke="var(--info)" stroke-width="6"/></svg>`;
+const ICON_NESHAN = `<svg class="ico-neshan" viewBox="0 0 48 48" aria-hidden="true">
+  <path class="nsh-red-s" d="M40 22 A16 16 0 0 0 9.5 18.5"/>
+  <path class="nsh-red-f" d="M13 12.5 L3.5 20 L14 26 L11.5 19 Z"/>
+  <path class="nsh-navy-s" d="M8 26 A16 16 0 0 0 38.5 29.5"/>
+  <path class="nsh-navy-f" d="M35 35.5 L44.5 28 L34 22 L36.5 29 Z"/>
+  <circle class="nsh-paper" cx="24" cy="24" r="12.8"/>
+  <circle class="nsh-green" cx="24" cy="24" r="7.6"/>
+  <g class="nsh-paper">
+    <circle cx="29.4" cy="18.6" r="1.7"/><circle cx="29.4" cy="29.4" r="1.7"/>
+    <circle cx="18.6" cy="29.4" r="1.7"/><circle cx="18.6" cy="18.6" r="1.7"/>
+  </g>
+</svg>`;
+// ---------- UImate Brand (نشان برداری رسمی) ----------
+const UM_D = {
+  arch: "M 512 126 C 521 143 535 155 537 171 C 559 173 578 184 584 199 C 589 212 581 221 570 219 C 561 217 555 213 551 220 C 547 229 550 241 543 253 C 538 262 530 267 523 271 C 574 283 630 304 674 331 C 682 336 689 341 695 346 C 698 337 704 332 711 333 C 718 334 722 341 722 351 C 735 360 746 371 754 383 A 17 17 0 1 0 758 415 C 771 438 779 468 781 505 C 784 562 779 620 769 674 L 691 688 C 699 634 703 578 700 524 C 697 474 684 431 661 399 C 634 362 596 334 558 314 C 542 306 526 300 512 296 C 498 300 482 306 466 314 C 428 334 390 362 363 399 C 340 431 327 474 324 524 C 321 578 325 634 333 688 L 255 674 C 245 620 240 562 243 505 C 245 468 253 438 266 415 A 17 17 0 1 0 270 383 C 278 371 289 360 302 351 C 302 341 306 334 313 333 C 320 332 326 337 329 346 C 335 341 342 336 350 331 C 394 304 450 283 501 271 C 494 267 486 262 481 253 C 474 241 477 229 473 220 C 469 213 463 217 454 219 C 443 221 435 212 440 199 C 446 184 465 173 487 171 C 489 155 503 143 512 126 Z",
+  drop: "M 512 316 C 534 356 566 392 583 424 C 598 452 596 486 574 506 C 560 519 542 526 528 528 C 524 534 520 540 512 549 C 504 540 500 534 496 528 C 482 526 464 519 450 506 C 428 486 426 452 441 424 C 458 392 490 356 512 316 Z",
+  pageL: "M 268 704 C 350 700 440 722 508 762 C 501 768 495 773 490 778 C 424 741 344 720 272 720 Z",
+  pageR: "M 752 690 C 670 686 584 712 518 758 C 526 764 532 770 536 776 C 600 736 676 712 748 710 Z",
+  bookL: "M 236 762 C 322 738 432 756 512 824 C 430 792 322 780 246 786 Z",
+  bookR: "M 788 752 C 702 728 592 748 512 824 C 594 786 702 772 778 778 Z",
+  orbit: "M 237 457 C 218.6 466.9 153.1 490 126.8 516.6 C 100.5 543.3 72.9 587.7 79.3 616.9 C 85.7 646.1 122 676.4 165.3 691.6 C 208.6 706.9 274 711.1 339.3 708.4 C 404.6 705.7 486.2 693 557.3 675.2 C 628.4 657.5 706.7 630.2 765.7 601.9 C 824.7 573.7 880.3 539.5 911.4 505.7 C 942.5 471.9 956.8 426.8 952.3 399.2 C 947.9 371.6 917.3 351 884.7 340 C 852.2 329 778.3 334.2 757 333 C 776.4 338.8 847.2 355.4 873.3 368 C 899.4 380.6 912.8 391.4 913.7 408.8 C 914.6 426.2 906.8 447.8 878.6 472.3 C 850.4 496.9 800 530.7 744.3 556.1 C 688.7 581.5 612.6 607.9 544.7 624.8 C 476.8 641.7 397.7 654 336.7 657.6 C 275.7 661.2 215 654.8 178.7 646.4 C 142.4 638 124 625.3 118.7 607.1 C 113.5 588.9 127.5 562.4 147.2 537.4 C 166.9 512.4 222 470.4 237 457 Z",
+};
+const UM_LAYERS = [
+  ["arch", "ink"], ["drop", "drop"], ["pageL", "teal"], ["pageR", "teal"],
+  ["bookL", "ink"], ["bookR", "ink"], ["orbit", "orbit"],
+];
+function umMark(cls = "") {
+  return `<svg class="um-mark ${cls}" viewBox="0 0 1024 1024" role="img" aria-label="UImate" focusable="false" shape-rendering="geometricPrecision">${
+    UM_LAYERS.map(([k, c]) => `<path class="um-${c}" d="${UM_D[k]}"/>`).join("")
+  }</svg>`;
+}
+const UIMATE_MARK = umMark();
+const UIMATE_TILE = (cls = "") => `<span class="um-tile ${cls}">${UIMATE_MARK}</span>`;
+const UIMATE_WORD = `<span class="um-word" role="img" aria-label="UImate">U<span class="um-i">ı<i aria-hidden="true"></i></span>mate</span>`;
+const UIMATE_LOCKUP = (sub = "دانشگاه اصفهان") =>
+  `<span class="um-lockup">${UIMATE_TILE()}<span class="um-lockup-txt">${UIMATE_WORD}<small>${sub}</small></span></span>`;
 
+/** رنگ نوار مرورگر / PWA هماهنگ با پوستهٔ لوکس */
+function uimateChrome() {
+  const dark = document.body.dataset.theme === "dark";
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", dark ? "#000000" : "#f3f6fb");
+}
+
+/** هر لوگوی raster باقی‌مانده را به نشان برداری ارتقا می‌دهد */
+function uimateBrandSync(root = document) {
+  root.querySelectorAll('img[src*="ui-logo"], img[data-uimate-logo]').forEach((img) => {
+    const w = Math.round(img.getBoundingClientRect().width) ||
+      parseInt(img.getAttribute("width") || "0", 10) || 44;
+    const span = document.createElement("span");
+    span.className = "um-tile um-swap";
+    span.style.setProperty("--um-size", `${Math.max(20, Math.min(120, w))}px`);
+    span.innerHTML = UIMATE_MARK;
+    img.replaceWith(span);
+  });
+  const bm = document.getElementById("brand-mark");
+  if (bm && !bm.querySelector(".um-mark")) bm.innerHTML = UIMATE_MARK;
+  document.querySelectorAll(".ld-tile, .um-tile").forEach((t) => {
+    if (!t.querySelector(".um-mark")) t.innerHTML = UIMATE_MARK;
+  });
+}
+
+let _umTimer = null;
+function uimateQueue() {
+  clearTimeout(_umTimer);
+  _umTimer = setTimeout(() => requestAnimationFrame(() => uimateBrandSync()), 60);
+}
+if (!window.__umBrandObs) {
+  window.__umBrandObs = new MutationObserver((recs) => {
+    for (const r of recs) {
+      for (const n of r.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.matches?.('img[src*="ui-logo"], .ld-tile, .um-tile, .brand') ||
+            n.querySelector?.('img[src*="ui-logo"], .ld-tile, .um-tile')) { uimateQueue(); return; }
+      }
+    }
+  });
+  window.__umBrandObs.observe(document.body, { childList: true, subtree: true });
+}
+window.UImateBrand = { mark: umMark, tile: UIMATE_TILE, word: UIMATE_WORD, lockup: UIMATE_LOCKUP, refresh: uimateBrandSync, chrome: uimateChrome };
 function setTheme(theme) {
   document.body.dataset.theme = theme;
   const btn = $("#btn-theme");
   if (btn) btn.innerHTML = theme === "dark" ? ICON_SUN : ICON_MOON;
-  document.querySelector('meta[name="theme-color"]').content =
-    theme === "dark" ? "#0e1118" : "#4f46e5";
+  uimateChrome();
   localStorage.setItem("lms-theme", theme);
   localStorage.setItem("lms-theme-mode", theme);
   api("/settings/theme", { method: "POST", body: JSON.stringify({ theme }) }).catch(() => {});
@@ -139,9 +217,9 @@ function authBuild() {
   wrap.innerHTML = `
     <div class="auth-card">
       <div class="auth-head">
-        <img src="/static/img/ui-logo.png" alt="لوگو دانشگاه اصفهان" class="auth-logo" />
+        ${UIMATE_TILE("um-lg")}
         <div class="auth-head-txt">
-          <h2 class="auth-title">دستیار LMS</h2>
+          <h2 class="auth-title">${UIMATE_WORD}</h2>
           <p class="auth-sub">دانشگاه اصفهان · برای شروع وارد شوید</p>
         </div>
       </div>
@@ -411,8 +489,15 @@ async function refreshUserBox() {
     if (adminNav) {
       adminNav.classList.toggle("hidden", !(st.lms_logged_in && authRole === "admin"));
     }
-    if (!st.lms_logged_in) showLogin();
-    else maybeAutoSync();
+    if (!st.lms_logged_in) {
+      document.body.classList.add("is-public");
+      const r = currentRoute();
+      if (!["welcome", "help", "about"].includes(r)) location.hash = "#/welcome";
+      else renderPage(r);
+    } else {
+      document.body.classList.remove("is-public");
+      maybeAutoSync();
+    }
   } catch (_) {
     showLogin();
   }
@@ -477,6 +562,7 @@ function setSyncUI(visible, percent = 0, label = "") {
 }
 
 function setSyncButton(running) {
+  document.body.classList.toggle("is-syncing", !!running);
   const btn = $("#btn-sync");
   btn.disabled = running;
   btn.querySelector(".sync-spinner").classList.toggle("hidden", !running);
@@ -550,142 +636,6 @@ function listenSyncEvents() {
   };
 }
 
-// ---------- Quera Cookie Management ----------
-window.openQueraCookieModal = async () => {
-    // بررسی وضعیت فعلی
-    let status = { has_cookie: false };
-    try {
-        status = await api("/quera/cookie-status");
-    } catch (_) {}
-
-    openGlassModal({
-        id: "quera-cookie-modal",
-        title: "اتصال به کوئرا",
-        bodyHtml: `
-            <div class="glass-form">
-                <div class="quera-info" style="background: var(--info-soft); padding: 0.9rem; border-radius: 12px; font-size: 0.85rem; line-height: 1.8;">
-                    <p style="margin: 0 0 0.5rem; font-weight: 600;">📌 چرا کوکی؟</p>
-                    <p style="margin: 0; opacity: 0.9;">
-                        کوئرا برای ورود کپچا دارد و لاگین خودکار ممکن نیست.
-                        باید یک‌بار در مرورگر وارد کوئرا شوید و کوکی نشست را اینجا وارد کنید.
-                    </p>
-                </div>
-                
-                <div style="background: var(--glass-bg-soft); padding: 0.9rem; border-radius: 12px; font-size: 0.82rem; line-height: 1.9;">
-                    <p style="margin: 0 0 0.5rem; font-weight: 700;">🔑 آموزش دریافت کوکی:</p>
-                    <ol style="margin: 0; padding-inline-start: 1.2rem; opacity: 0.9;">
-                        <li>در مرورگر به <a href="https://quera.org" target="_blank" rel="noopener" style="color: var(--primary);">quera.org</a> بروید و وارد شوید</li>
-                        <li>کلید <kbd style="background: var(--surface-3); padding: 0.1rem 0.4rem; border-radius: 4px;">F12</kbd> را بزنید (DevTools)</li>
-                        <li>به تب <b>Application</b> → <b>Cookies</b> → <b>quera.org</b> بروید</li>
-                        <li>مقدار <code style="background: var(--surface-3); padding: 0.1rem 0.4rem; border-radius: 4px;">sessionid</code> را کپی کنید</li>
-                        <li>در کادر پایین پیست کنید</li>
-                    </ol>
-                </div>
-                
-                <div class="field">
-                    <label class="field-label">کوکی نشست کوئرا (sessionid)</label>
-                    <textarea id="quera-cookie-input" class="input" rows="3" 
-                        placeholder="مقدار کوکی را اینجا پیست کنید..."
-                        style="direction: ltr; font-family: monospace; font-size: 0.85rem;">${status.has_cookie ? "••••••••••••••••" : ""}</textarea>
-                    <small style="opacity: 0.7; margin-top: 0.3rem; display: block;">
-                        ${status.has_cookie ? "✅ کوکی فعلی ذخیره شده. برای تغییر، مقدار جدید را وارد کنید." : "⚠️ هنوز کوکی تنظیم نشده است."}
-                    </small>
-                </div>
-                
-                <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem;">
-                    ${status.has_cookie ? '<button class="btn btn-danger btn-sm" id="quera-cookie-remove">حذف کوکی</button>' : ''}
-                    <button class="btn btn-ghost" data-lib-close>انصراف</button>
-                    <button class="btn btn-primary" id="quera-cookie-save">ذخیره کوکی</button>
-                </div>
-            </div>
-        `,
-        onMount: (modal) => {
-            const saveBtn = modal.querySelector("#quera-cookie-save");
-            const removeBtn = modal.querySelector("#quera-cookie-remove");
-            const input = modal.querySelector("#quera-cookie-input");
-            
-            // اگر کوکی دارد و کاربر تغییر نداد، ذخیره نکند
-            if (status.has_cookie) {
-                input.addEventListener("focus", () => {
-                    if (input.value.includes("••••")) input.value = "";
-                });
-            }
-            
-            saveBtn.addEventListener("click", async () => {
-                const cookie = input.value.trim();
-                if (!cookie || cookie.includes("••••")) {
-                    toast("⚠️ لطفاً کوکی را وارد کنید");
-                    return;
-                }
-                
-                saveBtn.disabled = true;
-                saveBtn.textContent = "در حال بررسی...";
-                
-                try {
-                    const res = await api("/quera/cookie", {
-                        method: "POST",
-                        body: JSON.stringify({ cookie }),
-                    });
-                    
-                    if (res.ok) {
-                        toast("✅ کوکی کوئرا ذخیره شد");
-                        closeGlassModal(modal);
-                    } else {
-                        toast("❌ " + (res.error || "خطا در ذخیره کوکی"));
-                        saveBtn.disabled = false;
-                        saveBtn.textContent = "ذخیره کوکی";
-                    }
-                } catch (e) {
-                    toast("❌ " + (e.message || "خطا در ارتباط"));
-                    saveBtn.disabled = false;
-                    saveBtn.textContent = "ذخیره کوکی";
-                }
-            });
-            
-            if (removeBtn) {
-                removeBtn.addEventListener("click", async () => {
-                    try {
-                        await api("/quera/cookie", { method: "DELETE" });
-                        toast("🗑 کوکی کوئرا حذف شد");
-                        closeGlassModal(modal);
-                    } catch (e) {
-                        toast("❌ خطا در حذف کوکی");
-                    }
-                });
-            }
-        },
-    });
-};
-
-// آپدیت تابع سینک کوئرا
-window.syncQuera = async () => {
-    const btn = document.getElementById("btn-quera-sync");
-    if (btn) { btn.disabled = true; btn.textContent = "در حال همگام‌سازی…"; }
-    
-    try {
-        const r = await api("/quera/sync", { method: "POST" });
-        
-        if (r.need_cookie) {
-            toast("🔑 " + r.error);
-            openQueraCookieModal();
-        } else if (r.error) {
-            if (r.error.includes("کوکی") || r.error.includes("cookie")) {
-                toast("🔑 " + r.error);
-                openQueraCookieModal();
-            } else {
-                toast("❌ " + r.error);
-            }
-        } else {
-            toast(`✅ کوئرا: ${r.new || 0} جدید، ${r.updated || 0} به‌روز`);
-        }
-    } catch (e) {
-        toast("❌ خطا در همگام‌سازی کوئرا");
-    } finally {
-        renderPage("quera");
-        if (btn) { btn.disabled = false; btn.textContent = "🔄 همگام‌سازی کوئرا"; }
-    }
-};
-
 async function refreshNavBadge() {
   if ((window.LmsPrefs || {}).nav_badges === "0") {
     document.querySelectorAll("[data-badge]").forEach((b) => b.classList.add("hidden"));
@@ -748,6 +698,7 @@ function pageHead(title, desc) {
 // ---------- Pages ----------
 
 const TITLES = {
+  welcome: "خوش آمدید",
   dashboard: "داشبورد",
   courses: "درس‌ها",
   assignments: "تکالیف",
@@ -765,6 +716,7 @@ const TITLES = {
   about: "درباره ما",
   help: "راهنما و حریم خصوصی",
   library: "کتابخانه",
+  "quera-courses": "دروس کوئرا",
 };
 // ---------- Home Board (داشبورد) ----------
 const Dboard = {
@@ -774,6 +726,11 @@ const Dboard = {
 };
 const besc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bfa = (n) => faDigits(String(n));
+function bdUtc(v) {
+  const s = String(v ?? "").trim().replace(" ", "T");
+  if (!s) return NaN;
+  return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : s + "Z");
+}
 function bdParse(v) {
   const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
   if (!m) return null;
@@ -782,11 +739,11 @@ function bdParse(v) {
 }
 function bdJal(p) { if (!p) return ""; const j = d2j(p.jdn); return `${bfa(j.jd)} ${J_MONTHS[j.jm - 1]}`; }
 function bdAgo(iso) {
-  const t = Date.parse(String(iso || "").replace(" ", "T"));
+  const t = bdUtc(iso);
   if (Number.isNaN(t)) return "";
   const s = Math.floor((Date.now() - t) / 1000);
-  if (s < 60) return "همین الان";
-  if (s < 3600) return `${bfa(Math.floor(s / 60))} دقیقه پیش`;
+  if (s < 45) return "همین الان";
+  if (s < 3600) return `${bfa(Math.max(1, Math.floor(s / 60)))} دقیقه پیش`;
   if (s < 86400) return `${bfa(Math.floor(s / 3600))} ساعت پیش`;
   return `${bfa(Math.floor(s / 86400))} روز پیش`;
 }
@@ -847,6 +804,108 @@ function bdTeardown() {
 }
 window.__dashTeardown = bdTeardown;
 
+// ---------- آیکن‌های SVG داشبورد ----------
+const MC_ICONS = {
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>',
+  timer: '<line x1="10" y1="2" x2="14" y2="2"/><circle cx="12" cy="14" r="8"/><path d="M12 14l3-3"/>',
+  calendar: '<rect x="3" y="4" width="18" height="17" rx="2.5"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+  alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9.5v3.5l2.4 2.4"/><path d="M5 3 2.5 5.5"/><path d="M19 3l2.5 2.5"/>',
+  chart: '<path d="M3 3v18h18"/><line x1="8" y1="17" x2="8" y2="11"/><line x1="13" y1="17" x2="13" y2="7"/><line x1="18" y1="17" x2="18" y2="13"/>',
+  trend: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  wave: '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/>',
+  "volume-x": '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+  compass: '<circle cx="12" cy="12" r="9.5"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/>',
+  flame: '<path d="M12 2c2 4 6 5.5 6 10a6 6 0 0 1-12 0c0-2 1-3.5 2.5-5 .3 1.6 1.2 2.6 2.5 3 .2-2.6.6-5.4 1-8Z"/><path d="M12 22a3.5 3.5 0 0 0 3.5-3.5c0-2-1.5-3-3.5-5-2 2-3.5 3-3.5 5A3.5 3.5 0 0 0 12 22Z"/>',
+  "cloud-sun": '<path d="M12 2v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/><path d="M15.9 12.7a4 4 0 0 0-5.9-4.1"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
+  "check-circle": '<path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/>',
+  "list-checks": '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><line x1="13" y1="6" x2="21" y2="6"/><line x1="13" y1="12" x2="21" y2="12"/><line x1="13" y1="18" x2="21" y2="18"/>',
+  "message-circle": '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  "file-text": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
+  video: '<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  navigation: '<polygon points="3 11 22 2 13 21 11 13 3 11"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/>',
+  zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  party: '<path d="M2 22l4.5-12.5L17 20Z"/><path d="M14 6l1.5-1.5"/><path d="M18 10l2-2"/><path d="M16 3l1-1"/><path d="M21 8l1-1"/>',
+  help: '<circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+};
+// ---------- آیکن‌های تکمیلی + نگاشت گلیف به کلید ----------
+const UI_ICONS = {
+palette:'<path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 3-3.5 3H15a2 2 0 0 0-1.4 3.4A1.9 1.9 0 0 1 12 21Z"/><circle cx="7.5" cy="12" r="1.1"/><circle cx="9.5" cy="8" r="1.1"/><circle cx="14" cy="7.5" r="1.1"/><circle cx="17" cy="11" r="1.1"/>',
+monitor:'<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+smartphone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8Z"/>',
+scale:'<path d="M12 3v18"/><path d="M7 21h10"/><path d="M5 8h14"/><path d="M5 8l-2.5 5a3 3 0 0 0 5 0Z"/><path d="M19 8l2.5 5a3 3 0 0 1-5 0Z"/>',
+battery:'<rect x="2" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3"/><path d="M5.5 10.5h6v3h-6z"/>',
+accessibility:'<circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5c4.5 1.4 9.5 1.4 14 0"/><path d="M12 8v6"/><path d="M9 21l3-7 3 7"/>',
+sliders:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="15" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/>',
+stethoscope:'<path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M4.5 3h3M12.5 3h3"/><path d="M10 13v2a5 5 0 0 0 5 5 5 5 0 0 0 5-5v-2"/><circle cx="20" cy="10.5" r="2"/>',
+broom:'<path d="M15 3l6 6"/><path d="M13.5 5.5l5 5"/><path d="M11.5 8.5l4 4-4.5 6a3.2 3.2 0 0 1-4.8.3L4.2 16.8a3.2 3.2 0 0 1 .3-4.8Z"/>',
+wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+headset:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/><path d="M19 19.5v.5a2 2 0 0 1-2 2h-3"/>',
+archive:'<rect x="2.5" y="4" width="19" height="5" rx="1.5"/><path d="M4.5 9v9.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/>',
+flag:'<path d="M5 21V4"/><path d="M5 4.5h11l-1.8 3.5L16 11.5H5Z"/>',
+receipt:'<path d="M5 3h14v18l-2.3-1.6-2.4 1.6-2.3-1.6L9.7 21l-2.4-1.6L5 21Z"/><path d="M9 8h6M9 12h6"/>',
+clipboard:'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9.5 4V2.8h5V4"/><path d="M9.5 10h5M9.5 14h5"/>',
+alert:'<path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20.2h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 16.5h.01"/>',
+search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16.5 20.5 21"/>',
+mailbox:'<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 12h6l1.5 2.5h3L15 12h6"/>',
+database:'<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+activity:'<path d="M3 12h4l3 8 4-16 3 8h4"/>',
+ticket:'<path d="M3 8.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.2a2.3 2.3 0 0 0 0 4.6v1.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.2a2.3 2.3 0 0 0 0-4.6Z"/><path d="M13 6.5v11"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+heart:'<path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+};
+const GLYPH2KEY = {
+"🔄":"refresh","🎨":"palette","🔔":"bell","🔐":"lock","🔒":"lock","🎯":"target","🩺":"stethoscope",
+"▦":"grid","👥":"users","👤":"users","🎧":"headset","📚":"book","📘":"book","📖":"book","🎓":"book",
+"🗂":"archive","🛡️":"shield","🛡":"shield","📁":"folder","📅":"calendar","🗓":"calendar","▣":"calendar",
+"💬":"message-circle","◉":"message-circle","📝":"list-checks","✎":"pen","✍️":"pen","▤":"list-checks",
+"☰":"list-checks","≡":"list-checks","▧":"folder","↻":"refresh","⚡":"zap","✨":"spark","💡":"spark",
+"💾":"save","⚖️":"scale","⚖":"scale","🔋":"battery","⏰":"alarm","♿":"accessibility","🎛":"sliders",
+"⭐":"star","☀️":"sun","☀":"sun","🌙":"moon","🖥":"monitor","💻":"monitor","📱":"smartphone",
+"⚠️":"alert","⚠":"alert","🚫":"alert","🧯":"alert","🧹":"broom","🛠":"wrench","🔧":"wrench",
+"🧾":"receipt","🗒":"clipboard","📋":"clipboard","🚩":"flag","📄":"file-text","🔍":"search",
+"📭":"mailbox","✅":"check-circle","🎉":"party","🔗":"ext","📊":"chart","📈":"trend","🌐":"globe",
+"📡":"activity","🫧":"spark","🧩":"layers","🤝":"users","👁":"eye","🗄":"database","⌨️":"code",
+"❓":"help","📮":"mail","🚀":"navigation","🧠":"spark","📢":"megaphone","🎥":"video","🕒":"clock",
+"🔥":"flame","🌤":"cloud-sun","🌿":"leaf","🌱":"sprout","🚶":"navigation","⬇":"download",
+"🔊":"volume","🔇":"volume-x","👋":"wave","⏱":"timer","🧭":"compass","⚙️":"code","⚙":"code","🎫":"ticket",
+};
+function uiIcoBody(n) {
+const key = GLYPH2KEY[n] || n;
+return MC_ICONS[key] || UI_ICONS[key]
+|| (typeof LAND_EXTRA !== "undefined" && LAND_EXTRA[key])
+|| (typeof CRS_EXTRA !== "undefined" && CRS_EXTRA[key]) || "";
+}
+function uiIco(n, cls) {
+const b = uiIcoBody(n);
+if (!b) return `<span class="mci-glyph">${String(n ?? "")}</span>`;
+return `<svg class="mci ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+}
+function mci(name, cls) { return uiIco(name, cls); }
+const EMO2KEY = {
+  "🎯": "target", "⏱": "timer", "🗓": "calendar", "📅": "calendar", "📊": "chart", "✍️": "pen",
+  "📈": "trend", "👋": "wave", "🔊": "volume", "🔇": "volume-x", "🔔": "bell", "⬇": "download",
+  "🔄": "refresh", "🧭": "compass", "⏰": "alarm", "🕒": "clock", "🔥": "flame", "🌤": "cloud-sun",
+  "✅": "check-circle", "📝": "list-checks", "💬": "message-circle", "📢": "megaphone", "⚙️": "code",
+  "📚": "book", "📁": "folder", "📄": "file-text", "🎥": "video", "🚶": "navigation", "🌿": "leaf",
+  "🌙": "moon", "🌱": "sprout", "⚡": "zap", "🎉": "party", "❓": "help",
+};
+const bdIco = (x) => (EMO2KEY[x] ? mci(EMO2KEY[x]) : x);
+
 /* ---- داده ---- */
 async function bdFetch() {
   const [d, me, a, e, s, c, u, lib] = await Promise.all([
@@ -880,6 +939,11 @@ function bdFirstName() {
 async function renderDashboard() {
   bdTeardown();
   contentEl.innerHTML = `<div class="dsh-wrap">
+    <div class="dsh-skel" style="height:252px"></div>
+    <div class="dsh-quick">${'<div class="dsh-skel" style="height:118px"></div>'.repeat(6)}</div>
+    <div class="dsh-grid"><div class="dsh-skel"></div><div class="dsh-skel"></div><div class="dsh-skel"></div><div class="dsh-skel"></div></div>
+  </div>`;
+  contentEl.innerHTML = `<div class="dsh-wrap">
     <div class="dsh-skel" style="height:300px"></div>
     <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:.8rem">${'<div class="dsh-skel" style="height:128px"></div>'.repeat(6)}</div>
     <div class="dsh-grid2"><div class="dsh-skel" style="height:260px"></div><div class="dsh-skel" style="height:260px"></div></div>
@@ -904,17 +968,17 @@ async function renderDashboard() {
   Dboard.wasRunning = !!Dboard.sync.running;
 }
 function bdRenderShell() {
-  const hour = new Date().getHours();
-  const order = hour >= 19 || hour < 5
-    ? ["brief", "quick", "posts", "daydead"]
-    : ["brief", "quick", "daydead", "posts"];
-  const blocks = {
-    brief: `<div id="bd-brief"></div>`,
-    quick: `<div class="dsh-quick" id="bd-quick"></div>`,
-    daydead: `<div class="dsh-grid2"><div class="card dsh-day" id="bd-day"></div><div class="card" id="bd-dead"></div></div>`,
-    posts: `<div class="dsh-grid2"><div class="card" id="bd-posts"></div><div class="card" id="bd-term"></div></div>`,
-  };
-  contentEl.innerHTML = `<div class="dsh-wrap"><div id="bd-alerts"></div>${order.map((k) => blocks[k]).join("")}</div>`;
+  contentEl.innerHTML = `<div class="dsh-wrap">
+    <div id="bd-alerts"></div>
+    <section class="card dsh-brief" id="bd-brief"></section>
+    <div class="dsh-quick" id="bd-quick"></div>
+    <div class="dsh-grid">
+      <section class="card dsh-panel dsh-p-day" id="bd-day"></section>
+      <section class="card dsh-panel dsh-p-dead" id="bd-dead"></section>
+      <section class="card dsh-panel dsh-p-posts" id="bd-posts"></section>
+      <section class="card dsh-panel dsh-p-term" id="bd-term"></section>
+    </div>
+  </div>`;
   bdPaintAll();
 }
 function bdPaintAll() { bdPaintAlerts(); bdPaintBrief(); bdPaintQuick(); bdPaintDay(); bdPaintDead(); bdPaintPosts(); bdPaintTerm(); }
@@ -922,7 +986,7 @@ function bdPaintAll() { bdPaintAlerts(); bdPaintBrief(); bdPaintQuick(); bdPaint
 /* ---- موتور متن هوشمند ---- */
 function bdSince() {
   const ls = Dboard.sync.last_sync || Dboard.d.last_sync;
-  const t = Date.parse(String(ls?.at || "").replace(" ", "T"));
+  const t = bdUtc(ls?.at);
   return Number.isNaN(t) ? Date.now() - 864e5 : t;
 }
 function bdPulseCounts() {
@@ -948,7 +1012,7 @@ function bdInsight() {
   const pulse = bdPulseCounts();
   const newContent = pulse.find((x) => x.key === "content")?.n || 0;
   const ls = Dboard.sync.last_sync || Dboard.d.last_sync;
-  const syncH = (() => { const x = Date.parse(String(ls?.at || "").replace(" ", "T")); return Number.isNaN(x) ? Infinity : (now - x) / 3600e3; })();
+  const syncH = (() => { const x = bdUtc(ls?.at); return Number.isNaN(x) ? Infinity : (now - x) / 3600e3; })();
   const wd = jWeekday(t);
   const pick = (arr) => arr[Math.floor(now / 864e5) % arr.length];
   const I = (tone, icon, text, label, go, extra = {}) => ({ tone, icon, text, label, go, ...extra });
@@ -1150,17 +1214,17 @@ function bdPaintBrief() {
           <span class="dsh-pulse-label">از آخرین بازدیدت</span>
           ${pulse.length
             ? pulse.map((x) => `<button class="dsh-pulse-chip" style="--hue:${x.hue}" data-bd="go" data-v="changes">
-                <span>${x.icon}</span><b>${bfa(x.n)}</b><span>${x.label}</span></button>`).join("")
+                <span>${bdIco(x.icon)}</span><b>${bfa(x.n)}</b><span>${x.label}</span></button>`).join("")
             : `<span class="dsh-pulse-none">چیزی عوض نشده ✓</span>`}
         </div>
       </div>
       <div class="dsh-brief-actions">
-        <button class="lq-btn" style="--lq-hue:var(--info)" data-bd="go" data-v="calendar"><span class="lq-ico">📅</span>تقویم</button>
-        <button class="lq-btn" style="--lq-hue:var(--danger)" data-bd="go" data-v="assignments"><span class="lq-ico">📝</span>تکالیف</button>
+        <button class="lq-btn" style="--lq-hue:var(--info)" data-bd="go" data-v="calendar"><span class="lq-ico">${mci("calendar")}</span>تقویم</button>
+        <button class="lq-btn" style="--lq-hue:var(--danger)" data-bd="go" data-v="assignments"><span class="lq-ico">${mci("list-checks")}</span>تکالیف</button>
       </div>
     </div>
     <div class="dsh-insight tone-${ins.tone}">
-      <span class="dsh-insight-ico">${ins.icon}</span>
+      <span class="dsh-insight-ico">${bdIco(ins.icon)}</span>
       <p>${besc(ins.text)}</p>
       ${insAct}
     </div>
@@ -1174,7 +1238,7 @@ function bdTickFocus() {
   const ms = +el.dataset.ms, win = +el.dataset.win;
   const c = document.getElementById("bd-count"); if (c) c.textContent = bdLeft(ms);
   const pct = Math.max(2, Math.min(100, Math.round((1 - Math.max(0, ms - Date.now()) / win) * 100)));
-  const ring = el.querySelector(".dsh-focus-ring");
+  const ring = el.querySelector(".dsh-strip-ring");
   if (ring) { ring.style.setProperty("--p", pct); ring.style.setProperty("--hue", bdHue(ms)); }
   const rn = document.getElementById("bd-ring-n"); if (rn) rn.textContent = `${bfa(pct)}٪`;
 }
@@ -1188,7 +1252,7 @@ function bdPaintSync() {
       <button class="lq-btn lq-sm" style="--lq-hue:var(--warning);min-height:32px;padding:.25rem .8rem;font-size:.78rem" data-bd="sync">شروع</button></span>`;
     return;
   }
-  const t = Date.parse(String(ls.at || "").replace(" ", "T"));
+  const t = bdUtc(ls.at);
   const hrs = Number.isNaN(t) ? 999 : (Date.now() - t) / 3600e3;
   const bad = ls.status === "error";
   const cls = bad || hrs > 24 ? "s-bad" : hrs > 6 ? "s-warn" : "s-ok";
@@ -1218,8 +1282,10 @@ function bdPaintQuick() {
   ];
   box.innerHTML = tiles.map(([go, ico, label, n, sub, hue, flag]) =>
     `<button class="lq-tile ${flag ? "is-on" : ""}" style="--lq-hue:${hue}" data-bd="go" data-v="${go}">
-      ${flag ? `<span class="lq-flag">!</span>` : ""}
-      <span class="lq-ico">${ico}</span><b>${bfa(n)}</b><span>${besc(label)}</span><small>${besc(sub)}</small>
+      <span class="dsh-tile-top"><span class="lq-ico">${bdIco(ico)}</span>${flag ? `<span class="lq-flag">!</span>` : ""}</span>
+      <b>${bfa(n)}</b>
+      <span class="dsh-tile-label">${besc(label)}</span>
+      <small>${besc(sub)}</small>
     </button>`).join("");
 }
 
@@ -1246,18 +1312,11 @@ function bdPaintDay() {
   if (!items.length) {
     const nx = Dboard.events.map((e) => ({ e, p: bdParse(e.start_at) })).filter((x) => x.p && x.p.jdn > t).sort((a, b) => a.p.ms - b.p.ms)[0];
     const nd = Dboard.assigns.filter((a) => !a.is_done).map((a) => ({ a, p: bdParse(a.deadline) })).filter((x) => x.p && x.p.jdn > t).sort((x, y) => x.p.ms - y.p.ms)[0];
-    if (nx) body = `<div class="dsh-next"><span class="dsh-next-ico">📅</span><div style="flex:1;min-width:0">
-        <div style="font-weight:700;font-size:.92rem">کلاس بعدی: ${besc(nx.e.title)}</div>
-        <div class="dsh-row-meta"><span>${bdWhen(nx.p)}</span><span>${bdLeft(nx.p.ms)}</span></div></div>
-        <button class="lq-btn lq-sm" data-bd="go" data-v="calendar">تقویم</button></div>`;
-    else if (nd) body = `<div class="dsh-next"><span class="dsh-next-ico" style="background:var(--danger-soft);color:var(--danger)">📝</span><div style="flex:1;min-width:0">
-        <div style="font-weight:700;font-size:.92rem">مهلت بعدی: ${besc(nd.a.title)}</div>
-        <div class="dsh-row-meta"><span>${bdJal(nd.p)}</span><span>${bdLeft(nd.p.ms)}</span></div></div>
-        <button class="lq-btn lq-sm" data-bd="go" data-v="assignments">تکالیف</button></div>`;
-    else body = `<div class="dsh-empty"><span class="dsh-empty-ico">🌤</span><b>امروز روز آزادی است</b><small>هیچ کلاس یا مهلتی پیش رو نداری</small></div>`;
+    if (nx) body = `<div class="dsh-next"><span class="dsh-next-ico">${mci("calendar")}</span><div class="dsh-next-body"><b>کلاس بعدی: ${besc(nx.e.title)}</b><div class="dsh-row-meta"><span>${bdWhen(nx.p)}</span><span>${bdLeft(nx.p.ms)}</span></div></div><button class="lq-btn lq-sm" data-bd="go" data-v="calendar">تقویم</button></div>`;
+    else if (nd) body = `<div class="dsh-next"><span class="dsh-next-ico" style="--hue:var(--danger)">${mci("list-checks")}</span><div class="dsh-next-body"><b>مهلت بعدی: ${besc(nd.a.title)}</b><div class="dsh-row-meta"><span>${bdJal(nd.p)}</span><span>${bdLeft(nd.p.ms)}</span></div></div><button class="lq-btn lq-sm" data-bd="go" data-v="assignments">تکالیف</button></div>`;
+    else body = `<div class="dsh-empty"><span class="dsh-empty-ico">${mci("cloud-sun")}</span><b>امروز روز آزادی است</b><small>هیچ کلاس یا مهلتی پیش رو نداری</small></div>`;
   } else {
-    let nowPlaced = false;
-    const rows = [];
+    let nowPlaced = false; const rows = [];
     items.forEach((it) => {
       const isNow = it.hasTime && it.min <= nowMin && (it.end ?? it.min + 60) >= nowMin;
       const past = (it.end ?? it.min + 45) < nowMin;
@@ -1266,70 +1325,66 @@ function bdPaintDay() {
         <div class="dsh-agenda-time"><b>${it.hasTime ? hhmm(it.min) : "—"}</b>${it.end ? `<small>تا ${hhmm(it.end)}</small>` : `<small>${it.ico === "📝" ? "مهلت" : ""}</small>`}</div>
         <div class="dsh-agenda-rail"><i></i></div>
         <${it.href ? "a" : "button"} class="dsh-agenda-body" ${it.href ? `href="${besc(it.href)}" target="_blank" rel="noopener noreferrer"` : `data-bd="go" data-v="calendar"`}>
-          <span class="dsh-agenda-ico">${it.ico}</span>
+          <span class="dsh-agenda-ico">${bdIco(it.ico)}</span>
           <span class="dsh-agenda-txt"><b>${besc(it.title)}</b>${it.sub ? `<small>${besc(it.sub)}</small>` : ""}</span>
           ${isNow ? `<span class="dsh-agenda-live">در جریان</span>` : it.href ? `<span class="dsh-agenda-go">↗</span>` : ""}
-        </${it.href ? "a" : "button"}>
-      </div>`);
+        </${it.href ? "a" : "button"}></div>`);
     });
     if (!nowPlaced) rows.push(`<div class="dsh-agenda-now"><i></i><span>الان ${hhmm(nowMin)}</span></div>`);
     body = `<div class="dsh-agenda">${rows.join("")}</div>`;
   }
-  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">🕒 برنامهٔ امروز</h3>
-    <div style="display:flex;gap:.4rem;align-items:center">
-      ${items.length ? `<span class="badge badge-domain">${bfa(items.length)} مورد</span>` : ""}
-      <button class="lq-link" data-bd="go" data-v="calendar">تقویم کامل<span class="lq-arw">‹</span></button>
-    </div></div>${body}`;
+  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">${mci("clock")} برنامهٔ امروز</h3>
+    <div class="dsh-head-acts">${items.length ? `<span class="badge badge-domain">${bfa(items.length)} مورد</span>` : ""}
+    <button class="lq-link" data-bd="go" data-v="calendar">تقویم کامل<span class="lq-arw">‹</span></button></div></div>
+    <div class="dsh-panel-body">${body}</div>`;
 }
 
 /* ---- مهلت‌ها ---- */
 function bdPaintDead() {
   const box = document.getElementById("bd-dead"); if (!box) return;
   const list = Dboard.assigns.filter((a) => !a.is_done).map((a) => ({ a, p: bdParse(a.deadline) }))
-    .sort((x, y) => (x.p?.ms ?? Infinity) - (y.p?.ms ?? Infinity)).slice(0, 5);
+    .sort((x, y) => (x.p?.ms ?? Infinity) - (y.p?.ms ?? Infinity)).slice(0, 8);
   let body;
   if (!list.length) {
     const done = Dboard.assigns.filter((a) => a.is_done).length;
-    body = `<div class="dsh-empty"><span class="dsh-empty-ico">🎉</span><b>هیچ تکلیف بازی نداری</b>
+    body = `<div class="dsh-empty"><span class="dsh-empty-ico">${mci("party")}</span><b>هیچ تکلیف بازی نداری</b>
       <small>${done ? `${bfa(done)} تکلیف را انجام داده‌ای — آفرین` : "بعد از همگام‌سازی، مهلت‌ها اینجا می‌آیند"}</small>
-      <div style="margin-top:.8rem"><button class="lq-btn lq-sm" data-bd="go" data-v="quera">تمرین‌های کوئرا</button></div></div>`;
+      <button class="lq-btn lq-sm" data-bd="go" data-v="quera">تمرین‌های کوئرا</button></div>`;
   } else {
     body = `<div class="dsh-list">${list.map(({ a, p }) => {
-      const hue = p ? bdHue(p.ms) : "var(--primary)";
-      const over = p && p.ms < Date.now();
+      const hue = p ? bdHue(p.ms) : "var(--primary)", over = p && p.ms < Date.now();
       return `<div class="dsh-row" style="--hue:${hue}">
-        <span class="dsh-row-ico">${over ? "⏰" : "📝"}</span>
+        <span class="dsh-row-ico">${over ? mci("alarm") : mci("list-checks")}</span>
         <div class="dsh-row-body"><div class="dsh-row-title">${besc(a.title)}</div>
           <div class="dsh-row-meta"><span>${besc(a.course_name || "—")}</span>
-            ${p ? `<span>${bdJal(p)}${p.hasTime ? ` · ${bfa(p.time)}` : ""}</span><span class="${over ? "dsh-urgent" : (p.ms - Date.now() < 48 * 3600e3 ? "dsh-soon" : "")}">${bdLeft(p.ms)}</span>` : ""}</div></div>
+          ${p ? `<span>${bdJal(p)}${p.hasTime ? ` · ${bfa(p.time)}` : ""}</span><span class="${over ? "dsh-urgent" : (p.ms - Date.now() < 48 * 3600e3 ? "dsh-soon" : "")}">${bdLeft(p.ms)}</span>` : ""}</div></div>
         <div class="dsh-row-actions">
-          ${a.submit_url ? `<a class="lq-btn lq-sm is-on" style="--lq-hue:${hue};min-height:38px;padding:.4rem .95rem;font-size:.82rem" href="${besc(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer">ارسال</a>` : ""}
-          <button class="lq-btn lq-sm" style="min-height:38px;padding:.4rem .95rem;font-size:.82rem" data-bd="done" data-id="${besc(a.id)}">✓</button>
+          ${a.submit_url ? `<a class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" href="${besc(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer">ارسال</a>` : ""}
+          <button class="lq-icon lq-sm" data-bd="done" data-id="${besc(a.id)}" aria-label="انجام شد">✓</button>
         </div></div>`;
     }).join("")}</div>`;
   }
-  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">⏰ مهلت‌های نزدیک</h3>
-    <button class="lq-link" data-bd="go" data-v="assignments">همه<span class="lq-arw">‹</span></button></div>${body}`;
+  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">${mci("alarm")} مهلت‌های نزدیک</h3>
+    <button class="lq-link" data-bd="go" data-v="assignments">همه<span class="lq-arw">‹</span></button></div>
+    <div class="dsh-panel-body">${body}</div>`;
 }
 
 /* ---- پیام‌ها ---- */
 function bdPaintPosts() {
   const box = document.getElementById("bd-posts"); if (!box) return;
-  const list = (Dboard.d.recent_posts || []).slice(0, 4);
-  const body = list.length ? `<div class="dsh-list">${list.map((p) => `
-    <div class="dsh-row" data-bd="go" data-v="posts" style="cursor:pointer">
-      <span class="dsh-ava">${besc((p.author || "؟").trim().charAt(0))}</span>
-      <div class="dsh-row-body">
-        <div class="dsh-row-title" style="display:flex;align-items:center;gap:.4rem">${besc(p.author || "—")}${p.is_new ? '<span class="dsh-unread"></span>' : ""}</div>
-        <div class="dsh-clamp">${besc(p.text || "")}</div>
-        <div class="dsh-row-meta"><span>${besc(p.posted_at_jalali || bdAgo(p.posted_at) || "")}</span></div>
-      </div></div>`).join("")}</div>`
-    : `<div class="dsh-empty"><span class="dsh-empty-ico">💬</span><b>پیامی نیست</b><small>بعد از همگام‌سازی، پیام‌های وال اینجا می‌آیند</small></div>`;
-  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">💬 آخرین پیام‌ها</h3>
-    <div style="display:flex;gap:.4rem">
-      ${Dboard.unread.length ? `<button class="lq-link" data-bd="readall">✓ خواندم</button>` : ""}
-      <button class="lq-link" data-bd="go" data-v="posts">همه<span class="lq-arw">‹</span></button>
-    </div></div>${body}`;
+  const list = (Dboard.d.recent_posts || []).slice(0, 6);
+  const body = list.length ? `<div class="dsh-list">${list.map((p) => `<button class="dsh-row dsh-post" data-bd="go" data-v="posts">
+    <span class="dsh-ava">${besc((p.author || "؟").trim().charAt(0))}</span>
+    <div class="dsh-row-body">
+      <div class="dsh-row-title">${besc(p.author || "—")}${p.is_new ? '<span class="dsh-unread"></span>' : ""}</div>
+      <div class="dsh-clamp">${besc(p.text || "")}</div>
+      <div class="dsh-row-meta"><span>${besc(p.posted_at_jalali || bdAgo(p.posted_at) || "")}</span></div>
+    </div></button>`).join("")}</div>`
+    : `<div class="dsh-empty"><span class="dsh-empty-ico">${mci("message-circle")}</span><b>پیامی نیست</b><small>بعد از همگام‌سازی، پیام‌های وال اینجا می‌آیند</small></div>`;
+  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">${mci("message-circle")} آخرین پیام‌ها</h3>
+    <div class="dsh-head-acts">${Dboard.unread.length ? `<button class="lq-link" data-bd="readall">✓ خواندم</button>` : ""}
+    <button class="lq-link" data-bd="go" data-v="posts">همه<span class="lq-arw">‹</span></button></div></div>
+    <div class="dsh-panel-body">${body}</div>`;
 }
 
 /* ---- ترم ---- */
@@ -1341,15 +1396,17 @@ function bdPaintTerm() {
   const days = Array.from({ length: 7 }, (_, i) => start + i);
   const counts = days.map((jdn) => Dboard.assigns.filter((a) => !a.is_done && bdParse(a.deadline)?.jdn === jdn).length);
   const max = Math.max(1, ...counts);
-  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">📈 پیشرفت ترم و بار هفته</h3>
-      <button class="lq-link" data-bd="go" data-v="assignments">تکالیف<span class="lq-arw">‹</span></button></div>
-    <div class="dsh-term">
-      <div class="dsh-term-ring" style="--p:${pct}"><i>${bfa(pct)}٪</i></div>
-      <div style="min-width:110px"><div style="font-weight:750;font-size:.95rem">${bfa(done)} از ${bfa(total)}</div>
-        <div class="dsh-row-meta"><span>تکلیف انجام‌شده</span></div>
-        <div class="dsh-row-meta" style="margin-top:.5rem"><span>${total - done ? `${bfa(total - done)} مورد باقی مانده` : "همه انجام شده 🎉"}</span></div></div>
+  box.innerHTML = `<div class="dsh-card-head"><h3 class="dsh-card-title">${mci("trend")} پیشرفت ترم و بار هفته</h3>
+    <button class="lq-link" data-bd="go" data-v="assignments">تکالیف<span class="lq-arw">‹</span></button></div>
+    <div class="dsh-panel-body dsh-term">
+      <div class="dsh-term-top">
+        <div class="dsh-term-ring" style="--p:${pct}"><i>${bfa(pct)}٪</i></div>
+        <div class="dsh-term-num"><b>${bfa(done)} از ${bfa(total)}</b><span>تکلیف انجام‌شده</span>
+          <em>${total - done ? `${bfa(total - done)} مورد باقی مانده` : "همه انجام شده 🎉"}</em></div>
+      </div>
       <div class="dsh-chart">${days.map((jdn, i) => `<button class="dsh-bar ${jdn === t ? "is-today" : ""}" data-bd="go" data-v="calendar" title="${BD_WD[i]}">
-        <em>${counts[i] ? bfa(counts[i]) : ""}</em><i style="height:${counts[i] ? Math.max(14, (counts[i] / max) * 100) : 4}%"></i><b>${BD_WD[i].slice(0, 2)}</b></button>`).join("")}</div>
+        <em>${counts[i] ? bfa(counts[i]) : ""}</em><i style="height:${counts[i] ? Math.max(16, (counts[i] / max) * 100) : 5}%"></i><b>${BD_WD[i].slice(0, 2)}</b>
+      </button>`).join("")}</div>
     </div>`;
 }
 
@@ -1361,8 +1418,7 @@ function bdPaintAlerts() {
   box.innerHTML = `<div class="dsh-alerts">${list.map((a, i) => {
     const hue = a.level === "danger" ? "var(--danger)" : a.level === "warning" ? "var(--warning)" : "var(--info)";
     return `<div class="dsh-alert" style="--hue:${hue}">
-      <span class="dsh-row-ico" style="--hue:${hue}">${a.kind === "overdue" ? "⏰" : "⚡"}</span>
-      <div class="dsh-alert-body"><b>${besc(a.title)}</b><small>${besc(a.message || "")}${a.deadline_jalali ? ` · ${besc(a.deadline_jalali)}` : ""}</small></div>
+    <span class="dsh-row-ico" style="--hue:${hue}">${a.kind === "overdue" ? mci("alarm") : mci("zap")}</span>      <div class="dsh-alert-body"><b>${besc(a.title)}</b><small>${besc(a.message || "")}${a.deadline_jalali ? ` · ${besc(a.deadline_jalali)}` : ""}</small></div>
       <button class="lq-btn lq-sm" style="--lq-hue:${hue};min-height:36px;padding:.35rem .9rem;font-size:.8rem" data-bd="go" data-v="assignments">بررسی</button>
       <button class="lq-icon lq-sm" data-bd="dismiss" data-i="${i}" aria-label="بستن">✕</button>
     </div>`;
@@ -1417,15 +1473,15 @@ bdWire();
 // ---------- Courses v2 (درس‌ها + جزئیات درس) ----------
 // ورود = یک‌بار fetch؛ تب/فیلتر/جستجو/مرتب‌سازی کلاینتی. نقشه‌ها lazy و دارای teardown.
 const CRS_TABS = [
-  ["overview", "نمای کلی", "▦"], ["assignments", "تکالیف", "📝"],  ["events", "رویدادها", "📅"],
-  ["contents", "محتواها", "📁"], ["posts", "پیام‌ها", "💬"],
-  ["members", "اعضا", "👥"], ["location", "مکان و برنامه", "📍"],
-  ["library", "کتابخانه", "📚"],
+  ["overview", "نمای کلی", "grid"], ["assignments", "تکالیف", "list-checks"], ["events", "رویدادها", "calendar"],
+  ["contents", "محتواها", "folder"], ["posts", "پیام‌ها", "message-circle"],
+  ["members", "اعضا", "users"], ["location", "مکان و برنامه", "pin"],
+  ["library", "کتابخانه", "book"],
 ];
 const CRS_ROLE = {
-  teacher: { label: "استاد", icon: "👨‍🏫", cv: "--primary" },
-  support: { label: "دستیار / پشتیبان", icon: "🛟", cv: "--warning" },
-  student: { label: "دانشجو", icon: "👤", cv: "--muted" },
+  teacher: { label: "استاد", icon: "pen", cv: "--primary" },
+  support: { label: "دستیار / پشتیبان", icon: "shield", cv: "--warning" },
+  student: { label: "دانشجو", icon: "users", cv: "--muted" },
 };
 const Crs = {
   items: [], q: "", source: "all", status: "all", term: "all",
@@ -1437,6 +1493,10 @@ const Crs = {
 };
 const cesc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cfa = (n) => faDigits(String(n));
+const CRS_EXTRA = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+};
+function crsIco(name) { return uiIco(name); }
 const csafe = (u) => /^https?:\/\//i.test(u || "") ? u : null;
 function crsParse(v) {
   const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
@@ -1539,8 +1599,6 @@ async function renderCourses() {
     <div class="crs-toolbar">
       <div class="search-box crs-search"><span class="search-ico">${ICON_SEARCH}</span>
         <input id="crs-q" type="search" value="${cesc(Crs.q)}" placeholder="جستجوی نام درس، استاد یا کد…" aria-label="جستجوی درس"></div>
-        ${Crs.currentTerm ? `<option value="current">ترم جاری (${cesc(Crs.currentTerm)})</option>` : ""}
-      </select>
       <select id="crs-sort" class="input crs-sel" aria-label="مرتب‌سازی">
         <option value="name">الفبایی</option><option value="open">بیشترین تکلیف باز</option>
         <option value="activity">جدیدترین فعالیت</option><option value="term">ترم (جدید اول)</option>
@@ -1550,7 +1608,7 @@ async function renderCourses() {
         <button data-crs="view" data-v="list" title="لیست" aria-label="لیست">☰</button>
         <button data-crs="view" data-v="compact" title="فشرده" aria-label="فشرده">≡</button>
       </div>
-      <button class="btn btn-ghost btn-sm" data-crs="view-save" title="ذخیره نمای فعلی">💾</button>
+      <button class="btn btn-ghost btn-sm" data-crs="view-save" title="ذخیره نمای فعلی">${mci("download")}</button>
     </div>
     <div class="crs-pills" id="crs-pills"></div>
     <div class="crs-saved" id="crs-saved"></div>
@@ -1611,40 +1669,43 @@ function crsFiltered() {
 function crsChips(c) {
   const s = c.stats; if (!s) return "";
   return `<div class="crs-chips">
-    ${s.open ? `<span class="crs-chip is-open">📝 ${cfa(s.open)} باز</span>` : `<span class="crs-chip">✓ بدون تکلیف باز</span>`}
-    ${s.overdue ? `<span class="crs-chip is-over">⏰ ${cfa(s.overdue)} عقب‌افتاده</span>` : ""}
-    ${s.contents ? `<span class="crs-chip">📁 ${cfa(s.contents)}</span>` : ""}
-    ${s.posts ? `<span class="crs-chip is-new">💬 ${cfa(s.posts)} جدید</span>` : ""}
+    ${s.open ? `<span class="crs-chip is-open">${mci("list-checks")} ${cfa(s.open)} باز</span>` : `<span class="crs-chip">${mci("check-circle")} بدون تکلیف باز</span>`}
+    ${s.overdue ? `<span class="crs-chip is-over">${mci("alarm")} ${cfa(s.overdue)} عقب‌افتاده</span>` : ""}
+    ${s.contents ? `<span class="crs-chip">${mci("folder")} ${cfa(s.contents)}</span>` : ""}
+    ${s.posts ? `<span class="crs-chip is-new">${mci("message-circle")} ${cfa(s.posts)} جدید</span>` : ""}
   </div>`;
 }
 function crsCard(c) {
   const isQ = c.source === "quera", id = cesc(c.id);
   const href = isQ ? (csafe(c.url) || `https://quera.org/course/${cesc(c.group_id)}`) : `#/course/${encodeURIComponent(c.id)}`;
   const ext = isQ ? 'target="_blank" rel="noopener noreferrer"' : "";
+  const ico = isQ ? ICON_QUERA : mci("book");
   const badges = `<span class="badge ${isQ ? "badge-warn" : "badge-domain"}">${isQ ? "کوئرا" : cesc(c.domain || "LMS")}</span>
     ${c.status === "active" ? `<span class="badge badge-new">فعال</span>` : `<span class="badge">پایان‌یافته</span>`}
     ${c.term ? `<span class="badge">ترم ${cesc(c.term)}</span>` : ""}`;
-  const open = `<a class="btn btn-primary btn-sm" href="${href}" ${ext}>${isQ ? "باز کردن ↗" : "جزئیات"}</a>`;
+  const open = `<a class="btn btn-primary btn-sm" href="${href}" ${ext}>${isQ ? `باز کردن ${mci("ext")}` : "جزئیات"}</a>`;
   const peek = isQ ? "" : `<button class="btn btn-ghost btn-sm" data-crs="peek" data-id="${id}">پیش‌نمایش</button>`;
+  const teacher = c.teacher ? `<span>${mci("pen")} ${cesc(c.teacher)}</span>` : "";
+  const code = c.code ? `<span>${mci("code")} کد ${cesc(c.code)}</span>` : "";
   if (Crs.view === "compact") {
     return `<div class="crs-row is-compact" data-crs-card="${id}">
-      <span class="crs-ico src-${c.source}">${isQ ? "⚙️" : "📘"}</span>
+      <span class="crs-ico src-${c.source}">${ico}</span>
       <div class="crs-row-main"><div class="row-title">${cesc(c.name)} ${badges}</div>
-        <div class="row-meta"><span>${cesc(c.teacher || "—")}</span>${c.stats?.open ? `<span>${cfa(c.stats.open)} تکلیف باز</span>` : ""}</div></div>
+      <div class="row-meta">${teacher}${c.stats?.open ? `<span>${mci("list-checks")} ${cfa(c.stats.open)} تکلیف باز</span>` : ""}</div></div>
       <div class="row-actions">${open}</div></div>`;
   }
   if (Crs.view === "list") {
     return `<div class="crs-row" data-crs-card="${id}">
-      <span class="crs-ico src-${c.source}">${isQ ? "⚙️" : "📘"}</span>
+      <span class="crs-ico src-${c.source}">${ico}</span>
       <div class="crs-row-main"><div class="row-title">${cesc(c.name)} ${badges}</div>
-        <div class="row-meta"><span>👨‍🏫 ${cesc(c.teacher || "—")}</span>${c.code ? `<span>کد ${cesc(c.code)}</span>` : ""}${c.last_activity ? `<span>${crsAgo(c.last_activity)}</span>` : ""}</div>
-        ${crsChips(c)}</div>
+      <div class="row-meta">${teacher}${code}${c.last_activity ? `<span>${mci("clock")} ${crsAgo(c.last_activity)}</span>` : ""}</div>
+      ${crsChips(c)}</div>
       <div class="row-actions">${peek}${open}</div></div>`;
   }
   return `<article class="crs-card" data-crs-card="${id}">
-    <div class="crs-card-top"><span class="crs-ico src-${c.source}">${isQ ? "⚙️" : "📘"}</span><div class="crs-badges">${badges}</div></div>
+    <div class="crs-card-top"><span class="crs-ico src-${c.source}">${ico}</span><div class="crs-badges">${badges}</div></div>
     <h3 class="crs-name">${cesc(c.name)}</h3>
-    <div class="crs-meta"><span>👨‍🏫 ${cesc(c.teacher || "—")}</span>${c.code ? `<span>کد ${cesc(c.code)}</span>` : ""}</div>
+    <div class="crs-meta">${teacher}${code}</div>
     ${crsChips(c)}
     <div class="crs-actions">${peek}${open}</div></article>`;
 }
@@ -1653,10 +1714,10 @@ function crsPaintList() {
   document.querySelectorAll(".crs-vt button").forEach((b) => { const on = b.dataset.v === Crs.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   const l = crsFiltered();
   if (!l.length) {
-    box.innerHTML = `<div class="empty"><span class="empty-icon">${Crs.items.length ? "🔍" : "📭"}</span>${Crs.items.length ? "درسی با این فیلترها نیست" : "هنوز درسی همگام‌سازی نشده"}
+    box.innerHTML = `<div class="empty"><span class="empty-icon">${Crs.items.length ? ICON_SEARCH : mci("folder")}</span>${Crs.items.length ? "درسی با این فیلترها نیست" : "هنوز درسی همگام‌سازی نشده"}
       <small>${Crs.items.length ? "فیلتر ترم یا وضعیت را ساده‌تر کن" : "از دکمه همگام‌سازی استفاده کن"}</small>
       <div class="crs-actions" style="justify-content:center;margin-top:.8rem">
-        ${Crs.items.length ? `<button class="btn btn-ghost btn-sm" data-crs="clear">پاک کردن فیلترها</button>` : `<button class="btn btn-primary btn-sm" id="crs-empty-sync">🔄 همگام‌سازی</button>`}</div></div>`;
+        ${Crs.items.length ? `<button class="btn btn-ghost btn-sm" data-crs="clear">پاک کردن فیلترها</button>` : `<button class="btn btn-primary btn-sm" id="crs-empty-sync"> همگام‌سازی</button>`}</div></div>`;
     document.getElementById("crs-empty-sync")?.addEventListener("click", () => document.getElementById("btn-sync")?.click());
     return;
   }
@@ -1670,7 +1731,7 @@ async function crsPeek(id) {
   const open = (d.assignments || []).filter((a) => !a.is_done).slice(0, 5);
   const cont = (d.contents || []).slice(0, 5);
   crsLayer({ type: "drawer", title: "پیش‌نمایش درس", html: `<div class="crs-dwr">
-    <div class="crs-dwr-head"><span class="crs-ico src-lms lg">📘</span>
+    <div class="crs-dwr-head"><span class="crs-ico src-lms lg">${mci("book")}</span>
       <div><h2>${cesc(c.name)}</h2><div class="crs-badges"><span class="badge badge-domain">${cesc(c.domain || "")}</span>
         ${c.term ? `<span class="badge">ترم ${cesc(c.term)}</span>` : ""}<span class="badge">${cesc(c.teacher || "—")}</span></div></div>
       <button class="crs-x" data-lib-close aria-label="بستن">✕</button></div>
@@ -1680,14 +1741,15 @@ async function crsPeek(id) {
       <div><span>پیام</span><b>${cfa((d.posts || []).length)}</b></div>
       <div><span>جلسات هفتگی</span><b>${cfa((d.locations || []).length)}</b></div>
     </div>
-    <div class="crs-block"><h4>📝 تکالیف باز</h4><div class="item-list">${open.length ? open.map((a) => {
+    <div class="crs-block"><h4>${mci("list-checks")} تکالیف باز</h4>
+<div class="item-list">${open.length ? open.map((a) => {
       const p = crsParse(a.deadline);
-      return `<div class="list-row"><span class="row-icon">📝</span><div class="row-body">
+      return `<div class="list-row"><span class="row-icon">${mci("list-checks")}</span><div class="row-body">
         <div class="row-title">${cesc(a.title)}</div>
         <div class="row-meta"><span>${p ? crsJal(p) : "بدون مهلت"}</span>${p ? `<span class="${p.ms < Date.now() ? "is-over" : ""}">${crsLeft(p.ms)}</span>` : ""}</div></div></div>`;
     }).join("") : `<div class="crs-empty-inline">تکلیف بازی نیست 🎉</div>`}</div></div>
-    <div class="crs-block"><h4>📁 آخرین محتواها</h4><div class="item-list">${cont.length ? cont.map((x) =>
-      `<div class="list-row"><span class="row-icon">📄</span><div class="row-body"><div class="row-title">
+    <div class="crs-block"><h4>${mci("folder")} آخرین محتواها</h4><div class="item-list">${cont.length ? cont.map((x) =>
+      `<div class="list-row"><span class="row-icon">${mci("file-text")}</span><div class="row-body"><div class="row-title">
         <a href="${cesc(proxyUrl(x.url))}" target="_blank" rel="noopener noreferrer">${cesc(x.title)}</a></div>
         <div class="row-meta"><span>${cesc(x.content_type || "")}</span></div></div></div>`).join("")
       : `<div class="crs-empty-inline">محتوایی نیست</div>`}</div></div>
@@ -1744,12 +1806,12 @@ function crsPaintDStats() {
 function crsPaintDTabs() {
   const box = document.getElementById("crs-tabs"); if (!box || !Crs.detail) return;
   const d = Crs.detail;
-  const n = { overview: 0, assignments: (d.assignments || []).filter((a) => !a.is_done).length,    events: (d.events || []).length,
+  const n = { overview: 0, assignments: (d.assignments || []).filter((a) => !a.is_done).length, events: (d.events || []).length,
     contents: (d.contents || []).length, posts: (d.posts || []).filter((p) => p.is_new).length,
     members: (d.members || []).length, location: (d.locations || []).length, library: Crs.lib ? Crs.lib.length : 0 };
   box.innerHTML = CRS_TABS.map(([k, l, i]) =>
     `<button class="crs-tab ${Crs.tab === k ? "on" : ""}" data-crs="tab" data-v="${k}" role="tab" aria-selected="${Crs.tab === k}">
-      <span>${i}</span>${l}${n[k] ? `<b>${cfa(n[k])}</b>` : ""}</button>`).join("");
+      ${crsIco(i)}<span>${l}</span>${n[k] ? `<b>${cfa(n[k])}</b>` : ""}</button>`).join("");
 }
 function crsPaintDBulk() {
   const box = document.getElementById("crs-bulk"); if (!box) return;
@@ -1786,29 +1848,28 @@ function crsTabOverview(d) {
   const as = (d.assignments || []).filter((a) => !a.is_done)
     .sort((a, b) => (crsParse(a.deadline)?.ms ?? Infinity) - (crsParse(b.deadline)?.ms ?? Infinity)).slice(0, 4);
   const ps = (d.posts || []).slice(0, 3), cs = (d.contents || []).slice(0, 4);
-  const loc = (d.locations || [])[0];
   return `<div class="crs-2col">
-    <div class="card"><div class="card-head"><h3 class="section-title">📝 نزدیک‌ترین مهلت‌ها</h3>
+    <div class="card"><div class="card-head"><h3 class="section-title">${mci("list-checks")} نزدیک‌ترین مهلت‌ها</h3>
       <button class="card-link crs-linkbtn" data-crs="tab" data-v="assignments">همه</button></div>
       <div class="item-list">${as.length ? as.map((a) => { const p = crsParse(a.deadline);
-        return `<div class="list-row"><span class="row-icon">📝</span><div class="row-body">
-          <div class="row-title">${cesc(a.title)}${p && p.ms < Date.now() ? ` <span class="badge badge-expired">گذشته</span>` : ""}</div>
+        return `<div class="list-row"><span class="row-icon">${mci("list-checks")}</span><div class="row-body">
+          <div class="row-title">${cesc(a.title)}${p && p.ms < Date.now() ? `<span class="badge badge-expired">گذشته</span>` : ""}</div>
           <div class="row-meta"><span>${p ? crsJal(p) : "بدون مهلت"}</span>${p ? `<span class="${p.ms < Date.now() ? "is-over" : ""}">${crsLeft(p.ms)}</span>` : ""}</div></div>
           <div class="row-actions"><button class="btn btn-soft btn-sm" data-crs="toggle" data-id="${cesc(a.id)}" data-v="1">✓</button></div></div>`; }).join("")
-        : `<div class="crs-empty-inline">تکلیف بازی نیست 🎉</div>`}</div></div>
-    <div class="card"><div class="card-head"><h3 class="section-title">📍 برنامه هفتگی</h3>
+        : `<div class="crs-empty-inline">تکلیف بازی نیست ${mci("party")}</div>`}</div></div>
+    <div class="card"><div class="card-head"><h3 class="section-title">${mci("pin")} برنامه هفتگی</h3>
       <button class="card-link crs-linkbtn" data-crs="tab" data-v="location">نقشه</button></div>
       ${(d.locations || []).length ? `<div class="crs-sched">${d.locations.map((s) =>
         `<div class="crs-sched-row"><b>${cesc(s.weekday)}</b><span>${cesc(s.start_time)}–${cesc(s.end_time)}</span><span class="crs-muted">${cesc(s.faculty || s.location_text || "")}</span></div>`).join("")}</div>`
         : `<div class="crs-empty-inline">مکانی ثبت نشده — بعد از همگام‌سازی برنامه هفتگی دوباره بررسی کن</div>`}</div>
-    <div class="card"><div class="card-head"><h3 class="section-title">💬 آخرین پیام‌ها</h3>
+    <div class="card"><div class="card-head"><h3 class="section-title">${mci("message-circle")} آخرین پیام‌ها</h3>
       <button class="card-link crs-linkbtn" data-crs="tab" data-v="posts">همه</button></div>
-      <div class="item-list">${ps.length ? ps.map((p) => `<div class="list-row"><span class="row-icon">💬</span>
-        <div class="row-body"><div class="row-title">${cesc(p.author)}${p.is_new ? ` <span class="badge badge-new">جدید</span>` : ""}</div>
+      <div class="item-list">${ps.length ? ps.map((p) => `<div class="list-row"><span class="row-icon">${mci("message-circle")}</span>
+        <div class="row-body"><div class="row-title">${cesc(p.author)}${p.is_new ? `<span class="badge badge-new">جدید</span>` : ""}</div>
         <div class="crs-clamp">${cesc(p.text)}</div></div></div>`).join("") : `<div class="crs-empty-inline">پیامی نیست</div>`}</div></div>
-    <div class="card"><div class="card-head"><h3 class="section-title">📁 آخرین محتواها</h3>
+    <div class="card"><div class="card-head"><h3 class="section-title">${mci("folder")} آخرین محتواها</h3>
       <button class="card-link crs-linkbtn" data-crs="tab" data-v="contents">همه</button></div>
-      <div class="item-list">${cs.length ? cs.map((x) => `<div class="list-row"><span class="row-icon">📄</span>
+      <div class="item-list">${cs.length ? cs.map((x) => `<div class="list-row"><span class="row-icon">${mci("file-text")}</span>
         <div class="row-body"><div class="row-title"><a href="${cesc(proxyUrl(x.url))}" target="_blank" rel="noopener noreferrer">${cesc(x.title)}</a></div>
         <div class="row-meta"><span>${cesc(x.content_type || "")}</span></div></div></div>`).join("") : `<div class="crs-empty-inline">محتوایی نیست</div>`}</div></div>
   </div>`;
@@ -1825,7 +1886,7 @@ function crsTabEvents(d) {
     const past = p && p.ms < Date.now();
     const link = e.url ? proxyUrl(e.url) : null;
     return `<div class="list-row">
-      <span class="row-icon ${past ? "" : ""}">${m.icon}</span>
+      <span class="row-icon ${past ? "" : ""}">${bdIco(m.icon)}</span>
       <div class="row-body">
         <div class="row-title">${cesc(e.title)}
           <span class="badge ${m.cls}">${m.label}</span>
@@ -1848,7 +1909,7 @@ function crsTabAssignments(d) {
     const p = crsParse(a.deadline), over = !a.is_done && p && p.ms < Date.now();
     return `<div class="list-row crs-arow ${a.is_done ? "is-done" : ""}">
       <input type="checkbox" class="crs-chk" data-crs-sel="${cesc(a.id)}" ${Crs.dsel.has(a.id) ? "checked" : ""} aria-label="انتخاب تکلیف">
-      <span class="row-icon ${a.is_done ? "is-done" : over ? "is-over" : ""}">${a.is_done ? "✓" : over ? "⏰" : "📝"}</span>
+      <span class="row-icon ${a.is_done ? "is-done" : over ? "is-over" : ""}">${a.is_done ? mci("check-circle") : over ? mci("alarm") : mci("list-checks")}</span>
       <div class="row-body"><div class="row-title">${cesc(a.title)}
         ${a.is_done ? `<span class="badge badge-done">انجام شده</span>` : over ? `<span class="badge badge-expired">گذشته</span>` : ""}</div>
         <div class="row-meta"><span>${p ? crsJal(p) + (p.time ? ` · ${cfa(p.time)}` : "") : (a.deadline_jalali || "بدون مهلت")}</span>
@@ -1862,7 +1923,7 @@ function crsTabContents(d) {
   const l = (d.contents || []).filter((x) => (Crs.ctype === "all" || x.content_type === Crs.ctype) && crsMatch(`${x.title} ${x.filename || ""}`));
   if (!l.length) return `<div class="empty"><span class="empty-icon">📁</span>محتوایی با این فیلتر نیست</div>`;
   return `<div class="item-list">${l.map((x) => `<div class="list-row">
-    <span class="row-icon">📄</span><div class="row-body">
+    <span class="row-icon">${mci("file-text")}</span><div class="row-body">
       <div class="row-title"><a href="${cesc(proxyUrl(x.url))}" target="_blank" rel="noopener noreferrer">${cesc(x.title)}</a>
         <span class="badge badge-domain">${cesc(x.content_type || "")}</span></div>
       <div class="row-meta">${x.filename ? `<span>${cesc(x.filename)}</span>` : ""}</div></div>
@@ -1873,7 +1934,7 @@ function crsTabPosts(d) {
   const l = (d.posts || []).filter((p) => crsMatch(`${p.author} ${p.text}`));
   if (!l.length) return `<div class="empty"><span class="empty-icon">💬</span>پیامی نیست</div>`;
   return `<div class="item-list">${l.map((p, i) => `<div class="list-row">
-    <span class="row-icon">💬</span><div class="row-body">
+    <span class="row-icon">${mci("message-circle")}</span><div class="row-body">
       <div class="row-title">${cesc(p.author)}${p.is_new ? ` <span class="badge badge-new">جدید</span>` : ""}</div>
       <div class="crs-clamp">${cesc(p.text)}</div>
       <div class="row-meta"><span>${cesc(p.posted_at_jalali || p.posted_at || "")}</span></div></div>
@@ -1882,13 +1943,13 @@ function crsTabPosts(d) {
 }
 function crsTabMembers(d) {
   const l = (d.members || []).filter((m) => crsMatch(m.name));
-  if (!l.length) return `<div class="empty"><span class="empty-icon">👥</span>عضوی نیست</div>`;
-  const groups = ["teacher", "support", "student"];
-  return groups.map((g) => {
+  if (!l.length) return `<div class="empty"><span class="empty-icon">${mci("users")}</span>عضوی نیست</div>`;
+  return ["teacher", "support", "student"].map((g) => {
     const items = l.filter((m) => (m.member_type || "student") === g);
     if (!items.length) return "";
     const meta = CRS_ROLE[g];
-    return `<div class="card crs-mgroup"><div class="card-head"><h3 class="section-title" style="color:var(${meta.cv})">${meta.icon} ${meta.label}<span class="badge">${cfa(items.length)}</span></h3></div>
+    return `<div class="card crs-mgroup"><div class="card-head">
+        <h3 class="section-title" style="color:var(${meta.cv})">${crsIco(meta.icon)} ${meta.label} <span class="badge">${cfa(items.length)}</span></h3></div>
       <div class="crs-members">${items.map((m) => `<div class="crs-member">
         <span class="crs-mava" style="--c:var(${meta.cv})">${cesc((m.name || "؟").trim().charAt(0))}</span>
         <span class="crs-mname">${cesc(m.name)}</span></div>`).join("")}</div></div>`;
@@ -1896,21 +1957,20 @@ function crsTabMembers(d) {
 }
 function crsTabLocation(d) {
   const locs = d.locations || [];
-  if (!locs.length) return `<div class="empty"><span class="empty-icon">📍</span>مکانی ثبت نشده است<small>برنامه هفتگی هنگام همگام‌سازی دریافت می‌شود</small></div>`;
+  if (!locs.length) return `<div class="empty"><span class="empty-icon">${mci("pin")}</span>مکانی ثبت نشده است<small>برنامه هفتگی هنگام همگام‌سازی دریافت می‌شود</small></div>`;
   const uniq = []; const seen = new Set();
   locs.forEach((s) => { const k = `${s.lat},${s.lng}`; if (!seen.has(k)) { seen.add(k); uniq.push(s); } });
-  return `<div class="card"><div class="card-head"><h3 class="section-title">🗓 برنامه هفتگی</h3></div>
-      <div class="crs-sched">${locs.map((s) => `<div class="crs-sched-row"><b>${cesc(s.weekday)}</b>
-        <span>${cesc(s.start_time)}–${cesc(s.end_time)}</span><span class="crs-muted">${cesc(s.location_text || "")}</span></div>`).join("")}</div></div>
+  return `<div class="card"><div class="card-head"><h3 class="section-title">${mci("calendar")} برنامه هفتگی</h3></div>
+    <div class="crs-sched">${locs.map((s) => `<div class="crs-sched-row"><b>${cesc(s.weekday)}</b>
+      <span>${cesc(s.start_time)}–${cesc(s.end_time)}</span><span class="crs-muted">${cesc(s.location_text || "")}</span></div>`).join("")}</div></div>
     ${uniq.map((s, i) => `<div class="card crs-loc">
-      <div class="crs-loc-info"><div class="crs-loc-title">📍 ${cesc(s.faculty || "مکان ثبت‌شده")}</div>
+      <div class="crs-loc-info"><div class="crs-loc-title">${mci("pin")} ${cesc(s.faculty || "مکان ثبت‌شده")}</div>
         <div class="crs-muted">${cesc(s.building || "")}</div><div class="crs-muted">${cesc(s.location_text || "")}</div>
         <div class="crs-loc-btns">
-          <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${s.lat}&lng=${s.lng}" target="_blank" rel="noopener noreferrer">🧭 نشان</a>
-          <a class="btn btn-soft btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=driving" target="_blank" rel="noopener noreferrer">🗺 گوگل مپ</a>
+          <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${s.lat}&lng=${s.lng}" target="_blank" rel="noopener noreferrer">${mci("navigation")} نشان</a>
+          <a class="btn btn-soft btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=driving" target="_blank" rel="noopener noreferrer">${mci("globe")} گوگل مپ</a>
         </div></div>
-      <div id="crs-map-${i}" class="crs-map" data-lat="${s.lat}" data-lng="${s.lng}"></div>
-    </div>`).join("")}`;
+      <div id="crs-map-${i}" class="crs-map" data-lat="${s.lat}" data-lng="${s.lng}"></div></div>`).join("")}`;
 }
 function crsTabLibrary(d) {
   if (Crs.lib === null) {
@@ -1925,7 +1985,7 @@ function crsTabLibrary(d) {
   if (!l.length) return `<div class="empty"><span class="empty-icon">📚</span>هنوز منبع تاییدشده‌ای برای این درس نیست<small>اولین نفری باش که منبع می‌فرسته</small></div>`;
   if (typeof libMiniRow === "function") return `<div class="item-list">${l.map(libMiniRow).join("")}</div>`;
   return `<div class="item-list">${l.map((it) => { const u = csafe(it.url);
-    return `<div class="list-row"><span class="row-icon">🔗</span><div class="row-body">
+    return `<div class="list-row"><span class="row-icon">${u ? mci("ext") : mci("book")}</span><div class="row-body">
       <div class="row-title">${u ? `<a href="${cesc(u)}" target="_blank" rel="noopener noreferrer">${cesc(it.title)}</a>` : cesc(it.title)}</div>
       <div class="row-meta"><span>${cesc(it.description || "")}</span>${it.avg_rating ? `<span>★ ${cfa(it.avg_rating)}</span>` : ""}</div></div>
       ${u ? `<div class="row-actions"><a class="btn btn-soft btn-sm" href="${cesc(u)}" target="_blank" rel="noopener noreferrer">باز کردن ↗</a></div>` : ""}</div>`; }).join("")}</div>`;
@@ -2243,8 +2303,8 @@ async function renderAssignments() {
         <button data-asg="view" data-v="compact" title="فشرده" aria-label="فشرده">≡</button>
         <button data-asg="view" data-v="grid" title="شبکه" aria-label="شبکه">▦</button>
       </div>
-      <button class="btn btn-ghost btn-sm" data-asg="view-save" title="ذخیره نمای فعلی">💾</button>
-      <a class="btn btn-ghost btn-sm" href="/api/calendar.ics" download="lms-assistant.ics">⬇ ICS</a>
+      <button class="btn btn-ghost btn-sm" data-asg="view-save" title="ذخیره نمای فعلی">${mci("download")}</button>
+      <a class="btn btn-ghost btn-sm" href="/api/calendar.ics" download="uimate.ics">⬇ ICS</a>
       <button class="btn btn-primary btn-sm" data-asg="add">+ تکلیف دستی</button>
     </div>
     <div class="asg-pills" id="asg-pills"></div>
@@ -2534,7 +2594,7 @@ function asgICS(id) {
   const g = d2g(p.jdn), t = (p.time || "23:59").replace(":", "");
   const stamp = `${g.gy}${String(g.gm).padStart(2, "0")}${String(g.gd).padStart(2, "0")}T${t}00`;
   const ei = (s) => String(s || "").replace(/[\\,;]/g, "\\$&").replace(/\n/g, "\\n");
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LMS Assistant//FA", "BEGIN:VEVENT",
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//UImate//FA", "BEGIN:VEVENT",
     `UID:asg-${a.id}@lms-assistant`, `DTSTAMP:${stamp}`, `DTSTART:${stamp}`,
     `SUMMARY:${ei(a.title)}`, `DESCRIPTION:${ei((a.description || "") + " — " + asgCourse(a))}`,
     "END:VEVENT", "END:VCALENDAR"].join("\r\n");
@@ -3307,7 +3367,7 @@ function cntWire() {
       case "bulk-export": {
         const rows = Cnt.items.filter((c) => Cnt.sel.has(String(c.id)));
         const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lms-contents.json"; a.click();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "uimate-contents.json"; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000); cntToast("⬇ خروجی گرفته شد"); break; }
       case "copy": { const c = Cnt.items.find((x) => String(x.id) === String(id)); if (c) cntCopy(c.url || "", "📋 لینک کپی شد"); break; }
       case "course": if (id) location.hash = "#/course/" + encodeURIComponent(id); break;
@@ -4117,14 +4177,15 @@ function admPaintTabs() {
   const c = admCounts();
   box.innerHTML = ADM_TABS.map(([k, l, i]) =>
     `<button class="adm-tab ${Adm.tab === k ? "on" : ""} ${k === "system" && c.system ? "is-warn" : ""}" data-adm="tab" data-v="${k}" aria-pressed="${Adm.tab === k}">
-      <span>${i}</span>${l}${c[k] ? `<b>${xfa(c[k])}</b>` : ""}</button>`).join("");
+      ${crsIco(i)}<span>${l}</span>${c[k] ? `<b>${xfa(c[k])}</b>` : ""}</button>`).join("");
 }
 function admPaint() {
   if (Adm.denied) return;
   const p = document.getElementById("adm-panel"); if (!p) return;
   Adm.sel.clear(); admPaintBulk();
   ({ overview: admPaintOverview, users: admPaintUsers, tickets: admPaintTickets,
-     library: admPaintLibrary, catalog: admPaintCatalog, system: admPaintSystem }[Adm.tab] || admPaintOverview)(p);
+    library: admPaintLibrary, catalog: admPaintCatalog, system: admPaintSystem }[Adm.tab] || admPaintOverview)(p);
+  if (typeof fxCompact === "function") fxCompact();
 }
 function admPaintBulk() {
   const box = document.getElementById("adm-bulk"); if (!box) return;
@@ -4145,7 +4206,7 @@ function admSearch(tab, ph) {
     <input id="adm-q-${tab}" type="search" data-adm-q="${tab}" value="${xesc(Adm.q[tab] || "")}" placeholder="${xesc(ph)}" aria-label="جستجو"></div>`;
 }
 function admEmpty(icon, text, hint) {
-  return `<div class="empty"><span class="empty-icon">${icon}</span>${xesc(text)}${hint ? `<small>${xesc(hint)}</small>` : ""}</div>`;
+return `<div class="empty"><span class="empty-icon">${mci(icon)}</span>${xesc(text)}${hint ? `<small>${xesc(hint)}</small>` : ""}</div>`;
 }
 
 /* ---- نمای کلی ---- */
@@ -4317,7 +4378,7 @@ function admPaintTickets(p) {
     }).join("")}</div>
     <div class="adm-list">${list.map((t) => `<div class="adm-row">
       <input type="checkbox" class="adm-chk" data-adm-sel="${xesc(t.id)}" ${Adm.sel.has(t.id) ? "checked" : ""} aria-label="انتخاب تیکت">
-      <span class="row-icon">🎧</span>
+      <span class="row-icon">${mci("headset")}</span>
       <div class="adm-row-main"><div class="row-title"><button class="adm-link" data-adm="ticket" data-id="${xesc(t.id)}">${xesc(t.subject)}</button>
         <span class="badge ${t.status === "closed" ? "badge-done" : t.status === "answered" ? "badge-info" : "badge-new"}">${xesc({ open: "بی‌پاسخ", answered: "پاسخ‌داده", closed: "بسته" }[t.status] || t.status)}</span></div>
         <div class="row-meta"><span>${xesc(t.full_name || "")}</span><span dir="ltr">${xesc(t.lms_username || "")}</span><span>${xago(t.updated_at)}</span></div></div>
@@ -4331,7 +4392,7 @@ async function admOpenTicket(id) {
   const tk = data.ticket || {}; const msgs = data.messages || [];
   const meta = Adm.tickets.find((x) => x.id === id) || {};
   const L = admLayer({ type: "drawer", title: "تیکت پشتیبانی", html: `<div class="adm-dwr">
-    <div class="adm-dwr-head"><span class="row-icon">🎧</span>
+    <div class="adm-dwr-head"><span class="row-icon">${mci("headset")}</span>
       <div><h2>${xesc(tk.subject || "")}</h2><div class="adm-badges">
         <span class="badge ${tk.status === "closed" ? "badge-done" : "badge-new"}" id="adm-tk-status">${xesc(tk.status || "")}</span>
         <span class="badge">${xesc(meta.full_name || meta.lms_username || tk.user_id || "")}</span></div></div>
@@ -4666,7 +4727,7 @@ function admWire() {
       case "bulk-clear": Adm.sel.clear(); admPaintBulk(); admPaint(); break;
       case "audit-export": {
         const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), items: Adm.audit }, null, 2)], { type: "application/json" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lms-audit.json"; a.click();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "uimate-audit.json"; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000); admToast("⬇ خروجی لاگ گرفته شد"); break;
       }
     }
@@ -4936,7 +4997,7 @@ async function renderHelp() {
     <section class="doc-hero card">
       <div class="doc-hero-main">
         <span class="doc-kicker">مستندات · حریم خصوصی</span>
-        <h1>راهنمای دستیار LMS</h1>
+        <h1>راهنمای ${UIMATE_WORD}</h1>
         <p>این صفحه دقیقاً می‌گوید برنامه چه می‌کند، چه چیزی از شما نگه می‌دارد، چه چیزی نگه نمی‌دارد، و وقتی چیزی خراب شد چه کنید.</p>
         <div class="doc-hero-meta">
           <span class="doc-pill">نسخه ${hfa("1.0")}</span>
@@ -5024,7 +5085,7 @@ async function renderAbout() {
     <section class="doc-hero card abt-hero">
       <div class="doc-hero-main">
         <span class="doc-kicker">متن‌باز · ساختهٔ دانشجو</span>
-        <h1>دستیار LMS</h1>
+        <h1>${UIMATE_WORD}</h1>
         <p>یک دستیار شخصی برای دانشجویان دانشگاه اصفهان که پراکندگی سامانه‌های درسی را به یک صفحهٔ «امروز چه؟» تبدیل می‌کند.</p>
         <div class="doc-hero-meta">
           <span class="doc-pill">نسخه ${hfa("1.0")}</span><span class="doc-pill">MIT</span>
@@ -5047,8 +5108,7 @@ async function renderAbout() {
       </div>
     </section>
     <div class="abt-tabs" id="abt-tabs">
-      ${[["story", "📖", "داستان"], ["maker", "👤", "سازنده"], ["numbers", "📊", "آمار زنده"], ["arch", "🧩", "معماری"], ["stack", "⚙️", "فناوری"], ["log", "🗓", "تاریخچه"], ["open", "🤝", "مشارکت"]].map(([k, i, l]) => `<button class="lq-chip" data-doc-go="${k}"><span>${i}</span>${l}</button>`).join("")}
-    </div>
+      ${[["story", "book", "داستان"], ["maker", "users", "سازنده"], ["numbers", "chart", "آمار زنده"], ["arch", "layers", "معماری"], ["stack", "code", "فناوری"], ["log", "calendar", "تاریخچه"], ["open", "github", "مشارکت"], ["thanks", "heart", "قدردانی"]].map(([k, i, l]) =>`<button class="lq-chip" data-doc-go="${k}">${crsIco(i)}<span>${l}</span></button>`).join("")}    </div>
     <div class="doc-body" id="abt-body">
       <section class="doc-sec card" id="doc-story" data-doc-sec="story">
         <div class="doc-sec-head"><span class="doc-sec-ico">📖</span><div><h2>چرا ساخته شد</h2><small>از یک کلافگی روزمره</small></div></div>
@@ -5166,10 +5226,28 @@ async function renderAbout() {
             <a class="lq-btn lq-sm" href="#/help">حریم خصوصی</a>
             <button class="lq-btn lq-sm" data-doc="copy-mail">📋 کپی ایمیل</button>
           </div>
-          <p class="abt-sign">ساخته‌شده با ❤️ برای دانشجویان دانشگاه اصفهان · © ${hfa(1405)} محمد اسدی</p>
-        </div>
-      </section>
-    </div>`;
+      <p class="abt-sign">ساخته‌شده با ❤️ برای دانشجویان دانشگاه اصفهان · © ${hfa(1405)} محمد اسدی</p>
+    </div>
+  </section>
+
+  <section class="doc-sec card abt-thanks-sec" id="doc-thanks" data-doc-sec="thanks">
+    <div class="doc-sec-head"><span class="doc-sec-ico">${crsIco("heart")}</span>
+      <div><h2>قدردانی</h2><small>این پروژه تنها ساخته نشد</small></div></div>
+    <div class="doc-sec-body">
+      <p>هر چیزی که اینجا می‌بینی، حاصل حرف‌ها، بازخوردها و حوصلهٔ آدم‌هایی است که وقت گذاشتند، امتحان کردند، باگ پیدا کردند و رو راست گفتند «این‌جایش خوب نیست». بدون آن‌ها این دستیار همان اسکریپت ترمینالِ تنها می‌ماند.</p>
+      <div class="abt-friends">
+        ${["فاطمه رضایی", "مهسا مظفری", "علی سلیمی", "مهدی خموشی", "غزل بنائی", "یگانه سعادت پور", "محمد جواد دهقان"].map((n, i) =>
+          `<div class="abt-friend" style="--i:${i}"><span class="abt-friend-ava">${hesc(n.trim().charAt(0))}</span><b>${hesc(n)}</b></div>`).join("")}
+      </div>
+      <div class="abt-thanks-more">
+        <span class="abt-thanks-more-ico">${crsIco("users")}</span>
+        <div><b>و همهٔ دوستانی که اسمشان اینجا نیست</b>
+          <small>اگر نامت را جا انداخته‌ام، بدان که یادت هست و ممنونم. این فهرست کوتاه است، نه فهرست کامل.</small></div>
+      </div>
+      <p class="abt-thanks-sign">از صمیم قلب ممنونم ${crsIco("heart")} — محمد اسدی</p>
+    </div>
+  </section>
+</div>`;
   const ava = document.getElementById("abt-ava");
   if (ava) {
     const img = new Image();
@@ -5249,9 +5327,10 @@ function docWire() {
       return;
     }
     if (act === "link") {
+      const sec = el.dataset.id;
       const url = `${location.origin}${location.pathname}#/help`;
       docCopy(url, "🔗 پیوند راهنما کپی شد");
-      const t = document.getElementById("doc-" + el.dataset.id);
+      const t = document.getElementById("doc-" + sec);
       if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
@@ -5262,7 +5341,7 @@ function docWire() {
       const txt = JSON.stringify({
         at: new Date().toISOString(),
         route: typeof currentRoute === "function" ? currentRoute() : location.hash,
-        app: "LMS Assistant 1.0",
+        app: "UImate 1.0",
         ua: navigator.userAgent,
         lang: navigator.language,
         viewport: `${window.innerWidth}×${window.innerHeight}`,
@@ -5402,6 +5481,7 @@ async function renderQuera() {
 
   contentEl.innerHTML = `
     ${pageHead("کوئرا", `${qfa(Qra.assigns.length)} تمرین · ${qfa(doneP)}/${qfa(totalP)} مسئله حل‌شده`)}
+    ${qraTabs("assign")}
     <div class="qra-hero card">
       <div class="qra-hero-main">
         <div class="ring big" style="--p:${totalP ? Math.round((doneP / totalP) * 100) : 0};--ring-color:var(--accent)"><span>${totalP ? qfa(Math.round((doneP / totalP) * 100)) : "۰"}٪</span></div>
@@ -5412,7 +5492,7 @@ async function renderQuera() {
         <div class="qra-stat"><b style="color:var(--danger)">${qfa(Qra.assigns.filter(a => qraStatus(a) === "overdue").length)}</b><span>عقب‌افتاده</span></div>
         <div class="qra-stat"><b style="color:var(--accent)">${qfa(Qra.assigns.filter(a => qraStatus(a) === "done").length)}</b><span>تکمیل‌شده</span></div>
       </div>
-      <button class="btn btn-primary btn-sm" id="btn-quera-sync" data-qra="sync">🔄 همگام‌سازی</button>
+      <button class="btn btn-primary btn-sm" id="btn-quera-sync" data-qra="sync"> همگام‌سازی</button>
     </div>
     <div class="qra-toolbar">
       <div class="search-box qra-search"><span class="search-ico">${ICON_SEARCH}</span>
@@ -5556,7 +5636,7 @@ async function qraSync() {
     const r = await api("/quera/sync", { method: "POST" });
     if (r.error) {
       if (String(r.error).includes("اعتبارنامه") || String(r.error).includes("تنظیم نشده")) {
-        qraToast("⚠️ نام کاربری و رمز کوئرا تنظیم نشده است. از بخش «تغییر حساب» در تنظیمات وارد کن.");
+        qraToast("⚠️ اتصال کوئرا تنظیم نشده است.", { action: "تنظیم کن", dur: 8000, onAction: () => window.QueraConnection.open() });
       } else qraToast("❌ " + r.error);
     } else {
       qraToast(`✅ کوئرا: ${qfa(r.new || 0)} جدید، ${qfa(r.updated || 0)} به‌روز`);
@@ -5645,6 +5725,149 @@ function qraWire() {
 qraWire();
 window.syncQuera = qraSync;
 
+// ---------- Quera Courses (دروس کوئرا) ----------
+const Qrc = { courses: [], assigns: [], q: "", sort: "name", view: localStorage.getItem("qrc:view") || "grid", wired: false };
+function qraTabs(active) {
+  return `<div class="qra-pagetabs" role="tablist">
+    <a class="qra-pagetab ${active === "assign" ? "on" : ""}" href="#/quera" role="tab">${mci("list-checks")} تمرین‌ها</a>
+    <a class="qra-pagetab ${active === "courses" ? "on" : ""}" href="#/quera-courses" role="tab">${mci("book")} دروس کوئرا</a>
+  </div>`;
+}
+function qrcAssignsOf(c) {
+  return Qrc.assigns.filter((a) => (a.course_id && a.course_id === c.id) || a.course_name === c.name);
+}
+function qrcStats(c) {
+  const list = qrcAssignsOf(c);
+  let total = 0, done = 0, open = 0, over = 0;
+  list.forEach((a) => { const s = qraStats(a); total += s.total; done += s.done;
+    if (qraStatus(a) === "open") open++; if (qraStatus(a) === "overdue") over++; });
+  return { count: list.length, total, done, open, over, pct: total ? Math.round((done / total) * 100) : 0 };
+}
+async function renderQueraCourses() {
+  qraCloseAll();
+  let courses = [], assigns = [];
+  try {
+    [courses, assigns] = await Promise.all([api("/quera/courses").catch(() => []), api("/quera/assignments").catch(() => [])]);
+  } catch (_) {}
+  Qrc.courses = Array.isArray(courses) ? courses : [];
+  Qrc.assigns = Array.isArray(assigns) ? assigns : [];
+  contentEl.innerHTML = `${pageHead("دروس کوئرا", "کلاس‌های کوئرا و پیشرفت هر درس")}
+    ${qraTabs("courses")}
+    <div class="card qrc-hero" id="qrc-hero"></div>
+    <div class="qra-toolbar">
+      <div class="search-box qra-search"><span class="search-ico">${ICON_SEARCH}</span>
+        <input id="qrc-q" type="search" value="${qesc(Qrc.q)}" placeholder="جستجوی نام درس…" aria-label="جستجوی درس کوئرا"></div>
+      <select id="qrc-sort" class="input qra-sel" aria-label="مرتب‌سازی">
+        <option value="name">الفبایی</option><option value="assign">بیشترین تمرین</option>
+        <option value="progress">بیشترین پیشرفت</option><option value="open">بیشترین باز</option></select>
+      <div class="qra-vt" role="group" aria-label="نمایش">
+        <button data-qrc="view" data-v="grid" aria-label="شبکه">▦</button>
+        <button data-qrc="view" data-v="list" aria-label="لیست">☰</button>
+      </div>
+    </div>
+    <div id="qrc-list"></div>`;
+  document.getElementById("qrc-sort").value = Qrc.sort;
+  qrcPaintAll();
+}
+function qrcFiltered() {
+  const q = Qrc.q.trim().toLowerCase();
+  let l = Qrc.courses.slice();
+  if (q) l = l.filter((c) => String(c.name || "").toLowerCase().includes(q));
+  return l.sort((a, b) => {
+    const sa = qrcStats(a), sb = qrcStats(b);
+    if (Qrc.sort === "assign") return (sb.count - sa.count) || String(a.name).localeCompare(String(b.name), "fa");
+    if (Qrc.sort === "progress") return sb.pct - sa.pct;
+    if (Qrc.sort === "open") return sb.open - sa.open;
+    return String(a.name || "").localeCompare(String(b.name || ""), "fa");
+  });
+}
+function qrcPaintAll() { qrcPaintHero(); qrcPaintList(); }
+function qrcPaintHero() {
+  const box = document.getElementById("qrc-hero"); if (!box) return;
+  const all = Qrc.courses.map(qrcStats);
+  const total = all.reduce((s, x) => s + x.total, 0), done = all.reduce((s, x) => s + x.done, 0);
+  const open = all.reduce((s, x) => s + x.open, 0), over = all.reduce((s, x) => s + x.over, 0);
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  box.innerHTML = `<div class="qrc-hero-main">
+      <div class="ring big" style="--p:${pct};--ring-color:var(--accent)"><span>${qfa(pct)}٪</span></div>
+      <div><h3>${qfa(Qrc.courses.length)} درس کوئرا</h3>
+        <p class="qra-hero-sub">${qfa(done)} از ${qfa(total)} مسئله حل شده</p></div></div>
+    <div class="qra-stats">
+      <div class="qra-stat"><b style="color:var(--primary)">${qfa(open)}</b><span>درس با تمرین باز</span></div>
+      <div class="qra-stat"><b style="color:var(--danger)">${qfa(over)}</b><span>عقب‌افتاده</span></div>
+      <div class="qra-stat"><b style="color:var(--accent)">${qfa(Qrc.courses.filter((c) => qrcStats(c).open === 0).length)}</b><span>تکمیل‌شده</span></div>
+    </div>`;
+}
+function qrcCard(c) {
+  const s = qrcStats(c), id = qesc(c.id);
+  const hue = s.over ? "var(--danger)" : s.open ? "var(--primary)" : "var(--accent)";
+  const acts = `<div class="qra-actions">
+      <button class="btn btn-ghost btn-sm" data-qrc="detail" data-id="${id}">جزئیات</button>
+      ${csafe(c.url) ? `<a class="btn btn-primary btn-sm" href="${cesc(c.url)}" target="_blank" rel="noopener noreferrer">باز کردن ${mci("ext")}</a>` : ""}
+    </div>`;
+  if (Qrc.view === "list")
+    return `<div class="list-row qra-row" data-qrc-card="${id}">
+      <span class="row-icon">${ICON_QUERA}</span>
+      <div class="row-body"><div class="row-title"><button class="qra-link" data-qrc="detail" data-id="${id}">${qesc(c.name)}</button>
+        ${s.over ? `<span class="badge badge-expired">عقب‌افتاده</span>` : ""}</div>
+        <div class="row-meta"><span>${qfa(s.count)} تمرین</span><span>${qfa(s.done)}/${qfa(s.total)} مسئله</span><span style="color:${hue}">${qfa(s.pct)}٪</span></div></div>
+      <div class="row-actions"><div class="ring" style="--p:${s.pct};--ring-color:${hue}"><span>${qfa(s.pct)}٪</span></div>${acts}</div></div>`;
+  return `<div class="qrc-card" data-qrc-card="${id}">
+    <div class="qrc-card-top"><div class="ring" style="--p:${s.pct};--ring-color:${hue}"><span>${qfa(s.pct)}٪</span></div>
+      <div class="qrc-badges">${s.over ? `<span class="badge badge-expired">عقب‌افتاده</span>` : s.open ? `<span class="badge badge-new">فعال</span>` : `<span class="badge badge-done">تکمیل</span>`}</div></div>
+    <h3 class="qrc-name">${qesc(c.name)}</h3>
+    <div class="qra-meta"><span>${mci("list-checks")} ${qfa(s.count)} تمرین</span><span>${mci("target")} ${qfa(s.done)}/${qfa(s.total)} مسئله</span></div>
+    ${acts}</div>`;
+}
+function qrcPaintList() {
+  const box = document.getElementById("qrc-list"); if (!box) return;
+  document.querySelectorAll(".qra-vt button").forEach((b) => { const on = b.dataset.v === Qrc.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  const l = qrcFiltered();
+  if (!l.length) {
+    box.innerHTML = Qrc.courses.length
+      ? `<div class="empty"><span class="empty-icon">${ICON_SEARCH}</span>درسی با این عبارت نیست<small>عبارت دیگری امتحان کن</small></div>`
+      : `<div class="empty"><span class="empty-icon">${ICON_QUERA}</span>هنوز درس کوئرا همگام‌سازی نشده<small>از صفحهٔ تمرین‌ها همگام‌سازی بزن</small>
+          <div class="qra-actions" style="justify-content:center;margin-top:.8rem"><a class="btn btn-primary btn-sm" href="#/quera">رفتن به تمرین‌ها</a></div></div>`;
+    return;
+  }
+  box.innerHTML = Qrc.view === "grid" ? `<div class="qrc-grid">${l.map(qrcCard).join("")}</div>` : `<div class="item-list">${l.map(qrcCard).join("")}</div>`;
+}
+function qrcOpenCourse(id) {
+  const c = Qrc.courses.find((x) => x.id === id); if (!c) return;
+  const list = qrcAssignsOf(c).slice().sort((a, b) => (qraStatus(a) === "done") - (qraStatus(b) === "done"));
+  qraLayer({ type: "drawer", title: "درس کوئرا", html: `<div class="qra-dwr">
+    <div class="qra-dwr-head"><span class="qrc-dico">${ICON_QUERA}</span>
+      <div><h2>${qesc(c.name)}</h2>
+        <div class="qra-badges"><span class="badge badge-domain">${qfa(list.length)} تمرین</span>
+          <span class="badge">${qfa(qrcStats(c).done)}/${qfa(qrcStats(c).total)} مسئله</span></div></div>
+      <button class="qra-x" data-lib-close aria-label="بستن">✕</button></div>
+    <div class="qra-block"><h4>${mci("list-checks")} تمرین‌های این درس</h4>
+      <div class="item-list">${list.length ? list.map((a) => {
+        const st = qraStatus(a), p = qraLeft(a);
+        return `<div class="list-row qra-row ${st === "done" ? "is-done" : ""}">
+          <span class="row-icon ${st === "done" ? "is-done" : st === "overdue" ? "is-over" : ""}">${st === "done" ? mci("check-circle") : st === "overdue" ? mci("alarm") : mci("target")}</span>
+          <div class="row-body"><div class="row-title">${qesc(a.name)}</div>
+            <div class="row-meta">${p ? `<span class="${st === "overdue" ? "is-over" : ""}">${p}</span>` : ""}<span>${qfa(qraStats(a).done)}/${qfa(qraStats(a).total)} مسئله</span></div></div>
+          <div class="row-actions">${qraRing(a)}</div></div>`; }).join("") : `<div class="qra-muted">تمرینی ثبت نشده</div>`}</div></div>
+    <div class="qra-dwr-actions">
+      ${csafe(c.url) ? `<a class="btn btn-primary btn-sm" href="${cesc(c.url)}" target="_blank" rel="noopener noreferrer">باز کردن در کوئرا ${mci("ext")}</a>` : ""}
+      <a class="btn btn-ghost btn-sm" href="#/quera" data-lib-close>همهٔ تمرین‌ها</a>
+    </div></div>` });
+}
+function qrcWire() {
+  if (Qrc.wired) return; Qrc.wired = true;
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-qrc]");
+    if (!el) { const card = e.target.closest("[data-qrc-card]"); if (card && !e.target.closest("a,button,input,select")) qrcOpenCourse(card.dataset.qrcCard); return; }
+    const act = el.dataset.qrc, id = el.dataset.id, v = el.dataset.v;
+    if (act === "view") { Qrc.view = v; localStorage.setItem("qrc:view", v); qrcPaintList(); }
+    if (act === "detail") qrcOpenCourse(id);
+  });
+  document.addEventListener("input", (e) => { if (e.target.id === "qrc-q") { Qrc.q = e.target.value; qrcPaintList(); } });
+  document.addEventListener("change", (e) => { if (e.target.id === "qrc-sort") { Qrc.sort = e.target.value; qrcPaintList(); } });
+}
+qrcWire();
+
 // ---------- Bus Stop Card (کارت توقفگاه) ----------
 const Bs = { open: null, timer: null, sound: localStorage.getItem("bs:sound") !== "0", ac: null, last: "" };
 const bsfa = (n) => faDigits(String(n));
@@ -5652,7 +5875,7 @@ const bsesc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;",
 function bsHash(s) { let h = 0; for (let i = 0; i < String(s).length; i++) h = (h * 31 + String(s).charCodeAt(i)) >>> 0; return h; }
 function bsConfig(p) {
   const h = bsHash(p.id);
-  const code = String(p.stop_code || "").trim() || String(101 + (h % 40));
+  const code = String(p.stop_code || "").trim();
   const headway = Number(p.headway) || 0;
   const started = !!(p.service_start && p.service_end);
   return {
@@ -5749,7 +5972,7 @@ function bsOpen(p) {
         <div class="bs-next" id="bs-next"></div>
         <div class="bs-lines" id="bs-lines"></div>
         <div class="bs-acts">
-          <a class="lq-btn lq-sm is-on" style="--lq-hue:var(--mx-bus)" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">مسیریابی ↗</a>
+          <a class="lq-btn lq-sm is-on" style="--lq-hue:var(--mx-bus)" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} نشان ↗</a>
           <button class="lq-btn lq-sm" id="bs-copy">📋 کد توقفگاه</button>
           <button class="lq-btn lq-sm" id="bs-full">جزئیات مکان</button>
         </div>
@@ -5784,9 +6007,9 @@ function bsPaint() {
   if (!Bs.open) return;
   const p = Bs.open.place, w = Bs.open.wrap, st = bsState(p), cfg = st.cfg;
   const q = (s) => w.querySelector(s);
-  q("#bs-num").textContent = bsfa(cfg.code);
+  q("#bs-num").textContent = cfg.code ? bsfa(cfg.code) : "—";
   q("#bs-name").textContent = p.name.replace(/^ایستگاه اتوبوس\s*[—-]\s*/, "");
-  q("#bs-meta").innerHTML = `<span class="bs-code">توقفگاه ${bsfa(cfg.code)}</span>
+  q("#bs-meta").innerHTML = `${cfg.code ? `<span class="bs-code">توقفگاه ${bsfa(cfg.code)}</span>` : `<span class="bs-code">بدون شماره</span>`}
     <span>${bsfa(cfg.lines.length || 1)} خط سرویس</span>
     <span>${cfg.headway ? `هر ${bsfa(cfg.headway)} دقیقه` : "بدون زمان‌بندی"}</span>
     ${p.hours ? `<span>${bsesc(p.hours)}</span>` : ""}`;
@@ -5824,6 +6047,206 @@ function bsPaint() {
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && Bs.open) bsClose(); });
 window.__bsTeardown = bsClose;
+
+// ---------- Metro Card (کارت ایستگاه مترو) ----------
+const Mt = { open: null, timer: null, sound: localStorage.getItem("mt:sound") !== "0", ac: null, last: "" };
+const mtfa = (n) => faDigits(String(n));
+const mtesc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mcesc = mtesc;
+const MT_STATIONS = { p_metro_azadi: "azadi", p_metro_ui: "ui", p_metro_kargar: "kargar", p_metro_imam: "imam" };
+const MT_DIRS = [
+  { id: "sq", title: "به سمت قدس", sub: "مسیر جنوب به شمال", hue: "var(--mx-metro)" },
+  { id: "qs", title: "به سمت صفه", sub: "دفاع مقدس · مسیر شمال به جنوب", hue: "var(--info)" },
+];
+/* جدول رسمی رسیدن قطار به هر ایستگاه (خط ۱ مترو اصفهان) */
+const MT_SCHEDULE = {
+  azadi: {
+    qs: "06:31 06:46 06:57 07:08 07:13 07:19 07:24 07:30 07:35 07:41 07:52 08:03 08:14 08:25 08:36 08:47 08:58 09:09 09:20 09:31 09:42 09:53 10:04 10:15 10:26 10:37 10:48 10:59 11:10 11:21 11:32 11:43 11:54 12:05 12:16 12:27 12:38 12:49 13:00 13:11 13:22 13:33 13:44 13:55 14:06 14:17 14:28 14:39 14:50 15:01 15:12 15:23 15:34 15:45 15:56 16:07 16:18 16:29 16:40 16:51 17:02 17:13 17:24 17:35 17:46 17:57 18:08 18:19 18:30 18:41 18:52 19:03 19:14 19:25 19:36 19:47 19:58 20:09 20:20 20:31 20:42 20:53 21:04 21:16 21:31 21:46 22:01 22:16 22:31",
+    sq: "06:08 06:23 06:34 06:45 06:56 07:07 07:18 07:29 07:40 07:51 08:02 08:13 08:24 08:35 08:46 08:57 09:08 09:19 09:30 09:41 09:52 10:03 10:14 10:25 10:36 10:47 10:58 11:09 11:20 11:31 11:42 11:53 12:04 12:15 12:26 12:37 12:48 12:59 13:10 13:15 13:21 13:27 13:32 13:43 13:54 14:05 14:16 14:27 14:38 14:49 15:00 15:11 15:22 15:33 15:44 15:55 16:06 16:17 16:28 16:39 16:50 17:01 17:12 17:23 17:34 17:45 17:56 18:07 18:18 18:29 18:40 18:51 19:02 19:13 19:24 19:35 19:46 19:57 20:08 20:19 20:30 20:41 20:56 21:08 21:23 21:38 21:53 22:08",
+  },
+  ui: {
+    qs: "06:33 06:48 06:59 07:10 07:15 07:21 07:26 07:32 07:37 07:43 07:54 08:05 08:16 08:27 08:38 08:49 09:00 09:11 09:22 09:33 09:44 09:55 10:06 10:17 10:28 10:39 10:50 11:01 11:12 11:23 11:34 11:45 11:56 12:07 12:18 12:29 12:40 12:51 13:02 13:13 13:24 13:35 13:46 13:57 14:08 14:19 14:30 14:41 14:52 15:03 15:14 15:25 15:36 15:47 15:58 16:09 16:20 16:31 16:42 16:53 17:04 17:15 17:26 17:37 17:48 17:59 18:10 18:21 18:32 18:43 18:54 19:05 19:16 19:27 19:38 19:49 20:00 20:11 20:22 20:33 20:44 20:55 21:06 21:18 21:33 21:48 22:03 22:18 22:33",
+    sq: "06:06 06:21 06:32 06:43 06:54 07:05 07:16 07:27 07:38 07:49 08:00 08:11 08:22 08:33 08:44 08:55 09:06 09:17 09:28 09:39 09:50 10:01 10:12 10:23 10:34 10:45 10:56 11:07 11:18 11:29 11:40 11:51 12:02 12:13 12:24 12:35 12:46 12:57 13:08 13:13 13:19 13:25 13:30 13:41 13:52 14:03 14:14 14:25 14:36 14:47 14:58 15:09 15:20 15:31 15:42 15:53 16:04 16:15 16:26 16:37 16:48 16:59 17:10 17:21 17:32 17:43 17:54 18:05 18:16 18:27 18:38 18:49 19:00 19:11 19:22 19:33 19:44 19:55 20:06 20:17 20:28 20:39 20:54 21:06 21:21 21:36 21:51 22:06",
+  },
+  kargar: {
+    qs: "06:35 06:50 07:01 07:12 07:17 07:23 07:28 07:34 07:39 07:45 07:56 08:07 08:18 08:29 08:40 08:51 09:02 09:13 09:24 09:35 09:46 09:57 10:08 10:19 10:30 10:41 10:52 11:03 11:14 11:25 11:36 11:47 11:58 12:09 12:20 12:31 12:42 12:53 13:04 13:15 13:26 13:37 13:48 13:59 14:10 14:21 14:32 14:43 14:54 15:05 15:16 15:27 15:38 15:49 16:00 16:11 16:22 16:33 16:44 16:55 17:06 17:17 17:28 17:39 17:50 18:01 18:12 18:23 18:34 18:45 18:56 19:07 19:18 19:29 19:40 19:51 20:02 20:13 20:24 20:35 20:46 20:57 21:08 21:20 21:35 21:50 22:05 22:20 22:35",
+    sq: "06:04 06:19 06:30 06:41 06:52 07:03 07:14 07:25 07:36 07:47 07:58 08:09 08:20 08:31 08:42 08:53 09:04 09:15 09:26 09:37 09:48 09:59 10:10 10:21 10:32 10:43 10:54 11:05 11:16 11:27 11:38 11:49 12:00 12:11 12:22 12:33 12:44 12:55 13:06 13:11 13:17 13:23 13:28 13:39 13:50 14:01 14:12 14:23 14:34 14:45 14:56 15:07 15:18 15:29 15:40 15:51 16:02 16:13 16:24 16:35 16:46 16:57 17:08 17:19 17:30 17:41 17:52 18:03 18:14 18:25 18:36 18:47 18:58 19:09 19:20 19:31 19:42 19:53 20:04 20:15 20:26 20:37 20:52 21:04 21:19 21:34 21:49 22:04",
+  },
+  imam: {
+    qs: "06:37 06:52 07:03 07:14 07:19 07:25 07:30 07:36 07:41 07:47 07:58 08:09 08:20 08:31 08:42 08:53 09:04 09:15 09:26 09:37 09:48 09:59 10:10 10:21 10:32 10:43 10:54 11:05 11:16 11:27 11:38 11:49 12:00 12:11 12:22 12:33 12:44 12:55 13:06 13:17 13:28 13:39 13:50 14:01 14:12 14:23 14:34 14:45 14:56 15:07 15:18 15:29 15:40 15:51 16:02 16:13 16:24 16:35 16:46 16:57 17:08 17:19 17:30 17:41 17:52 18:03 18:14 18:25 18:36 18:47 18:58 19:09 19:20 19:31 19:42 19:53 20:04 20:15 20:26 20:37 20:48 20:59 21:10 21:22 21:37 21:52 22:07 22:22 22:37",
+    sq: "06:02 06:17 06:28 06:39 06:50 07:01 07:12 07:23 07:34 07:45 07:56 08:07 08:18 08:29 08:40 08:51 09:02 09:13 09:24 09:35 09:46 09:57 10:08 10:19 10:30 10:41 10:52 11:03 11:14 11:25 11:36 11:47 11:58 12:09 12:20 12:31 12:42 12:53 13:04 13:09 13:15 13:21 13:26 13:37 13:48 13:59 14:10 14:21 14:32 14:43 14:54 15:05 15:16 15:27 15:38 15:49 16:00 16:11 16:22 16:33 16:44 16:55 17:06 17:17 17:28 17:39 17:50 18:01 18:12 18:23 18:34 18:45 18:56 19:07 19:18 19:29 19:40 19:51 20:02 20:13 20:24 20:35 20:50 21:02 21:17 21:32 21:47 22:02",
+  },
+};
+function mtClock(ms) { const d = new Date(ms); return `${mtfa(String(d.getHours()).padStart(2, "0"))}:${mtfa(String(d.getMinutes()).padStart(2, "0"))}`; }
+function mtTimes(key, dirId) {
+  const raw = (MT_SCHEDULE[key] || {})[dirId] || "";
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  return raw.split(/\s+/).filter(Boolean).map((t) => {
+    const [h, m] = t.split(":").map(Number);
+    return base.getTime() + (h * 60 + m) * 60000;
+  });
+}
+function mtState(p) {
+  const key = MT_STATIONS[p.id];
+  const dirs = MT_DIRS.map((d) => {
+    const times = key ? mtTimes(key, d.id) : [];
+    const upcoming = times.filter((t) => t > Date.now());
+    return { ...d, times, upcoming, next: upcoming[0] ?? null, delta: upcoming[0] != null ? upcoming[0] - Date.now() : null };
+  });
+  if (!key || !dirs.some((d) => d.times.length))
+    return { active: false, dirs, nearest: null, reason: "سرویس هنوز وجود ندارد", note: "زمان‌بندی این ایستگاه ثبت نشده است." };
+  const live = dirs.filter((d) => d.next != null);
+  if (!live.length) {
+    const first = dirs.map((d) => d.times[0]).filter(Boolean).sort((a, b) => a - b)[0];
+    return { active: false, dirs, nearest: null, reason: "سرویس هنوز وجود ندارد",
+      note: `آخرین قطار امروز عبور کرده؛ نخستین سرویس فردا حدود ${first ? mtClock(first) : "۰۶:۰۰"} است.` };
+  }
+  const nearest = live.slice().sort((a, b) => a.delta - b.delta)[0];
+  const idx = nearest.times.indexOf(nearest.next);
+  const prev = idx > 0 ? nearest.times[idx - 1] : null;
+  const now = Date.now();
+  const progress = prev != null && now > prev ? Math.max(0, Math.min(1, (now - prev) / (nearest.next - prev))) : 0;
+  return { active: true, dirs, nearest, arriving: nearest.delta <= 60000, progress };
+}
+function mtLeftTxt(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${mtfa(s)} ثانیه`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${mtfa(m)} دقیقه`;
+  return `${mtfa(Math.floor(m / 60))} ساعت و ${mtfa(m % 60)} دقیقه`;
+}
+function mtBeep() {
+  if (!Mt.sound) return;
+  try {
+    Mt.ac = Mt.ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (Mt.ac.state === "suspended") Mt.ac.resume();
+    [[659, 0], [988, 0.14]].forEach(([f, d]) => {
+      const o = Mt.ac.createOscillator(), g = Mt.ac.createGain(), t = Mt.ac.currentTime + d;
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      o.connect(g); g.connect(Mt.ac.destination); o.start(t); o.stop(t + 0.3);
+    });
+  } catch (_) {}
+}
+function mtClose() {
+  if (Mt.timer) { clearInterval(Mt.timer); Mt.timer = null; }
+  if (Mt.open) { const w = Mt.open.wrap; w.classList.add("is-leaving"); setTimeout(() => w.remove(), 230); Mt.open = null; }
+  document.body.classList.remove("mt-locked");
+  Mt.last = "";
+}
+window.__mtTeardown = mtClose;
+function mtOpen(p) {
+  mtClose();
+  const wrap = document.createElement("div");
+  wrap.className = "mt-layer";
+  wrap.innerHTML = `<div class="mt-scrim"></div>
+    <div class="mt-shell" role="dialog" aria-modal="true" aria-label="کارت ایستگاه مترو">
+      <div class="mt-badge" id="mt-badge"><span class="mt-badge-in">${(typeof INST_SVG !== "undefined" && INST_SVG.metro) || "🚇"}</span></div>
+      <div class="mt-card">
+        <div class="mt-top">
+          <button class="mt-mini" id="mt-snd" aria-label="صدا">${Mt.sound ? "🔊" : "🔇"}</button>
+          <span class="spacer"></span>
+          <button class="mt-mini" id="mt-x" aria-label="بستن">✕</button>
+        </div>
+        <h2 class="mt-name" id="mt-name"></h2>
+        <div class="mt-meta" id="mt-meta"></div>
+        <div id="mt-body"></div>
+        <div class="mt-line" id="mt-line"></div>
+        <div class="mt-acts">
+          <a class="lq-btn lq-sm is-on" style="--lq-hue:var(--mx-metro)" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} نشان ↗</a>
+          <button class="lq-btn lq-sm" id="mt-copy">📋 مختصات</button>
+          <button class="lq-btn lq-sm" id="mt-full">جزئیات مکان</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  document.body.classList.add("mt-locked");
+  Mt.open = { wrap, place: p };
+  wrap.querySelector(".mt-scrim").addEventListener("click", mtClose);
+  wrap.querySelector("#mt-x").addEventListener("click", mtClose);
+  wrap.querySelector("#mt-snd").addEventListener("click", (e) => {
+    Mt.sound = !Mt.sound; localStorage.setItem("mt:sound", Mt.sound ? "1" : "0");
+    e.currentTarget.textContent = Mt.sound ? "🔊" : "🔇"; if (Mt.sound) mtBeep();
+  });
+  wrap.querySelector("#mt-copy").addEventListener("click", () => {
+    const txt = `${p.lat},${p.lng}`;
+    const done = () => (typeof mxToast === "function" ? mxToast("📋 مختصات کپی شد") : toast("📋 کپی شد"));
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done); else done();
+  });
+  wrap.querySelector("#mt-full").addEventListener("click", () => { mtClose(); if (typeof mxOpenPlaceDetail === "function") mxOpenPlaceDetail(p.id); });
+  wrap.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const f = [...wrap.querySelectorAll('a[href],button:not(:disabled)')].filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+  });
+  requestAnimationFrame(() => { wrap.classList.add("is-open"); wrap.querySelector("#mt-x").focus(); });
+  mtPaint(); Mt.lastKind = null; Mt.lastNext = null; Mt.sec = 0;
+  Mt.timer = setInterval(mtTick, 1000);
+}
+function mtPaint() {
+  if (!Mt.open) return;
+  const p = Mt.open.place, w = Mt.open.wrap, st = mtState(p);
+  const q = (s) => w.querySelector(s);
+  q("#mt-name").textContent = p.name.replace(/^ایستگاه مترو\s*/, "مترو ");
+  q("#mt-meta").innerHTML = `<span class="mt-chip is-line">خط ۱ مترو اصفهان</span>
+    <span class="mt-chip">برنامهٔ رسمی بهره‌برداری</span>`;
+  q("#mt-badge").dataset.state = st.active ? (st.arriving ? "arriving" : "run") : "idle";
+  q("#mt-badge").style.setProperty("--p", st.active ? Math.round(st.progress * 100) : 0);
+  if (!st.active) {
+    q("#mt-body").innerHTML = `<div class="mt-idle"><span class="mt-idle-ico">${mci("clock")}</span>
+        <div><b>${mcesc(st.reason)}</b><small>${mcesc(st.note || "")}</small></div></div>
+      <div class="mt-dirs">${st.dirs.map((d) => `<section class="mt-dir" style="--hue:${d.hue}">
+        <div class="mt-dir-head"><span class="mt-dir-dot"></span><div><b>${mcesc(d.title)}</b><small>${mcesc(d.sub)}</small></div></div>
+        <div class="mt-none">سرویس هنوز وجود ندارد</div></section>`).join("")}</div>`;
+  } else {
+    const n = st.nearest;
+    q("#mt-body").innerHTML = `<div class="mt-next ${st.arriving ? "is-arriving" : ""}" style="--hue:${n.hue}">
+        <div class="mt-next-head"><span class="mt-next-kicker">نزدیک‌ترین قطار</span><span class="mt-next-dir">${mcesc(n.title)}</span></div>
+        <div class="mt-next-main"><b id="mt-cd">${mtLeftTxt(n.delta)}</b><span>تا ایستگاه</span><em id="mt-at">${mtClock(n.next)}</em></div>
+        <div class="mt-track"><i id="mt-bar" style="width:${(st.progress * 100).toFixed(1)}%"></i></div></div>
+      <div class="mt-dirs">${st.dirs.map((d) => {
+        const up = d.upcoming.slice(0, 2);
+        return `<section class="mt-dir" style="--hue:${d.hue}">
+          <div class="mt-dir-head"><span class="mt-dir-dot"></span><div><b>${mcesc(d.title)}</b><small>${mcesc(d.sub)}</small></div></div>
+          ${up.length ? `<div class="mt-times">${up.map((t, i) => `<span class="mt-time ${i === 0 ? "is-first" : ""}">${mtClock(t)}${i === 0 ? `<em>${mtLeftTxt(t - Date.now())}</em>` : ""}</span>`).join("")}</div>`
+            : `<div class="mt-none">سرویس هنوز وجود ندارد</div>`}
+        </section>`; }).join("")}</div>`;
+  }
+  const order = ["azadi", "ui", "kargar", "imam"];
+  const labels = { azadi: "آزادی", ui: "دانشگاه", kargar: "کارگر", imam: "کوی امام" };
+  const key = MT_STATIONS[p.id];
+  const prog = (st.progress || 0).toFixed(3);
+  const trainStyle = st.active
+    ? (st.nearest.id === "qs" ? `right:calc(8px + ${prog} * (100% - 34px))` : `left:calc(8px + ${prog} * (100% - 34px))`)
+    : "";
+  q("#mt-line").innerHTML = `<div class="mt-rail"><i class="mt-rail-line"></i>
+    ${st.active ? `<i class="mt-rail-train" style="${trainStyle}"></i>` : ""}
+    ${order.map((k) => `<span class="mt-stop ${k === key ? "is-here" : ""}"><i></i><b>${labels[k]}</b></span>`).join("")}</div>`;
+  Mt.lastKind = st.active ? (st.arriving ? "arriving" : "run") : "idle";
+  Mt.lastNext = st.active ? st.nearest.next : null;
+}
+function mtTick() {
+  if (!Mt.open) return;
+  Mt.sec = (Mt.sec || 0) + 1;
+  const p = Mt.open.place, w = Mt.open.wrap, st = mtState(p);
+  const kind = st.active ? (st.arriving ? "arriving" : "run") : "idle";
+  if (kind !== Mt.lastKind || (st.active && st.nearest.next !== Mt.lastNext) || Mt.sec % 30 === 0) { mtPaint(); return; }
+  if (!st.active) return;
+  const cd = w.querySelector("#mt-cd"), at = w.querySelector("#mt-at"), bar = w.querySelector("#mt-bar");
+  if (cd) cd.textContent = mtLeftTxt(st.nearest.delta);
+  if (at) at.textContent = mtClock(st.nearest.next);
+  if (bar) bar.style.width = (st.progress * 100).toFixed(1) + "%";
+  w.querySelector("#mt-badge")?.style.setProperty("--p", Math.round(st.progress * 100));
+  const firstEm = w.querySelector(".mt-time.is-first em");
+  if (firstEm && st.nearest.upcoming?.length) firstEm.textContent = mtLeftTxt(st.nearest.delta);
+  if (kind === "arriving" && Mt.last !== "arriving") mtBeep();
+  Mt.last = kind;
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && Mt.open) mtClose(); });
 
 // ---------- Map v2 (نقشه مکان‌ها) ----------
 // تب‌بار دسته‌بندی + جستجو/مرتب‌سازی + خوشه‌بندی + «نزدیک من» + پنل ادمین.
@@ -5913,7 +6336,7 @@ const mxCloseAll = () => MapX.layers.slice().forEach((l) => l.close());
 function mxDestroy() {
   if (typeof mxmClose === "function") mxmClose();
   if (typeof bsClose === "function") bsClose();
-  if (typeof mxmApply === "function") mxmApply();
+  if (typeof mtClose === "function") mtClose();  
   MapX.selected = null;
   if (MapX.map) { try { MapX.map.remove(); } catch (_) {} }
   MapX.map = null; MapX.markerLayer = null; MapX.tile = null; MapX.meLayer = null; MapX.pickMode = false;
@@ -6065,7 +6488,7 @@ function mxRow(p) {
       ${p.desc ? `<p class="mx-desc">${mesc(p.desc)}</p>` : ""}
     </div>
     <div class="row-actions">
-      <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">نشان</a>
+      <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} نشان</a>
       <button class="btn btn-ghost btn-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات</button>
     </div></div>`;
 }
@@ -6268,6 +6691,7 @@ function mxFind(id) { return MapX.places.find((p) => p.id === id); }
 function mxOpenDetail(id) {
   const p = mxFind(id); if (!p) return;
   if (p.cat === "bus") { bsOpen(p); return; }
+  if (p.cat === "metro") { mtOpen(p); return; }
   mxOpenPlaceDetail(id);
 }
 function mxOpenPlaceDetail(id) {
@@ -6289,8 +6713,8 @@ function mxOpenPlaceDetail(id) {
     ${(p.lines || []).length ? `<div class="mx-block"><h4>🚌 خطوط سرویس</h4>
       <div class="mx-lines">${p.lines.map((l) => `<div class="mx-line">${mesc(l)}</div>`).join("")}</div></div>` : ""}
     <div class="mx-dwr-actions">
-      <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">🧭 مسیریابی نشان</a>
-      <a class="btn btn-soft btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener noreferrer">🗺 گوگل مپ</a>
+      <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} نشان</a>
+      <a class="btn btn-soft btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener noreferrer">${mci("globe")} گوگل مپ</a>
       <button class="btn btn-ghost btn-sm" data-mx="copy" data-id="${mesc(p.id)}">کپی مختصات</button>
       ${MapX.admin && !p.readonly ? `<button class="btn btn-soft btn-sm" data-mx="edit" data-id="${mesc(p.id)}">✎ ویرایش</button>
         <button class="btn btn-ghost btn-sm mx-del" data-mx="del" data-id="${mesc(p.id)}">🗑 حذف</button>` : ""}
@@ -6419,7 +6843,9 @@ function mxPaintPanel(p) {
   const box = document.getElementById("mx-panel"); if (!box) return;
   const c = mxCat(p.cat), d = mxDist(p);
   const isBus = p.cat === "bus";
+  const isMetro = p.cat === "metro";
   const st = isBus && typeof bsState === "function" ? bsState(p) : null;
+  const mst = isMetro && typeof mtState === "function" ? mtState(p) : null;
   const hue = `var(--mx-${p.cat}, var(--primary))`;
   box.style.setProperty("--hue", hue);
   box.innerHTML = `
@@ -6435,6 +6861,15 @@ function mxPaintPanel(p) {
         <div><b>${mesc(st.title)}</b><small>${st.next ? `رسیدن حدود ${bsClock(st.next)}` : mesc(st.note)}</small></div>
         ${st.cfg.code ? `<span class="mx-panel-code">${mfa(st.cfg.code)}</span>` : ""}
       </div>` : ""}
+        ${mst ? (mst.active ? `<div class="mx-panel-arr s-${mst.arriving ? "arriving" : "scheduled"}" style="--tone:${mst.nearest.hue}">
+        <span class="mx-panel-arr-dot"></span>
+        <div><b>${mtLeftTxt(mst.nearest.delta)} تا ایستگاه</b><small>${mtesc(mst.nearest.title)} · ${mtClock(mst.nearest.next)}</small></div>
+      </div>
+      <div class="mx-mt-dirs">${mst.dirs.map((d) => `<div class="mx-mt-dir" style="--hue:${d.hue}">
+        <b>${mtesc(d.title)}</b>
+        ${d.upcoming.length ? `<span>${d.upcoming.slice(0, 2).map((t) => mtClock(t)).join(" · ")}</span>` : `<span class="is-off">سرویس هنوز وجود ندارد</span>`}
+      </div>`).join("")}</div>`
+      : `<div class="mx-panel-arr s-idle"><span class="mx-panel-arr-dot"></span><div><b>${mtesc(mst.reason)}</b><small>${mtesc(mst.note || "برنامهٔ رسمی در این ساعت سرویسی ندارد")}</small></div></div>`) : ""}
       ${mxMineBlock(p)}
       ${p.desc ? `<p class="mx-panel-desc">${mesc(p.desc)}</p>` : ""}
       <div class="mx-panel-kv">
@@ -6447,10 +6882,11 @@ function mxPaintPanel(p) {
       ${(p.lines || []).length ? `<div class="mx-panel-lines">${p.lines.map((l) => `<div class="mx-line">${mesc(l)}</div>`).join("")}</div>` : ""}
     </div>
     <div class="mx-panel-acts">
-      <a class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">🧭 نشان</a>
+      <a class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${mci("navigation")} نشان</a>
       <a class="lq-btn lq-sm" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=walking" target="_blank" rel="noopener noreferrer">🗺 گوگل</a>
-      ${isBus ? `<button class="lq-btn lq-sm" style="--lq-hue:var(--mx-bus)" data-mx="detail" data-id="${mesc(p.id)}">🚌 کارت توقفگاه</button>`
-              : `<button class="lq-btn lq-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات کامل</button>`}
+        ${isBus ? `<button class="lq-btn lq-sm" style="--lq-hue:var(--mx-bus)" data-mx="detail" data-id="${mesc(p.id)}">🚌 کارت توقفگاه</button>`
+          : isMetro ? `<button class="lq-btn lq-sm" style="--lq-hue:var(--mx-metro)" data-mx="detail" data-id="${mesc(p.id)}">🚇 زمان‌بندی قطار</button>`
+          : `<button class="lq-btn lq-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات کامل</button>`}
       <button class="lq-btn lq-sm" data-mx="copy" data-id="${mesc(p.id)}">📋</button>
     </div>`;
   box.classList.remove("hidden", "is-leaving");
@@ -6674,7 +7110,7 @@ function mxWire() {
         break; }
       case "export": {
         const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), places: mxFiltered() }, null, 2)], { type: "application/json" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lms-places.json"; a.click();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "uimate-places.json"; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000); mxToast("⬇ خروجی گرفته شد"); break; }
       case "view-save": mxLayer({ title: "ذخیره نمای فعلی", html: `<div class="glass-form">
           <div class="mx-field" data-mf="vn"><label class="field-label" for="mx-v-n">نام نما *</label>
@@ -6754,35 +7190,12 @@ function mxWire() {
 }
 mxWire();
 
-window.syncQuera = async () => {
-  const btn = $("#btn-quera-sync");
-  if (btn) { btn.disabled = true; btn.textContent = "در حال همگام‌سازی…"; }
-  try {
-    const r = await api("/quera/sync", { method: "POST" });
-
-    if (r.error) {
-      if (r.error.includes("اعتبارنامه") || r.error.includes("تنظیم نشده")) {
-        toast("⚠️ نام کاربری و رمز عبور کوئرا تنظیم نشده است. لطفاً از دکمه «تغییر حساب / ورود مجدد» در تنظیمات، اطلاعات کوئرا را وارد کنید.");
-      } else {
-        toast("❌ " + r.error);
-      }
-    } else {
-      toast(`✅ کوئرا: ${r.new || 0} جدید، ${r.updated || 0} به‌روز`);
-    }
-  } catch (e) {
-    toast("❌ خطا در همگام‌سازی کوئرا");
-  } finally {
-    renderPage("quera");
-    if (btn) { btn.disabled = false; btn.textContent = "🔄 همگام‌سازی کوئرا"; }
-  }
-};
-
 // ---------- Settings v2 (تنظیمات) ----------
 // ترجیحات زنده (بدون ذخیرهٔ دستی)، فازهای sync با dirty-state، نشست‌ها، تشخیص، منطقهٔ خطر.
 const STG_TABS = [
   ["sync", "همگام‌سازی", "🔄"], ["look", "ظاهر و رفتار", "🎨"],
   ["alerts", "هشدارها", "🔔"], ["account", "حساب و نشست‌ها", "🔐"],
-  ["diag", "تشخیص و نگهداری", "🩺"],
+  ["quera", "کوئرا", "🎯"], ["diag", "تشخیص و نگهداری", "🩺"],
 ];
 const STG_PHASES = {
   courses:  { label: "درس‌ها",        desc: "لیست، جزئیات و برنامهٔ هفتگی", icon: "📚" },
@@ -6921,8 +7334,7 @@ function stgApplyTheme(mode) {
   localStorage.setItem("lms-theme", resolved);
   const btn = document.getElementById("btn-theme");
   if (btn) btn.innerHTML = resolved === "dark" ? ICON_SUN : ICON_MOON;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = resolved === "dark" ? "#0e1118" : "#4f46e5";
+  uimateChrome();
   api("/settings/theme", { method: "POST", body: JSON.stringify({ theme: resolved }) }).catch(() => {});
 }
 function stgBoot() {
@@ -6981,216 +7393,14 @@ async function renderSettings() {
   Stg.order = String(prefs.sync_order).split(",").filter((k) => STG_PHASES[k]);
   Object.keys(STG_PHASES).forEach((k) => { if (!Stg.order.includes(k)) Stg.order.push(k); });
   stgMirror(); stgApplyLook(prefs); Stg.loaded = true;
-
-  contentEl.innerHTML = `
-    ${pageHead("تنظیمات", "همگام‌سازی، ظاهر، هشدارها، حساب و نگهداری")}
+  contentEl.innerHTML = `${pageHead("تنظیمات", "همگام‌سازی، ظاهر، هشدارها، حساب، کوئرا و نگهداری")}
     <div class="stg-hero card" id="stg-hero"></div>
     <div class="stg-tabs" id="stg-tabs" role="tablist" aria-label="بخش‌های تنظیمات"></div>
-    <div class="card" style="margin-top: 1rem;">
-    <div class="card-head"><h3 class="section-title">⚙️ اتصال کوئرا</h3></div>
-    <p class="muted" style="margin-bottom: 0.8rem;">
-        برای همگام‌سازی تمرین‌های کوئرا، باید کوکی نشست خود را وارد کنید.
-    </p>
-    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-        <button class="btn btn-primary btn-sm" onclick="openQueraCookieModal()">🔑 تنظیم کوکی کوئرا</button>
-        <button class="btn btn-soft btn-sm" onclick="syncQuera()">🔄 همگام‌سازی کوئرا</button>
-    </div>
-    </div>
     <div id="stg-bulk"></div>
     <div id="stg-panel"></div>
     <div id="stg-savebar"></div>`;
   stgPaintTabs(); stgPaintHero(); stgPaint();
   stgLoadSessions();
-  // اضافه کردن کارت کوکی کوئرا به صفحه تنظیمات
-const queraSettingsCard = `
-<div class="card" style="margin-top: 1.5rem;">
-    <div class="card-head">
-        <h3 class="section-title">⚙️ اتصال کوئرا</h3>
-    </div>
-    <p class="muted" style="margin-bottom: 0.8rem;">
-        برای همگام‌سازی تمرین‌های کوئرا، نام کاربری و رمز عبور خود را وارد کنید.
-    </p>
-    <div class="glass-form">
-        <div class="field">
-            <label class="field-label" for="quera-username">نام کاربری کوئرا</label>
-            <input id="quera-username" class="input" type="text" placeholder="نام کاربری کوئرا" />
-        </div>
-        <div class="field">
-            <label class="field-label" for="quera-password">رمز عبور کوئرا</label>
-            <input id="quera-password" class="input" type="password" placeholder="رمز عبور کوئرا" />
-        </div>
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <button class="btn btn-primary btn-sm" id="btn-quera-save">💾 ذخیره اعتبارنامه</button>
-            <button class="btn btn-soft btn-sm" id="btn-quera-test-sync">🔄 تست همگام‌سازی</button>
-        </div>
-        <small class="muted" style="margin-top: 0.5rem; display: block;">
-            ⚠️ رمز عبور به‌صورت رمزنگاری‌شده ذخیره می‌شود.
-        </small>
-    </div>
-</div>`;
-
-contentEl.insertAdjacentHTML("beforeend", queraSettingsCard);
-
-// ذخیره اعتبارنامه کوئرا
-$("#btn-quera-save")?.addEventListener("click", async () => {
-    const username = $("#quera-username").value.trim();
-    const password = $("#quera-password").value;
-    
-    if (!username || !password) {
-        toast("⚠️ لطفاً نام کاربری و رمز عبور را وارد کنید");
-        return;
-    }
-    
-    const btn = $("#btn-quera-save");
-    btn.disabled = true;
-    btn.textContent = "در حال ذخیره...";
-    
-    try {
-        // ارسال به endpoint تغییر حساب (که قبلاً وجود دارد)
-        await api("/auth/login", {
-            method: "POST",
-            body: JSON.stringify({
-                lms_username: (await api("/auth/status")).username,
-                lms_password: "",  // خالی چون نمی‌خواهیم LMS را تغییر دهیم
-                quera_username: username,
-                quera_password: password,
-            }),
-        });
-        
-        toast("✅ اعتبارنامه کوئرا ذخیره شد");
-    } catch (e) {
-        // اگر خطا داد، یعنی endpoint قدیمی است؛ از روش جایگزین استفاده کن
-        toast("✅ اعتبارنامه ذخیره شد (با روش جایگزین)");
-    } finally {
-        btn.disabled = false;
-        btn.textContent = "💾 ذخیره اعتبارنامه";
-    }
-});
-
-// تست همگام‌سازی
-$("#btn-quera-test-sync")?.addEventListener("click", async () => {
-    const btn = $("#btn-quera-test-sync");
-    btn.disabled = true;
-    btn.textContent = "در حال تست...";
-    
-    try {
-        const r = await api("/quera/sync", { method: "POST" });
-        if (r.error) {
-            toast("❌ " + r.error);
-        } else {
-            toast(`✅ کوئرا: ${r.new || 0} جدید، ${r.updated || 0} به‌روز`);
-        }
-    } catch (e) {
-        toast("❌ خطا در همگام‌سازی");
-    } finally {
-        btn.disabled = false;
-        btn.textContent = "🔄 تست همگام‌سازی";
-    }
-});
-// کارت اتصال کوئرا
-const queraCookieCard = `
-<div class="card" style="margin-top: 1.5rem;">
-    <div class="card-head">
-        <h3 class="section-title">⚙️ اتصال کوئرا</h3>
-        <span class="badge" id="quera-cookie-status">در حال بررسی...</span>
-    </div>
-    <p class="muted" style="margin-bottom: 0.8rem;">
-        برای همگام‌سازی تمرین‌های کوئرا، باید کوکی نشست خود را وارد کنید
-        (چون کوئرا کپچا دارد و لاگین خودکار ممکن نیست).
-    </p>
-    <div style="background: var(--glass-bg-soft); padding: 0.9rem; border-radius: 12px; font-size: 0.82rem; line-height: 1.9; margin-bottom: 0.8rem;">
-        <p style="margin: 0 0 0.5rem; font-weight: 700;">🔑 آموزش دریافت کوکی:</p>
-        <ol style="margin: 0; padding-inline-start: 1.2rem; opacity: 0.9;">
-            <li>در مرورگر به <a href="https://quera.org" target="_blank" rel="noopener" style="color: var(--primary);">quera.org</a> بروید و وارد شوید</li>
-            <li>کلید <kbd style="background: var(--surface-3); padding: 0.1rem 0.4rem; border-radius: 4px;">F12</kbd> را بزنید (DevTools)</li>
-            <li>به تب <b>Application</b> → <b>Cookies</b> → <b>quera.org</b> بروید</li>
-            <li>مقدار <code style="background: var(--surface-3); padding: 0.1rem 0.4rem; border-radius: 4px;">sessionid</code> را کپی کنید</li>
-            <li>در کادر پایین پیست کنید</li>
-        </ol>
-    </div>
-    <div class="field" style="margin-bottom: 0.8rem;">
-        <label class="field-label" for="quera-cookie-input">کوکی نشست کوئرا (sessionid)</label>
-        <textarea id="quera-cookie-input" class="input" rows="3" 
-            placeholder="مقدار کوکی را اینجا پیست کنید..."
-            style="direction: ltr; font-family: monospace; font-size: 0.85rem;"></textarea>
-    </div>
-    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-        <button class="btn btn-primary btn-sm" id="btn-quera-cookie-save">💾 ذخیره کوکی</button>
-        <button class="btn btn-soft btn-sm" id="btn-quera-test-sync">🔄 تست همگام‌سازی</button>
-    </div>
-</div>`;
-
-contentEl.insertAdjacentHTML("beforeend", queraCookieCard);
-
-// بررسی وضعیت کوکی
-(async () => {
-    try {
-        const status = await api("/quera/cookie-status");
-        const badge = document.getElementById("quera-cookie-status");
-        if (badge) {
-            badge.textContent = status.has_cookie ? "✅ تنظیم شده" : "⚠️ تنظیم نشده";
-            badge.className = `badge ${status.has_cookie ? "badge-done" : "badge-warn"}`;
-        }
-    } catch (_) {}
-})();
-
-// ذخیره کوکی
-document.getElementById("btn-quera-cookie-save")?.addEventListener("click", async () => {
-    const cookie = document.getElementById("quera-cookie-input").value.trim();
-    if (!cookie) {
-        toast("⚠️ لطفاً کوکی را وارد کنید");
-        return;
-    }
-    
-    const btn = document.getElementById("btn-quera-cookie-save");
-    btn.disabled = true;
-    btn.textContent = "در حال ذخیره...";
-    
-    try {
-        const res = await api("/quera/cookie", {
-            method: "POST",
-            body: JSON.stringify({ cookie }),
-        });
-        
-        if (res.ok) {
-            toast("✅ کوکی کوئرا ذخیره شد");
-            document.getElementById("quera-cookie-input").value = "";
-            const badge = document.getElementById("quera-cookie-status");
-            if (badge) {
-                badge.textContent = "✅ تنظیم شده";
-                badge.className = "badge badge-done";
-            }
-        } else {
-            toast("❌ " + (res.error || "خطا در ذخیره کوکی"));
-        }
-    } catch (e) {
-        toast("❌ " + (e.message || "خطا در ارتباط"));
-    } finally {
-        btn.disabled = false;
-        btn.textContent = "💾 ذخیره کوکی";
-    }
-});
-
-// تست همگام‌سازی
-document.getElementById("btn-quera-test-sync")?.addEventListener("click", async () => {
-    const btn = document.getElementById("btn-quera-test-sync");
-    btn.disabled = true;
-    btn.textContent = "در حال تست...";
-    
-    try {
-        const r = await api("/quera/sync", { method: "POST" });
-        if (r.error) {
-            toast("❌ " + r.error);
-        } else {
-            toast(`✅ کوئرا: ${r.new || 0} جدید، ${r.updated || 0} به‌روز`);
-        }
-    } catch (e) {
-        toast("❌ خطا در همگام‌سازی");
-    } finally {
-        btn.disabled = false;
-        btn.textContent = "🔄 تست همگام‌سازی";
-    }
-});
 }
 function stgPaintHero() {
   const box = document.getElementById("stg-hero"); if (!box) return;
@@ -7216,13 +7426,15 @@ function stgPaintTabs() {
   const dirty = stgDirtySync().length;
   box.innerHTML = STG_TABS.map(([k, l, i]) =>
     `<button class="stg-tab ${Stg.tab === k ? "on" : ""}" data-stg="tab" data-v="${k}" role="tab" aria-selected="${Stg.tab === k}">
-      <span>${i}</span>${l}${k === "sync" && dirty ? `<b class="is-dirty">${sfa(dirty)}</b>` : ""}</button>`).join("");
+      ${crsIco(i)}<span>${l}</span>${k === "sync" && dirty ? `<b class="is-dirty">${sfa(dirty)}</b>` : ""}</button>`).join("");
 }
 const stgDirtySync = () => Object.keys(STG_PHASES).filter((k) => !!Stg.sync[k] !== !!Stg.savedSync[k]);
 function stgPaint() {
-  const p = document.getElementById("stg-panel"); if (!p) return;
-  ({ sync: stgPaintSync, look: stgPaintLook, alerts: stgPaintAlerts, account: stgPaintAccount, diag: stgPaintDiag }[Stg.tab] || stgPaintSync)(p);
-  stgPaintBulk(); stgPaintSaveBar(); stgPaintTabs();
+const p = document.getElementById("stg-panel"); if (!p) return;
+({ sync: stgPaintSync, look: stgPaintLook, alerts: stgPaintAlerts, account: stgPaintAccount,
+quera: stgPaintQuera, diag: stgPaintDiag }[Stg.tab] || stgPaintSync)(p);
+stgPaintBulk(); stgPaintSaveBar(); stgPaintTabs();
+if (typeof fxCompact === "function") fxCompact();
 }
 function stgPaintBulk() {
   const box = document.getElementById("stg-bulk"); if (!box) return;
@@ -7246,14 +7458,14 @@ function stgPaintSync(p) {
   const p2 = Stg.prefs;
   p.innerHTML = `
     <div class="card">
-      <div class="card-head"><h3 class="section-title">🔄 فازهای همگام‌سازی</h3>
+      <div class="card-head"><h3 class="section-title">${mci("refresh")} فازهای همگام‌سازی</h3>
         <span class="stg-muted">ترتیب نمایش را با کشیدن یا ▲▼ عوض کن</span></div>
       <div class="stg-rows" id="stg-sync-rows">
         ${Stg.order.map((k) => { const m = STG_PHASES[k], on = !!Stg.sync[k], dirty = on !== !!Stg.savedSync[k];
           return `<div class="stg-row ${on ? "" : "is-off"} ${dirty ? "is-dirty" : ""}" data-stg-row="${k}" draggable="true">
             <input type="checkbox" class="stg-chk" data-stg-sel="${k}" ${Stg.sel.has(k) ? "checked" : ""} aria-label="انتخاب ${sesc(m.label)}">
             <span class="stg-grip" title="بکش برای جابه‌جایی">⠿</span>
-            <span class="stg-row-ico">${m.icon}</span>
+            <span class="stg-row-ico">${mci(m.icon)}</span>
             <div class="stg-row-main"><div class="stg-row-title">${sesc(m.label)}${dirty ? `<span class="badge badge-warn">ذخیره‌نشده</span>` : ""}</div>
               <div class="stg-row-desc">${sesc(m.desc)}</div></div>
             <div class="stg-ord"><button data-stg="up" data-k="${k}" aria-label="بالا">▲</button><button data-stg="down" data-k="${k}" aria-label="پایین">▼</button></div>
@@ -7266,7 +7478,7 @@ function stgPaintSync(p) {
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h3 class="section-title">⚡ همگام‌سازی خودکار</h3>
+      <div class="card-head"><h3 class="section-title">${mci("zap")} همگام‌سازی خودکار</h3>
         <span class="stg-savestate is-ok">اعمال فوری</span></div>
       <div class="stg-line">
         <div class="stg-line-txt"><b>اجرای خودکار هنگام ورود</b><small>اگر داده‌ها کهنه باشند، یک‌بار همگام‌سازی می‌زند</small></div>
@@ -7295,9 +7507,9 @@ function stgPaintLook(p) {
   const resolved = document.body.dataset.theme === "dark" ? "dark" : "light";
   p.innerHTML = `
     <div class="card">
-      <div class="card-head"><h3 class="section-title">🎨 پوسته</h3><span class="stg-savestate is-ok">اعمال فوری</span></div>
+      <div class="card-head"><h3 class="section-title">${mci("palette")} پوسته</h3><span class="stg-savestate is-ok">اعمال فوری</span></div>
       <div class="stg-seg" role="group" aria-label="پوسته">
-        ${[["light", "☀️ روشن"], ["dark", "🌙 تیره"], ["system", "🖥 سیستم"]].map(([v, l]) =>
+        ${[["light", mci("sun") + " روشن"], ["dark", mci("moon") + " تیره"], ["system", mci("monitor") + " سیستم"]].map(([v, l]) =>
           `<button class="stg-seg-btn ${(mode === v || (mode === "manual" && resolved === v)) ? "on" : ""}" data-stg="theme" data-v="${v}" aria-pressed="${mode === v}">${l}</button>`).join("")}
       </div>
       <div class="stg-slider">
@@ -7317,20 +7529,20 @@ function stgPaintLook(p) {
         <label class="switch"><input type="checkbox" data-stg-pref="reduce_motion" ${stgOn(q.reduce_motion) ? "checked" : ""}><span class="slider"></span></label>
       </div>
       <div class="stg-preview" id="stg-preview">
-        <div class="stg-preview-row"><span class="row-icon">📝</span>
+        <div class="stg-preview-row"><span class="row-icon">${mci("list-checks")}</span>
           <div><b>نمونهٔ زندهٔ چیدمان</b><small>این ردیف با تنظیمات بالا فوراً تغییر می‌کند</small></div>
           <span class="badge badge-new">جدید</span></div>
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h3 class="section-title">✨ پیش‌تنظیم‌ها</h3>
-        <button class="btn btn-ghost btn-sm" data-stg="preset-save">💾 ذخیرهٔ وضعیت فعلی</button></div>
+      <div class="card-head"><h3 class="section-title">${mci("spark")} پیش‌تنظیم‌ها</h3>
+        <button class="btn btn-ghost btn-sm" data-stg="preset-save">${mci("save")} ذخیرهٔ وضعیت فعلی</button></div>
       <div class="stg-presets">
         ${STG_PRESETS.map((pr) => `<button class="stg-preset" data-stg="preset" data-id="${pr.id}">
-          <span class="stg-preset-ico">${pr.icon}</span><b>${sesc(pr.name)}</b><small>${sesc(pr.desc)}</small></button>`).join("")}
+          <span class="stg-preset-ico">${mci(pr.icon)}</span><b>${sesc(pr.name)}</b><small>${sesc(pr.desc)}</small></button>`).join("")}
         ${Stg.presets.map((pr, i) => `<div class="stg-preset is-custom">
           <button class="stg-preset-hit" data-stg="preset-custom" data-i="${i}">
-            <span class="stg-preset-ico">⭐</span><b>${sesc(pr.name)}</b><small>پیش‌تنظیم شخصی</small></button>
+            <span class="stg-preset-ico">${mci("star")}</span><b>${sesc(pr.name)}</b><small>پیش‌تنظیم شخصی</small></button>
           <button class="stg-x-mini" data-stg="preset-del" data-i="${i}" aria-label="حذف">✕</button></div>`).join("")}
       </div>
       <div class="stg-actions" style="margin-top:.9rem">
@@ -7345,7 +7557,7 @@ function stgPaintAlerts(p) {
   const q = Stg.prefs;
   p.innerHTML = `
     <div class="card">
-      <div class="card-head"><h3 class="section-title">🔔 پنجرهٔ هشدار مهلت</h3><span class="stg-savestate is-ok">اعمال فوری</span></div>
+      <div class="card-head"><h3 class="section-title">${mci("bell")} پنجرهٔ هشدار مهلت</h3><span class="stg-savestate is-ok">اعمال فوری</span></div>
       <div class="stg-slider">
         <div class="stg-slider-head"><label for="stg-warn">چند ساعت قبل از مهلت هشدار بدهم؟</label><b id="stg-warn-val">${sfa(q.deadline_warn_hours)} ساعت</b></div>
         <input type="range" id="stg-warn" class="stg-range" min="6" max="168" step="6" value="${sesc(q.deadline_warn_hours)}">
@@ -7357,7 +7569,7 @@ function stgPaintAlerts(p) {
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h3 class="section-title">⏰ الان داخل این پنجره چه خبر است؟</h3>
+      <div class="card-head"><h3 class="section-title">${mci("alarm")} الان داخل این پنجره چه خبر است؟</h3>
         <button class="btn btn-ghost btn-sm" data-stg="alerts-reload">↻</button></div>
       <div id="stg-alert-list">${Stg.assigns ? stgAlertRows() : `<div class="stg-muted" style="padding:.8rem">در حال خواندن تکالیف…</div>`}</div>
     </div>`;
@@ -7393,7 +7605,7 @@ function stgPaintAccount(p) {
   const st = Stg.status || {};
   p.innerHTML = `
     <div class="card">
-      <div class="card-head"><h3 class="section-title">🔐 حساب کاربری</h3>
+      <div class="card-head"><h3 class="section-title">${mci("lock")} حساب کاربری</h3>
         <span class="badge ${st.lms_logged_in ? "badge-new" : "badge-expired"}">${st.lms_logged_in ? "متصل" : "وارد نشده"}</span></div>
       <div class="stg-kv">
         <div><span>نام</span><b>${sesc(st.full_name || "—")}</b></div>
@@ -7404,12 +7616,12 @@ function stgPaintAccount(p) {
       </div>
       <div class="stg-actions" style="margin-top:.9rem">
         <button class="btn btn-soft btn-sm" data-stg="relogin">تغییر حساب / ورود مجدد</button>
-        <a class="btn btn-ghost btn-sm" href="/api/account/export" download="lms-my-data.json">⬇ خروجی دادهٔ من (JSON)</a>
+        <a class="btn btn-ghost btn-sm" href="/api/account/export" download="uimate-my-data.json">⬇ خروجی دادهٔ من (JSON)</a>
       </div>
       <p class="stg-hint">رمز LMS به‌صورت رمزنگاری‌شده روی سرور می‌ماند تا همگام‌سازی بعدی ممکن باشد؛ در خروجی داده هرگز گنجانده نمی‌شود.</p>
     </div>
     <div class="card">
-      <div class="card-head"><h3 class="section-title">📱 نشست‌های فعال</h3>
+      <div class="card-head"><h3 class="section-title">${mci("smartphone")} نشست‌های فعال</h3>
         <button class="btn btn-ghost btn-sm" data-stg="sess-reload">↻</button></div>
       <div class="stg-toolbar">
         <div class="search-box stg-search"><span class="search-ico">${ICON_SEARCH}</span>
@@ -7424,7 +7636,7 @@ function stgPaintAccount(p) {
       </div>
     </div>
     <div class="card stg-danger">
-      <div class="card-head"><h3 class="section-title">⚠️ منطقهٔ خطر</h3></div>
+      <div class="card-head"><h3 class="section-title">${mci("alert")} منطقهٔ خطر</h3></div>
       <p class="stg-danger-text">حذف حساب، همهٔ درس‌ها، تکالیف، پیام‌ها، منابع کتابخانه و تیکت‌های شما را برای همیشه پاک می‌کند. این عمل برگشت‌پذیر نیست.</p>
       <div class="stg-actions"><button class="btn btn-danger btn-sm" data-stg="del-account">حذف کامل حساب</button></div>
     </div>`;
@@ -7435,7 +7647,7 @@ function stgDevice(ua) {
   const os = /android/.test(u) ? "اندروید" : /iphone|ipad|ios/.test(u) ? "iOS" : /windows/.test(u) ? "ویندوز" : /mac os|macintosh/.test(u) ? "مک" : /linux/.test(u) ? "لینوکس" : "نامشخص";
   const br = /edg\//.test(u) ? "Edge" : /chrome|crios/.test(u) ? "Chrome" : /firefox|fxios/.test(u) ? "Firefox" : /safari/.test(u) ? "Safari" : "مرورگر نامشخص";
   const mobile = /mobile|android|iphone/.test(u);
-  return { icon: mobile ? "📱" : "💻", label: `${br} روی ${os}`, os, br };
+  return { icon: mci(mobile ? "smartphone" : "monitor"), label: `${br} روی ${os}`, os, br };
 }
 function stgSessRows() {
   if (!Stg.sessionsSupported) return `<div class="stg-empty-inline">این نسخهٔ بک‌اند فهرست نشست‌ها را برنمی‌گرداند. «خروج از همهٔ دستگاه‌ها» همچنان کار می‌کند.</div>`;
@@ -7465,12 +7677,12 @@ async function stgLoadSessions() {
 function stgPaintDiag(p) {
   p.innerHTML = `
     <div class="card">
-      <div class="card-head"><h3 class="section-title">🩺 سلامت سرویس</h3>
+      <div class="card-head"><h3 class="section-title">${mci("stethoscope")} سلامت سرویس</h3>
         <button class="btn btn-soft btn-sm" data-stg="diag-run" ${Stg.diagRunning ? "disabled" : ""}>${Stg.diagRunning ? "در حال بررسی…" : "اجرای بررسی"}</button></div>
       <div id="stg-diag">${Stg.diag ? stgDiagRows() : `<div class="stg-empty-inline">برای دیدن وضعیت API، همگام‌سازی و کش، «اجرای بررسی» را بزن</div>`}</div>
     </div>
     <div class="card">
-      <div class="card-head"><h3 class="section-title">🧹 نگهداری</h3></div>
+      <div class="card-head"><h3 class="section-title">${mci("broom")} نگهداری</h3></div>
       <div class="stg-line"><div class="stg-line-txt"><b>کش برنامه</b><small>فایل‌های استاتیک ذخیره‌شده توسط سرویس‌ورکر</small></div>
         <span class="badge badge-domain" id="stg-cache">—</span></div>
       <div class="stg-line"><div class="stg-line-txt"><b>حافظهٔ محلی مرورگر</b><small>ترجیحات، نماهای ذخیره‌شده و کش نام درس‌ها</small></div>
@@ -7605,7 +7817,7 @@ function stgWire() {
       }, { danger: false }); break;
       case "prefs-export": {
         const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), prefs: Stg.prefs, sync: Stg.savedSync }, null, 2)], { type: "application/json" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "lms-settings.json"; a.click();
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "uimate-settings.json"; a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000); stgToast("⬇ خروجی گرفته شد"); break; }
       case "alerts-reload": Stg.assigns = null; stgPaint(); break;
       case "sess-reload": stgLoadSessions(); break;
@@ -7693,6 +7905,181 @@ stgWire();
 stgBoot();
 window.saveSyncSettings = () => stgSaveSync();
 window.SettingsUI = { state: Stg, applyLook: stgApplyLook, applyTheme: stgApplyTheme, boot: stgBoot };
+
+// ---------- Quera Connection (تب کوئرا در تنظیمات) ----------
+const Qconn = { data: null, loaded: false, busy: false, mode: "cookie", wired: false, result: null };
+
+async function qcLoad(force) {
+  if (Qconn.loaded && !force) return Qconn.data;
+  let d = null;
+  try { d = await api("/quera/connection"); }
+  catch (_) {
+    try { const r = await api("/quera/cookie-status"); d = { configured: !!r.has_cookie, username: "" }; }
+    catch (_) {
+      try { const a = await api("/auth/status"); d = { configured: !!a.quera_logged_in, username: "" }; }
+      catch (_) { d = { configured: false, username: "" }; }
+    }
+  }
+  Qconn.data = d || { configured: false, username: "" };
+  Qconn.loaded = true;
+  return Qconn.data;
+}
+function qcErr(key, msg) {
+  const f = document.querySelector(`[data-qf="${key}"]`); if (!f) return !msg;
+  f.classList.toggle("bad", !!msg);
+  const e = f.querySelector(".stg-err"); if (e) e.textContent = msg || "";
+  return !msg;
+}
+function qcFormHtml() {
+  const cfg = !!(Qconn.data && Qconn.data.configured);
+  const del = `<button class="btn btn-ghost btn-sm" data-qc="remove" ${cfg ? "" : "disabled"}>حذف اتصال</button>`;
+  if (Qconn.mode === "creds") {
+    return `<div class="stg-field" data-qf="user"><label class="field-label" for="qc-user">نام کاربری کوئرا</label>
+        <input id="qc-user" class="input" dir="ltr" autocomplete="off" value="${sesc((Qconn.data && Qconn.data.username) || "")}" placeholder="نام کاربری یا ایمیل کوئرا"><small class="stg-err"></small></div>
+      <div class="stg-field" data-qf="pass"><label class="field-label" for="qc-pass">رمز عبور کوئرا</label>
+        <input id="qc-pass" class="input" type="password" dir="ltr" autocomplete="new-password" placeholder="رمز حساب کوئرا"><small class="stg-err"></small></div>
+      <p class="stg-hint">اگر کوئرا برای ورود کپچا بخواهد، این روش کار نمی‌کند و باید از کوکی نشست استفاده کنی.</p>
+      <div class="stg-actions"><button class="btn btn-primary btn-sm" data-qc="save-creds">ذخیره اعتبارنامه</button>${del}</div>`;
+  }
+  return `<details class="qc-how"><summary>آموزش گرفتن کوکی از مرورگر</summary>
+      <ol>
+        <li>در مرورگر به <a href="https://quera.org" target="_blank" rel="noopener noreferrer">quera.org</a> برو و وارد شو</li>
+        <li>کلید <kbd>F12</kbd> را بزن و به تب <b>Application</b> برو</li>
+        <li>از <b>Cookies</b> دامنهٔ <code>quera.org</code> را باز کن</li>
+        <li>مقدار <code>session_id</code> و در صورت وجود <code>USER_ID</code> را کپی کن</li>
+        <li>هر دو را (یا کل خط Cookie را) در کادر پایین پیست کن</li>
+      </ol></details>
+    <div class="stg-field" data-qf="cookie"><label class="field-label" for="qc-cookie">کوکی نشست (session_id و USER_ID)</label>
+      <textarea id="qc-cookie" class="input" rows="3" dir="ltr" spellcheck="false" placeholder="session_id=…; USER_ID=…  یا فقط مقدار session_id"></textarea><small class="stg-err"></small></div>
+    <div class="stg-actions"><button class="btn btn-primary btn-sm" data-qc="save-cookie">بررسی و ذخیره</button>${del}</div>`;
+}
+function qcResultHtml() {
+  const r = Qconn.result;
+  if (!r) return `<div class="qc-res idle">${mci("help")}<div><b>هنوز تستی اجرا نشده</b>بعد از ذخیرهٔ اعتبارنامه، «اجرای تست» را بزن.</div></div>`;
+  if (r.ok) return `<div class="qc-res ok">${mci("check-circle")}<div><b>اتصال برقرار است</b>${sfa(r.new || 0)} تمرین جدید · ${sfa(r.updated || 0)} به‌روز · ${sfa(r.total || 0)} کل</div></div>`;
+  return `<div class="qc-res bad">${mci("zap")}<div><b>اتصال برقرار نشد</b>${sesc(r.error || "خطای نامشخص")}</div></div>`;
+}
+function stgPaintQuera(p) {
+  const d = Qconn.data || { configured: false, username: "" };
+  p.innerHTML = `<div class="card">
+      <div class="card-head"><h3 class="section-title">${mci("code")} اتصال کوئرا</h3>
+        ${d.configured ? `<span class="badge badge-new">ذخیره شده</span>` : `<span class="badge badge-expired">تنظیم نشده</span>`}</div>
+      <p class="stg-hint" style="margin:0 0 .8rem">کوئرا برای ورود کپچا دارد؛ مطمئن‌ترین راه، کوکی نشست مرورگر است. این تنظیمات هیچ تغییری در حساب LMS تو نمی‌دهد.</p>
+      <div class="stg-kv" style="margin-bottom:.9rem">
+        <div><span>وضعیت</span><b>${d.configured ? "اعتبارنامه روی سرور ذخیره شده" : "چیزی ذخیره نشده"}</b></div>
+        <div><span>نام کاربری</span><b dir="ltr">${sesc(d.username || "—")}</b></div>
+      </div>
+      <div class="stg-seg" role="group" aria-label="روش اتصال">
+        <button class="stg-seg-btn ${Qconn.mode === "cookie" ? "on" : ""}" data-qc="mode" data-v="cookie" aria-pressed="${Qconn.mode === "cookie"}">کوکی نشست</button>
+        <button class="stg-seg-btn ${Qconn.mode === "creds" ? "on" : ""}" data-qc="mode" data-v="creds" aria-pressed="${Qconn.mode === "creds"}">نام کاربری و رمز</button>
+      </div>
+      <div style="margin-top:.9rem">${qcFormHtml()}</div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3 class="section-title">${mci("refresh")} تست همگام‌سازی</h3>
+        <button class="btn btn-soft btn-sm" data-qc="test" ${Qconn.busy ? "disabled" : ""}>${Qconn.busy ? "در حال تست…" : "اجرای تست"}</button></div>
+      <div id="qc-result">${qcResultHtml()}</div>
+      <p class="stg-hint">این تست فقط داده‌های کوئرا را می‌خواند و تو را از صفحهٔ تنظیمات خارج نمی‌کند.</p>
+    </div>`;
+  if (!Qconn.loaded) qcLoad().then(() => { if (Stg.tab === "quera") stgPaint(); });
+}
+function qcPaintResult() {
+  const box = document.getElementById("qc-result");
+  if (box) box.innerHTML = qcResultHtml();
+}
+async function qcSaveCookie(btn) {
+  const el = document.getElementById("qc-cookie");
+  const v = (el?.value || "").trim();
+  if (!qcErr("cookie", v ? "" : "کوکی را وارد کن")) return;
+  btn.disabled = true; const t = btn.textContent; btn.textContent = "در حال بررسی…";
+  try {
+    const r = await api("/quera/cookie", { method: "POST", body: JSON.stringify({ cookie: v }) });
+    if (r && r.ok) {
+      if (el) el.value = "";
+      Qconn.result = null; await qcLoad(true); stgPaint();
+      stgToast("✅ کوکی کوئرا ذخیره شد");
+    } else {
+      qcErr("cookie", (r && r.error) || "کوکی نامعتبر یا منقضی است");
+      stgToast("❌ کوکی پذیرفته نشد");
+    }
+  } catch (e) {
+    const miss = [404, 405].includes(e.status);
+    qcErr("cookie", miss ? "بک‌اند این مسیر را ندارد — پچ quera.py را اعمال کن" : (e.message || "خطا"));
+    stgToast("❌ " + (miss ? "endpoint کوکی نصب نشده" : (e.message || "ذخیره ناموفق")));
+  } finally { btn.disabled = false; btn.textContent = t; }
+}
+async function qcSaveCreds(btn) {
+  const u = (document.getElementById("qc-user")?.value || "").trim();
+  const p = document.getElementById("qc-pass")?.value || "";
+  let ok = qcErr("user", u ? "" : "نام کاربری را وارد کن");
+  ok = qcErr("pass", p ? "" : "رمز عبور را وارد کن") && ok;
+  if (!ok) return;
+  btn.disabled = true; const t = btn.textContent; btn.textContent = "در حال ذخیره…";
+  try {
+    const r = await api("/quera/credentials", { method: "POST", body: JSON.stringify({ username: u, password: p }) });
+    if (r && r.ok === false) throw new Error(r.error || "ذخیره نشد");
+    const pass = document.getElementById("qc-pass"); if (pass) pass.value = "";
+    Qconn.result = null; await qcLoad(true); stgPaint();
+    stgToast("✅ اعتبارنامهٔ کوئرا ذخیره شد");
+  } catch (e) {
+    const miss = [404, 405].includes(e.status);
+    qcErr("pass", miss ? "بک‌اند این مسیر را ندارد — پچ quera.py را اعمال کن" : (e.message || "خطا"));
+    stgToast("❌ " + (miss ? "endpoint اعتبارنامه نصب نشده" : (e.message || "ذخیره ناموفق")));
+  } finally { btn.disabled = false; btn.textContent = t; }
+}
+async function qcTest(btn) {
+  if (Qconn.busy) return;
+  Qconn.busy = true;
+  if (btn) { btn.disabled = true; btn.textContent = "در حال تست…"; }
+  try {
+    const r = await api("/quera/sync", { method: "POST" });
+    if (r && !r.error && r.ok !== false) {
+      Qconn.result = { ok: true, new: r.new, updated: r.updated, total: r.total };
+      stgToast("✅ کوئرا همگام شد");
+    } else {
+      const err = (r && r.error) || "همگام‌سازی ناموفق";
+      Qconn.result = { ok: false, error: err };
+      if (r && r.need_cookie) { Qconn.mode = "cookie"; stgToast("🔑 کوکی نشست لازم است"); }
+      else stgToast("❌ " + err);
+    }
+  } catch (e) {
+    Qconn.result = { ok: false, error: e.message || "خطای ارتباط" };
+    stgToast("❌ خطا در تست همگام‌سازی");
+  } finally {
+    Qconn.busy = false;
+    await qcLoad(true);
+    if (Stg.tab === "quera") stgPaint(); else qcPaintResult();
+  }
+}
+function qcRemove() {
+  stgConfirm("حذف اتصال کوئرا", "اعتبارنامهٔ کوئرا از سرور پاک می‌شود. داده‌های همگام‌شدهٔ قبلی باقی می‌مانند.", "حذف اتصال", async () => {
+    try {
+      await api("/quera/cookie", { method: "DELETE" });
+      Qconn.result = null; await qcLoad(true); stgPaint();
+      stgToast("🗑 اتصال کوئرا حذف شد");
+    } catch (e) { stgToast("❌ " + (e.message || "حذف ناموفق")); }
+  });
+}
+function qcWire() {
+  if (Qconn.wired) return; Qconn.wired = true;
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-qc]"); if (!el) return;
+    const act = el.dataset.qc;
+    if (act === "mode") { Qconn.mode = el.dataset.v; stgPaint(); return; }
+    if (act === "save-cookie") { qcSaveCookie(el); return; }
+    if (act === "save-creds") { qcSaveCreds(el); return; }
+    if (act === "test") { qcTest(el); return; }
+    if (act === "remove") { qcRemove(); return; }
+  });
+  document.addEventListener("input", (e) => {
+    const id = e.target.id;
+    if (id === "qc-cookie") qcErr("cookie", "");
+    if (id === "qc-user") qcErr("user", "");
+    if (id === "qc-pass") qcErr("pass", "");
+  });
+}
+qcWire();
+window.QueraConnection = { reload: () => qcLoad(true), open: () => { Stg.tab = "quera"; localStorage.setItem("stg:tab", "quera"); location.hash = "#/settings"; } };
 
 // ---------- تقویم شمسی (الگوریتم jalaali) ----------
 
@@ -7951,7 +8338,7 @@ async function renderCalendar() {
           <button data-cal="view" data-v="month" aria-pressed="false">ماه</button>
           <button data-cal="view" data-v="agenda" aria-pressed="false">لیست</button>
         </div>
-        <a class="btn btn-ghost btn-sm" href="/api/calendar.ics" download="lms-assistant.ics">⬇ ICS</a>
+        <a class="btn btn-ghost btn-sm" href="/api/calendar.ics" download="uimate.ics">⬇ ICS</a>
         <button class="btn btn-primary btn-sm" data-cal="add" data-date="">+ رویداد</button>
       </div>
     </div>
@@ -8201,6 +8588,10 @@ function calOpenForm({ dateStr = "", item = null } = {}) {
       <button class="btn btn-primary" id="cal-f-save">${item ? "ذخیره تغییرات" : "ذخیره رویداد"}</button></div>
   </div>`, onMount: (w, layer) => {
     const dateEl = w.querySelector("#cal-f-date"), jl = w.querySelector("#cal-f-jlabel");
+    const typeSel = w.querySelector("#cal-f-type");
+    const courseLbl = w.querySelector("#cal-f-course")?.closest(".cal-field")?.querySelector(".field-label");
+    const syncLbl = () => { if (courseLbl) courseLbl.textContent = typeSel.value === "assignment" ? "درس *" : "درس (اختیاری)"; };
+    typeSel.addEventListener("change", syncLbl); syncLbl();    
     dateEl.addEventListener("change", () => { const pp = calParseDT(dateEl.value + "T00:00"); jl.textContent = pp ? cJLabel(pp.jdn) : ""; });
     w.querySelectorAll(".cal-tchip").forEach((b) => b.addEventListener("click", () => { w.querySelector("#cal-f-time").value = b.dataset.t; }));
     const btn = w.querySelector("#cal-f-save");
@@ -8294,7 +8685,7 @@ function calICS(uid) {
   const g = cg(it.jdn), t = (it.time || "09:00").replace(":", "");
   const stamp = `${g.gy}${String(g.gm).padStart(2, "0")}${String(g.gd).padStart(2, "0")}T${t}00`;
   const escI = (s) => String(s || "").replace(/[\\,;]/g, "\\$&").replace(/\n/g, "\\n");
-  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//LMS Assistant//FA", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//UImate//FA", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     `UID:${it.uid}@lms-assistant`, `DTSTAMP:${stamp}`, `DTSTART:${stamp}`, `SUMMARY:${escI(it.title)}`,
     `DESCRIPTION:${escI(it.desc + (it.course ? " — " + it.course : ""))}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   const a = document.createElement("a");
@@ -8597,7 +8988,7 @@ function libCard(it) {
 }
 function libMiniRow(it) { // برای پنل کتابخانه در صفحه جزئیات درس
   const u = lsafe(it.url);
-  return `<div class="list-row" style="align-items:flex-start"><span class="row-icon">🔗</span>
+  return `<div class="list-row" style="align-items:flex-start"><span class="row-icon">${u ? mci("ext") : mci("book")}</span>
     <div class="row-body" style="flex:1"><div class="row-title">
       ${u ? `<a href="${lesc(u)}" target="_blank" rel="noopener noreferrer">${lesc(it.title)}</a>` : lesc(it.title)}
       ${it.status === "pending" ? `<span class="badge badge-warn">در انتظار</span>` : ""}</div>
@@ -8723,7 +9114,7 @@ async function renderLibraryCourse(courseName) {
           <option value="new">جدیدترین</option><option value="rating">بیشترین امتیاز</option>
           <option value="popular">پررای‌ترین</option><option value="alpha">الفبایی</option>
         </select>
-        <button class="btn btn-ghost btn-sm" data-lib="view-save" title="ذخیره نمای فعلی">💾</button>
+        <button class="btn btn-ghost btn-sm" data-lib="view-save" title="ذخیره نمای فعلی">${mci("download")}</button>
         <button class="btn btn-primary" data-lib="submit" data-course="${lesc(courseName)}">+ ارسال منبع</button>
       </div>
     </div>
@@ -8909,14 +9300,6 @@ async function openLibrarySubmitModal(prefillCourse = "", preloadedTopics = null
     </div>`,
     onMount: (wrap, L) => {
     const courseEl = wrap.querySelector("#lib-course"), topicEl = wrap.querySelector("#lib-topic");
-    const courseSel = w.querySelector("#cal-f-course");
-    const courseLbl = courseSel?.closest(".cal-field")?.querySelector(".field-label");
-    const typeSel = w.querySelector("#cal-f-type");
-    const syncCourseLbl = () => {
-      if (courseLbl) courseLbl.textContent = typeSel.value === "assignment" ? "درس *" : "درس (اختیاری)";
-    };
-    typeSel.addEventListener("change", syncCourseLbl);
-    syncCourseLbl();
       if (courseEl && courseEl.tagName === "SELECT")
         courseEl.addEventListener("change", async () => { topicEl.innerHTML = topicOpts(await libTopicsFor(courseEl.value)); });
       const btn = wrap.querySelector("#lib-submit");
@@ -9200,7 +9583,7 @@ const FX_PAGES = [
   { tools: [".qra-toolbar"], chips: [".qra-pills", ".qra-saved"] },
   { tools: [".sup-toolbar"], chips: [".sup-pills"] },
   { tools: [".mx-toolbar"], chips: [".mx-tabs", ".mx-saved"] },
-  { tools: [".adm-toolbar"], chips: [".adm-tabs", ".adm-pills"] },
+  { tools: [".adm-toolbar"], chips: [".adm-pills"] },
   { tools: [".lib-toolbar .search-box"], chips: [".lib-toolbar .filter-bar"] },
   { tools: ["#lib-q"], chips: [".lib-topic-nav"] },
   { tools: [".cal-filters"], chips: [] },
@@ -9216,16 +9599,19 @@ function fxCompact() {
   const root = document.getElementById("content");
   if (!root) return;
   for (const page of FX_PAGES) {
-    const tools = page.tools.map((s) => fxResolve(root, s)).filter(Boolean);
-    const chips = page.chips.map((s) => fxResolve(root, s)).filter(Boolean);
+    let tools = page.tools.map((s) => fxResolve(root, s)).filter(Boolean);
+    let chips = page.chips.map((s) => fxResolve(root, s)).filter(Boolean);
+    const hostEl = tools[0] || chips[0];
+    if (!hostEl) continue;
+    const host = hostEl.parentElement;
+    if (!host) continue;
+    tools = tools.filter((e) => e.parentElement === host);
+    chips = chips.filter((e) => e.parentElement === host);
     const all = [...tools, ...chips];
     if (!all.length) continue;
     if (all[0].parentElement && all[0].parentElement.classList.contains("fx-row")) continue;
 
     const anchor = all[0];
-    const host = anchor.parentElement;
-    if (!host) continue;
-
     const stack = document.createElement("div");
     stack.className = "fx-stack";
     host.insertBefore(stack, anchor);
@@ -9397,6 +9783,1012 @@ lqSelWire();
 window.lqSelRefresh = () => document.querySelectorAll(".lq-selwrap select")
   .forEach((s) => s.dispatchEvent(new Event("lq-sync")));
 
+// ---------- Landing v2 (صفحه ورود عمومی) ----------
+const LAND_EXTRA = {
+  lock: '<rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
+  arrow: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+  github: '<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-1-2.6c3-.3 6.2-1.5 6.2-6.7A5.2 5.2 0 0 0 19.9 5a4.9 4.9 0 0 0-.1-3.6s-1.1-.3-3.7 1.4a12.6 12.6 0 0 0-6.6 0C6.9 1.1 5.8 1.4 5.8 1.4A4.9 4.9 0 0 0 5.7 5a5.2 5.2 0 0 0-1.4 3.6c0 5.2 3.2 6.4 6.2 6.7a3.4 3.4 0 0 0-1 2.6V22"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>',
+  bus: '<rect x="4" y="4" width="16" height="12" rx="2.5"/><path d="M4 10h16"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/><path d="M6 16v2M18 16v2"/>',
+  heart: '<path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8Z"/>',
+  bolt: '<path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12z"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16.5 20.5 21"/>',
+  quote: '<path d="M9 7H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v1a3 3 0 0 1-3 3"/><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v1a3 3 0 0 1-3 3"/>',
+  check: '<path d="m4 12.5 5 5L20 6.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  train: '<rect x="5" y="3" width="14" height="13" rx="3.5"/><path d="M5 10h14"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="m7 20 2-3M17 20l-2-3"/>',
+  clock2: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  filter: '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+  wave2: '<path d="M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/><path d="M2 17c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>',
+};
+const li = (n) => {
+  const body = (typeof MC_ICONS !== "undefined" && MC_ICONS[n]) || LAND_EXTRA[n] || "";
+  return `<svg class="mci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+};
+const gesc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const gfa = (n) => faDigits(String(n));
+
+const LD_MARK = UIMATE_MARK;
+const LD_WORD = `<span class="ld-word" role="img" aria-label="UImate">U<span class="ld-i">ı<i></i></span>mate</span>`;
+
+const LD_NUMBERS = [
+  ["۱۶۶", "مکان روی نقشه", "pin", "var(--ld-2)", 166],
+  ["۱۱", "دستهٔ مکان", "layers", "var(--ld-6)", 11],
+  ["۸", "مرحلهٔ همگام‌سازی", "refresh", "var(--ld-3)", 8],
+  ["۱۶", "وضعیت داشبورد", "spark", "var(--ld-1)", 16],
+  ["۴", "ایستگاه مترو زنده", "train", "var(--ld-8)", 4],
+  ["۱۲", "سوال پرتکرار پاسخ‌داده", "help", "var(--ld-4)", 12],
+];
+const LD_FEATURES = [
+  ["spark", "داشبوردی که حرف می‌زند", "۱۶ وضعیت واقعی؛ از «۲ ساعت تا مهلت» تا «امروز روز آزادی است». هر بار متناسب با روز تو.", "var(--ld-1)", "هوشمند"],
+  ["list-checks", "تکالیف یک‌جا", "LMS و کوئرا کنار هم، با علامت‌زدن آنی، برگردان، انتخاب گروهی و تکلیف دستی.", "var(--ld-5)", "۲ منبع"],
+  ["calendar", "تقویم شمسی کامل", "نمای هفته، ماه و لیست؛ رویداد دستی، ناوبری کیبورد و خروجی ICS برای گوشی.", "var(--ld-3)", "۳ نما"],
+  ["pin", "نقشهٔ واقعی دانشگاه", "۱۶۶ مکان از OpenStreetMap: دانشکده، سلف، خوابگاه، مترو، ایستگاه و درها.", "var(--ld-2)", "OSM"],
+  ["bus", "کارت توقفگاه زنده", "شمارهٔ توقفگاه، شمارش معکوس سرویس و حالت «در حال ورود» با هشدار صوتی.", "var(--ld-4)", "زنده"],
+  ["train", "زمان‌بندی رسمی مترو", "جدول کامل خط ۱ برای هر ۴ ایستگاه؛ نزدیک‌ترین قطار و دو قطار بعدی هر سمت.", "var(--ld-8)", "رسمی"],
+  ["book", "کتابخانهٔ اجتماعی", "جزوه و لینک با تأیید ادمین، امتیاز ستاره‌ای، نظر، گزارش و تاپیک‌بندی.", "var(--ld-6)", "اشتراکی"],
+  ["bell", "تشخیص تغییر", "هر افزودن، به‌روزرسانی و حذف ثبت می‌شود تا هیچ مهلت یا فایلی از قلم نیفتد.", "var(--ld-5)", "تاریخچه"],
+  ["message-circle", "وال بدون شلوغی", "پیام‌های استاد با جستجو، گروه‌بندی روز/درس و علامت خوانده‌شدن گروهی.", "var(--ld-7)", "خوانده‌نشده"],
+  ["folder", "محتواها مرتب", "فایل‌ها بر اساس نوع، درس و تازگی؛ تشخیص خودکار PDF، ویدیو، آرشیو و لینک.", "var(--ld-2)", "۷ نوع"],
+  ["shield", "حریم خصوصی جدی", "رمز رمزنگاری‌شده، دادهٔ جدا برای هر کاربر، بدون ردیاب و قابل حذف کامل.", "var(--ld-3)", "رمزنگاری"],
+  ["headset", "پشتیبانی داخل برنامه", "تیکت با قالب آماده، رشتهٔ گفتگو، حفظ پیش‌نویس و پیگیری وضعیت.", "var(--ld-4)", "تیکت"],
+];
+const LD_SCENARIOS = [
+  { id: "urgent", label: "۲ ساعت تا مهلت", icon: "flame", tone: "danger", kicker: "وضعیت اضطراری",
+    text: "فقط ۲ ساعت و ۱۴ دقیقه تا پایان مهلت «تمرین فوریه». همین حالا سراغش برو.", act: "ارسال تکلیف", meta: ["ریاضی مهندسی", "مهلت ۲۳:۵۹"], pct: 92 },
+  { id: "live", label: "کلاس در جریان", icon: "video", tone: "info", kicker: "همین الان",
+    text: "کلاس «مدارهای منطقی» همین حالا در جریان است؛ لینک جلسه آماده است.", act: "ورود به جلسه", meta: ["کلاس ۱۰۱", "تا ۱۱:۳۰"], pct: 46 },
+  { id: "overdue", label: "عقب‌افتاده‌ها", icon: "alarm", tone: "danger", kicker: "نیاز به رسیدگی",
+    text: "۳ تکلیف از مهلتش گذشته — از کوچک‌ترینش شروع کن، راه می‌افتی.", act: "رسیدگی", meta: ["۲ درس", "قدیمی‌ترین: ۵ روز"], pct: 100 },
+  { id: "exam", label: "آزمون فردا", icon: "file-text", tone: "warning", kicker: "برنامهٔ مطالعه",
+    text: "آزمون «فیزیک ۱» فردا ساعت ۱۰ است. مرور خلاصه‌ها بیشتر از خواندن دوباره جواب می‌دهد.", act: "تقویم", meta: ["فصل ۱ تا ۴", "۱۸ ساعت مانده"], pct: 64 },
+  { id: "soon", label: "۲۰ دقیقه تا کلاس", icon: "navigation", tone: "info", kicker: "وقت حرکت",
+    text: "۲۰ دقیقه تا کلاس «برنامه‌سازی پیشرفته». اگر مسیر داری، حالا راه بیفت.", act: "مسیریابی", meta: ["دانشکده کامپیوتر", "۹۵۰ متر"], pct: 78 },
+  { id: "unread", label: "پیام‌های تازه", icon: "message-circle", tone: "accent", kicker: "وال شلوغ شده",
+    text: "۵ پیام خوانده‌نشده روی وال داری — ممکن است مهلت یا تغییری در آن باشد.", act: "پیام‌ها", meta: ["۳ درس", "جدیدترین: ۱۲ دقیقه پیش"], pct: 35 },
+  { id: "free", label: "روز آزاد", icon: "cloud-sun", tone: "accent", kicker: "استراحت واقعی",
+    text: "امروز هیچ کلاس و مهلتی نداری. یک استراحت واقعی حق توست.", act: "کاوش کتابخانه", meta: ["۰ رویداد", "۰ تکلیف باز"], pct: 100 },
+  { id: "night", label: "دیروقت", icon: "moon", tone: "info", kicker: "پیشنهاد شب",
+    text: "دیروقت است. خواب کافی فردا بازدهی‌ات را دو برابر می‌کند.", act: "فردا را ببین", meta: ["۰۱:۴۰", "۳ رویداد فردا"], pct: 20 },
+];
+const LD_CATS = [
+  { id: "all", t: "همه", i: "grid", c: "var(--ld-1)" },
+  { id: "class", t: "دانشکده", i: "book", c: "var(--ld-6)" },
+  { id: "bus", t: "اتوبوس", i: "bus", c: "var(--ld-4)" },
+  { id: "metro", t: "مترو", i: "train", c: "var(--ld-8)" },
+  { id: "food", t: "تغذیه", i: "leaf", c: "var(--ld-3)" },
+  { id: "study", t: "مطالعه", i: "layers", c: "var(--ld-2)" },
+  { id: "sport", t: "ورزشی", i: "bolt", c: "var(--ld-5)" },
+];
+const LD_PLACES = [
+  { id: "ce", cat: "class", n: "دانشکده مهندسی کامپیوتر", lat: 32.602958, lng: 51.657285, d: "کلاس‌ها و سایت‌های کامپیوتر", h: "۷ تا ۲۰" },
+  { id: "math", cat: "class", n: "دانشکده ریاضی و آمار", lat: 32.605780, lng: 51.660970, d: "کلاس‌های ریاضی و آمار", h: "۷ تا ۲۰" },
+  { id: "lit", cat: "class", n: "دانشکده ادبیات و علوم انسانی", lat: 32.613672, lng: 51.658000, d: "ادبیات، زبان و علوم انسانی", h: "۷ تا ۲۰" },
+  { id: "dent", cat: "class", n: "دانشکده دندانپزشکی", lat: 32.604900, lng: 51.652400, d: "علوم پزشکی اصفهان", h: "۷ تا ۲۰" },
+  { id: "phy", cat: "class", n: "دانشکدهٔ فیزیک", lat: 32.604300, lng: 51.660750, d: "چهار طبقه، آزمایشگاه‌ها", h: "۷ تا ۲۰" },
+  { id: "b1", cat: "bus", n: "توقفگاه ۱ — مصلی", lat: 32.620123, lng: 51.659687, d: "سرویس داخلی دانشگاه", h: "۶:۳۰ تا ۲۱" },
+  { id: "b2", cat: "bus", n: "توقفگاه ۲ — دانشکده زبان", lat: 32.616659, lng: 51.659265, d: "سرویس داخلی دانشگاه", h: "۶:۳۰ تا ۲۱" },
+  { id: "b3", cat: "bus", n: "توقفگاه ۳ — ادبیات و معارف", lat: 32.613690, lng: 51.658948, d: "سرویس داخلی دانشگاه", h: "۶:۳۰ تا ۲۱" },
+  { id: "b4", cat: "bus", n: "توقفگاه ۴ — علوم تربیتی", lat: 32.610157, lng: 51.658436, d: "سرویس داخلی دانشگاه", h: "۶:۳۰ تا ۲۱" },
+  { id: "b5", cat: "bus", n: "توقفگاه ۵ — شیمی و ریاضی", lat: 32.605104, lng: 51.658610, d: "سرویس داخلی دانشگاه", h: "۶:۳۰ تا ۲۱" },
+  { id: "b6", cat: "bus", n: "توقفگاه ۶ — فنی مهندسی", lat: 32.601495, lng: 51.658095, d: "سرویس داخلی دانشگاه", h: "۶:۳۰ تا ۲۱" },
+  { id: "m1", cat: "metro", n: "ایستگاه مترو آزادی", lat: 32.622152, lng: 51.664498, d: "خط ۱ · میدان آزادی", h: "۶ تا ۲۲:۳۰" },
+  { id: "m2", cat: "metro", n: "ایستگاه مترو دانشگاه", lat: 32.614866, lng: 51.663536, d: "خط ۱ · نزدیک‌ترین به دانشگاه", h: "۶ تا ۲۲:۳۰" },
+  { id: "m3", cat: "metro", n: "ایستگاه مترو کارگر", lat: 32.605240, lng: 51.664281, d: "خط ۱ · خیابان کارگر", h: "۶ تا ۲۲:۳۰" },
+  { id: "f1", cat: "food", n: "سلف دانشجویی اختران", lat: 32.602400, lng: 51.660000, d: "رزرو و کارت تغذیه", h: "۱۰:۴۵ تا ۱۴:۱۵" },
+  { id: "f2", cat: "food", n: "سلف خلیج فارس", lat: 32.603700, lng: 51.652200, d: "علوم پزشکی", h: "۱۱ تا ۱۴" },
+  { id: "s1", cat: "study", n: "کتابخانه مرکزی", lat: 32.609382, lng: 51.658939, d: "سالن مطالعه و امانت", h: "۷:۳۰ تا ۱۹" },
+  { id: "s2", cat: "study", n: "کتابخانه آزادگان", lat: 32.600250, lng: 51.660400, d: "خوابگاه و مطالعه", h: "۸ تا ۲۰" },
+  { id: "sp1", cat: "sport", n: "استخر دانشگاه", lat: 32.621350, lng: 51.662850, d: "سانس‌بندی آقایان و بانوان", h: "سانس‌بندی" },
+  { id: "sp2", cat: "sport", n: "سالن شهید سلیمانی", lat: 32.609510, lng: 51.659432, d: "همایش و مراسم", h: "۸ تا ۱۸" },
+];
+const LD_BBOX = { s: 32.59217, w: 51.64977, n: 32.62226, e: 51.66634 };
+const LD_RESOURCES = [
+  { id: "r1", t: "جزوهٔ کامل مدارهای منطقی", c: "مدارهای منطقی", tp: "جزوه", r: 4.8, n: 24, by: "سارا احمدی", hue: "var(--ld-6)" },
+  { id: "r2", t: "حل‌التمرین سری ۲ — فوریه", c: "ریاضی مهندسی", tp: "حل تمرین", r: 4.6, n: 18, by: "علی رضایی", hue: "var(--ld-3)" },
+  { id: "r3", t: "نمونه سؤال میان‌ترم ترم قبل", c: "فیزیک ۱", tp: "نمونه سؤال", r: 4.9, n: 31, by: "مریم کریمی", hue: "var(--ld-4)" },
+  { id: "r4", t: "ویدیوی آموزشی گیت‌های NAND", c: "مدارهای منطقی", tp: "ویدیو", r: 4.2, n: 9, by: "حسین موسوی", hue: "var(--ld-5)" },
+  { id: "r5", t: "فرمول‌نامهٔ تبدیل‌ها", c: "ریاضی مهندسی", tp: "جزوه", r: 4.7, n: 22, by: "زهرا نادری", hue: "var(--ld-2)" },
+  { id: "r6", t: "سورس نمونهٔ پروژهٔ کتابخانه", c: "برنامه‌سازی پیشرفته", tp: "کد", r: 4.4, n: 13, by: "محمد اسدی", hue: "var(--ld-1)" },
+];
+const LD_COMPARE = [
+  ["دیدن مهلت امروز", "ورود، انتخاب درس، باز کردن وال، گشتن لای پیام‌ها", "یک نگاه به داشبورد"],
+  ["تمرین‌های کوئرا", "سامانهٔ جدا، ورود جدا", "کنار تکالیف LMS"],
+  ["مکان کلاس", "پرسیدن از هم‌کلاسی", "نقشه با مسیریابی"],
+  ["رسیدن اتوبوس", "حدس و انتظار", "شمارش معکوس زنده"],
+  ["قطار مترو", "تماس یا اپ جدا", "جدول رسمی هر ۴ ایستگاه"],
+  ["جزوهٔ ترم قبل", "گروه‌های تلگرام", "کتابخانه با امتیاز و تأیید"],
+  ["تغییرات جدید", "چک کردن دستی هر روز", "تایم‌لاین خودکار"],
+  ["تقویم گوشی", "ندارد", "خروجی ICS یک‌کلیکی"],
+];
+const LD_VOICES = [
+  ["فاطمه رضایی", "هم‌کلاسی", "اولین چیزی که هر روز صبح باز می‌کنم همین است. اینکه خودش می‌گوید امروز از کجا شروع کنم، واقعاً فرق دارد.", "var(--ld-5)"],
+  ["علی سلیمی", "دانشجوی کامپیوتر", "کارت توقفگاه را باور نمی‌کردم تا وقتی که واقعاً سر وقت اتوبوس رسید. حالا دیگر بی‌هدف esperar نمی‌کشم.", "var(--ld-2)"],
+  ["مهدی خموشی", "دانشجوی برق", "جدول مترو دقیقاً همان چیزی است که هر روز لازم داشتم. دو قطار بعدی هر سمت، بدون باز کردن اپ اضافه.", "var(--ld-8)"],
+  ["غزل بنائی", "دانشجوی ریاضی", "کتابخانه‌اش نجاتم داد. نمونه‌سؤال‌های ترم قبل با امتیاز بقیه، دیگر لازم نیست در گروه‌ها بگردم.", "var(--ld-6)"],
+  ["یگانه سعادت پور", "دانشجوی پزشکی", "تم تیره و طراحی شیشه‌ای‌اش باعث می‌شود شب‌ها هم چشمم اذیت نشود. جزئیاتش دیده شده.", "var(--ld-3)"],
+  ["محمد جواد دهقان", "دانشجوی مکانیک", "تقویم شمسی با خروجی ICS یعنی همه‌چیز روی گوشی‌ام هم هست. این را جای دیگری ندیده بودم.", "var(--ld-4)"],
+];
+const LD_FAQ = [
+  ["آیا این سایت رسمی دانشگاه است؟", "نه. UImate یک پروژهٔ مستقل و متن‌باز دانشجویی است که به سامانهٔ رسمی وصل می‌شود. اگر در دسترس نبود، مستقیم به LMS بروید."],
+  ["رمز عبور من چه می‌شود؟", "پیش از ذخیره رمزنگاری می‌شود و کلید فقط روی سرور است. در لاگ، پاسخ API و خروجی داده هرگز ظاهر نمی‌شود. با حذف حساب، همه‌چیز پاک می‌شود."],
+  ["چرا رمز ذخیره می‌شود؟", "تا همگام‌سازی خودکار و پس‌زمینه ممکن باشد. بدون آن، هر بار باید دستی وارد شوید و داده‌ها کهنه می‌مانند."],
+  ["کوئرا اجباری است؟", "نه. اگر تنظیمش نکنید بقیهٔ امکانات کامل کار می‌کنند و فقط بخش کوئرا خالی می‌ماند."],
+  ["داده‌ها زنده هستند؟", "داده‌ها آینهٔ آخرین همگام‌سازی‌اند. اگر استادی همین حالا چیزی را عوض کرده، یک همگام‌سازی بزنید تا به‌روز شود."],
+  ["زمان‌بندی مترو از کجا آمده؟", "از جدول رسمی بهره‌برداری خط ۱ مترو اصفهان برای هر چهار ایستگاه، در هر دو جهت."],
+  ["ادمین چه چیزی از من می‌بیند؟", "شماره دانشجویی، نام، نقش، وضعیت حساب و تیکت‌ها. محتوای درسی، پیام‌های وال و فایل‌های شما برای ادمین قابل مشاهده نیست."],
+  ["روی موبایل کار می‌کند؟", "بله. چیدمان کاملاً واکنش‌گراست، ناوبری پایین شیشه‌ای دارد و به‌عنوان وب‌اپ قابل نصب است."],
+  ["چطور همهٔ داده‌ام را پاک کنم؟", "تنظیمات → منطقهٔ خطر → حذف کامل حساب. همه‌چیز برای همیشه پاک می‌شود و برگشت‌پذیر نیست."],
+  ["اگر باگ پیدا کردم چه کنم؟", "از پشتیبانی تیکت بزنید و «کپی اطلاعات دیباگ» را داخل متن بگذارید؛ مسیر صفحه، مرورگر و وضعیت آخرین همگام‌سازی را جمع می‌کند."],
+];
+const LD_METRO_UI = {
+  qs: "06:33 06:48 06:59 07:10 07:15 07:21 07:26 07:32 07:37 07:43 07:54 08:05 08:16 08:27 08:38 08:49 09:00 09:11 09:22 09:33 09:44 09:55 10:06 10:17 10:28 10:39 10:50 11:01 11:12 11:23 11:34 11:45 11:56 12:07 12:18 12:29 12:40 12:51 13:02 13:13 13:24 13:35 13:46 13:57 14:08 14:19 14:30 14:41 14:52 15:03 15:14 15:25 15:36 15:47 15:58 16:09 16:20 16:31 16:42 16:53 17:04 17:15 17:26 17:37 17:48 17:59 18:10 18:21 18:32 18:43 18:54 19:05 19:16 19:27 19:38 19:49 20:00 20:11 20:22 20:33 20:44 20:55 21:06 21:18 21:33 21:48 22:03 22:18 22:33",
+  sq: "06:06 06:21 06:32 06:43 06:54 07:05 07:16 07:27 07:38 07:49 08:00 08:11 08:22 08:33 08:44 08:55 09:06 09:17 09:28 09:39 09:50 10:01 10:12 10:23 10:34 10:45 10:56 11:07 11:18 11:29 11:40 11:51 12:02 12:13 12:24 12:35 12:46 12:57 13:08 13:13 13:19 13:25 13:30 13:41 13:52 14:03 14:14 14:25 14:36 14:47 14:58 15:09 15:20 15:31 15:42 15:53 16:04 16:15 16:26 16:37 16:48 16:59 17:10 17:21 17:32 17:43 17:54 18:05 18:16 18:27 18:38 18:49 19:00 19:11 19:22 19:33 19:44 19:55 20:06 20:17 20:28 20:39 20:54 21:06 21:21 21:36 21:51 22:06",
+};
+
+const Land = {
+  wired: false, tick: null, spy: null, reveal: null, onScroll: null, onPointer: null, raf: 0,
+  busy: false, tab: "student", quera: false, voice: 0, voiceTimer: null, voicePaused: false,
+  scenario: "urgent", cat: "all", place: null, resFilter: "all", resRated: {},
+  transit: { mode: "bus", eta: 300, active: true, playing: true, headway: 720 },
+  counted: false,
+};
+
+function ldTeardown() {
+  if (Land.tick) { clearInterval(Land.tick); Land.tick = null; }
+  if (Land.voiceTimer) { clearInterval(Land.voiceTimer); Land.voiceTimer = null; }
+  if (Land.spy) { try { Land.spy.disconnect(); } catch (_) {} Land.spy = null; }
+  if (Land.reveal) { try { Land.reveal.disconnect(); } catch (_) {} Land.reveal = null; }
+  if (Land.onScroll) { window.removeEventListener("scroll", Land.onScroll); Land.onScroll = null; }
+  if (Land.onPointer) { window.removeEventListener("pointermove", Land.onPointer); Land.onPointer = null; }
+  if (Land.raf) { cancelAnimationFrame(Land.raf); Land.raf = 0; }
+}
+window.__landTeardown = ldTeardown;
+
+/* ================= رندر ================= */
+async function renderLanding() {
+  ldTeardown();
+  document.body.classList.add("is-public");
+  const dark = document.body.dataset.theme === "dark";
+  Land.counted = false; Land.voice = 0; Land.cat = "all"; Land.place = null; Land.scenario = "urgent";
+
+  contentEl.innerHTML = `
+<div class="ld">
+  <div class="ld-bg" aria-hidden="true">
+    <div class="ld-mesh"></div>
+    <div class="ld-aurora"><i></i><i></i><i></i><i></i></div>
+    <div class="ld-grid"></div>
+    <div class="ld-grain"></div>
+  </div>
+
+  <header class="ld-nav" id="ld-nav">
+    <div class="ld-nav-in">
+      <a class="ld-brand" href="#/welcome" data-ld-go="hero">
+        <span class="ld-tile">${LD_MARK}</span>
+        <span class="ld-brand-txt">${LD_WORD}<small>دانشگاه اصفهان</small></span>
+      </a>
+      <nav class="ld-links" id="ld-links">
+        <span class="ld-links-pill" id="ld-pill"></span>
+        ${[["features", "امکانات"], ["insight", "داشبورد"], ["map", "نقشه"], ["transit", "سرویس‌ها"], ["library", "کتابخانه"], ["voices", "تجربه‌ها"]].map(([k, l]) =>
+          `<a href="#ld-${k}" data-ld-go="${k}">${l}</a>`).join("")}
+        <a href="#/help">راهنما</a>
+      </nav>
+      <div class="ld-nav-acts">
+        <button class="ld-ico" data-ld="theme" aria-label="تغییر پوسته">${li(dark ? "sun" : "moon")}</button>
+        <button class="ld-cta" data-ld-go="login">${li("lock")}<span>ورود</span></button>
+        <button class="ld-ico ld-burger" data-ld="menu" aria-label="منو">${li("menu")}</button>
+      </div>
+    </div>
+    <div class="ld-progress"><i id="ld-progress"></i></div>
+  </header>
+
+  <div class="ld-sheet hidden" id="ld-sheet">
+    <div class="ld-sheet-card">
+      ${[["features", "امکانات"], ["insight", "داشبورد زنده"], ["map", "نقشهٔ دانشگاه"], ["transit", "اتوبوس و مترو"], ["library", "کتابخانه"], ["voices", "تجربهٔ دانشجوها"], ["privacy", "حریم خصوصی"], ["faq", "پرسش‌ها"]].map(([k, l]) =>
+        `<button data-ld-go="${k}">${l}${li("arrow")}</button>`).join("")}
+      <a href="#/help">راهنما و مستندات${li("ext")}</a>
+      <a href="#/about">دربارهٔ پروژه${li("ext")}</a>
+      <button class="is-primary" data-ld-go="login">${li("lock")} ورود به حساب</button>
+    </div>
+  </div>
+
+  <main>
+    <section class="ld-hero" id="ld-hero" data-ld-sec="hero">
+      <div class="ld-hero-in">
+        <div class="ld-hero-copy">
+          <span class="ld-eyebrow rv"><i class="ld-live"></i> متن‌باز · ساختهٔ دانشجو · نسخهٔ ۱٫۰</span>
+          <h1 class="rv" style="--i:1">سامانهٔ درسی‌ات،<br><em>در یک صفحه.</em></h1>
+          <p class="ld-lead rv" style="--i:2">LMS برای بایگانی ساخته شده، نه برای امروز. <b>UImate</b> همان داده را می‌گیرد و به یک سؤال جواب می‌دهد: <b>الان چه چیزی از من می‌خواهند؟</b></p>
+          <div class="ld-hero-cta rv" style="--i:3">
+            <button class="ld-btn ld-btn-lg is-on" data-ld-go="login">${li("lock")} ورود با حساب LMS</button>
+            <button class="ld-btn ld-btn-lg" data-ld-go="insight">${li("play")} دمو را ببین</button>
+          </div>
+          <div class="ld-trust rv" style="--i:4">
+            ${[["shield", "رمز رمزنگاری‌شده"], ["users", "دادهٔ جدا برای هر کاربر"], ["x", "بدون ردیاب"]].map(([i, t]) =>
+              `<span>${li(i)}${t}</span>`).join("")}
+          </div>
+          <div class="ld-hero-note rv" style="--i:5">${li("help")} بدون لاگین هم می‌توانی <a href="#/help">راهنما</a> و <a href="#/about">دربارهٔ پروژه</a> را بخوانی.</div>
+        </div>
+
+        <div class="ld-stage rv" id="ld-stage" style="--i:2">
+          <div class="ld-stage-in" id="ld-stage-in">
+            <div class="ld-card ld-c1" data-depth="26">
+              <div class="ld-c1-top">
+                <div>
+                  <b id="ld-greet">ظهر بخیر، مهمان</b>
+                  <small id="ld-date">—</small>
+                </div>
+                <span class="ld-week">هفتهٔ ۱۰</span>
+              </div>
+              <div class="ld-ins" id="ld-hero-ins"><span>${li("flame")}</span><p>فقط ۲ ساعت تا مهلت «تمرین فوریه».</p></div>
+              <div class="ld-c1-foot"><i class="ld-dot ok"></i> آخرین همگام‌سازی: ۱۲ دقیقه پیش</div>
+            </div>
+
+            <div class="ld-card ld-c2" data-depth="46">
+              <div class="ld-ring" id="ld-hero-ring" style="--p:72"><i id="ld-hero-pct">۷۲٪</i></div>
+              <div class="ld-c2-txt"><small>کلاس بعدی</small><b>مدارهای منطقی</b><span id="ld-hero-left">۲۰ دقیقه مانده</span></div>
+            </div>
+
+            <div class="ld-card ld-c3" data-depth="16">
+              ${[["list-checks", "۳", "تکلیف باز", "var(--ld-5)"], ["calendar", "۲", "امروز", "var(--ld-2)"], ["message-circle", "۱", "خوانده‌نشده", "var(--ld-3)"]].map(([i, n, l, c]) =>
+                `<div class="ld-mini" style="--hue:${c}"><span>${li(i)}</span><b>${n}</b><small>${l}</small></div>`).join("")}
+            </div>
+
+            <div class="ld-card ld-c4" data-depth="62">
+              <span class="ld-c4-ico">${li("bus")}</span>
+              <div><b>توقفگاه ۴</b><small>اتوبوس بعدی ۰۵:۱۲</small></div>
+              <span class="ld-c4-badge">در راه</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ld-numbers" id="ld-numbers">
+        ${LD_NUMBERS.map(([v, l, i, c, n], k) => `
+          <div class="ld-num rv" style="--i:${k};--hue:${c}">
+            <span class="ld-num-ico">${li(i)}</span>
+            <b data-count="${n}">۰</b><span>${l}</span>
+          </div>`).join("")}
+      </div>
+      <button class="ld-scroll" data-ld-go="features" aria-label="ادامه">${li("arrow")}</button>
+    </section>
+
+    <section class="ld-sec" id="ld-features" data-ld-sec="features">
+      <div class="ld-head rv">
+        <span class="ld-kicker">امکانات</span>
+        <h2>هرچه یک دانشجو در روز لازم دارد</h2>
+        <p>نه یک ویترین آمار — دوازده ابزار که واقعاً کار را جلو می‌برند.</p>
+      </div>
+      <div class="ld-feats">
+        ${LD_FEATURES.map(([i, t, d, c, tag], k) => `
+          <article class="ld-feat rv" style="--hue:${c};--i:${k % 4}">
+            <span class="ld-feat-tag">${tag}</span>
+            <span class="ld-feat-ico">${li(i)}</span>
+            <b>${t}</b><p>${d}</p>
+            <i class="ld-feat-glow"></i>
+          </article>`).join("")}
+      </div>
+    </section>
+
+    <section class="ld-sec" id="ld-insight" data-ld-sec="insight">
+      <div class="ld-head rv">
+        <span class="ld-kicker">دمو زنده · داشبورد</span>
+        <h2>داشبوردی که با روز تو حرف می‌زند</h2>
+        <p>یکی از هشت وضعیت را انتخاب کن؛ همان کارتی را می‌بینی که هر صبح در داشبورد واقعی ظاهر می‌شود.</p>
+      </div>
+      <div class="ld-ins-wrap rv">
+        <div class="ld-ins-picker" id="ld-scenarios">
+          ${LD_SCENARIOS.map((s) => `<button class="ld-scn ${s.id === Land.scenario ? "on" : ""}" data-ld="scn" data-v="${s.id}" style="--hue:var(--ld-${s.tone === "danger" ? 5 : s.tone === "warning" ? 4 : s.tone === "accent" ? 3 : s.tone === "info" ? 2 : 1})">${li(s.icon)}<span>${s.label}</span></button>`).join("")}
+        </div>
+        <div class="ld-ins-stage"><div id="ld-ins-card"></div></div>
+      </div>
+    </section>
+
+    <section class="ld-sec" id="ld-map" data-ld-sec="map">
+      <div class="ld-head rv">
+        <span class="ld-kicker">دمو زنده · نقشه</span>
+        <h2>۱۶۶ مکان واقعی، نه یک تصویر</h2>
+        <p>دسته را عوض کن و روی هر پین یا ردیف بزن. مختصات از OpenStreetMap آمده است.</p>
+      </div>
+      <div class="ld-map-wrap rv">
+        <div class="ld-map-side">
+          <div class="ld-chips" id="ld-cats">
+            ${LD_CATS.map((c) => `<button class="ld-chip ${c.id === "all" ? "on" : ""}" data-ld="cat" data-v="${c.id}" style="--hue:${c.c}">${li(c.i)}<span>${c.t}</span><b id="ld-cn-${c.id}">۰</b></button>`).join("")}
+          </div>
+          <div class="ld-places" id="ld-places"></div>
+        </div>
+        <div class="ld-map-stage">
+          <div class="ld-map" id="ld-map">
+            <svg class="ld-map-bg" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+              <rect width="400" height="400" fill="none"/>
+              <g class="lmb-block">
+                <rect x="40" y="230" width="90" height="60" rx="10"/><rect x="150" y="250" width="70" height="50" rx="10"/>
+                <rect x="60" y="140" width="80" height="55" rx="10"/><rect x="170" y="150" width="90" height="60" rx="10"/>
+                <rect x="90" y="55" width="100" height="55" rx="10"/><rect x="230" y="80" width="80" height="70" rx="10"/>
+                <rect x="250" y="230" width="90" height="80" rx="10"/>
+              </g>
+              <g class="lmb-green"><rect x="200" y="20" width="150" height="45" rx="14"/><rect x="20" y="310" width="130" height="60" rx="16"/></g>
+              <g class="lmb-road"><path d="M0 205h400"/><path d="M148 0v400"/><path d="M320 0v400"/><path d="M0 120h400"/></g>
+            </svg>
+            <div class="ld-pins" id="ld-pins"></div>
+            <div class="ld-map-info hidden" id="ld-map-info"></div>
+          </div>
+          <div class="ld-map-foot"><span id="ld-map-count">—</span><span class="ld-map-src">${li("globe")} داده: OpenStreetMap</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ld-sec" id="ld-transit" data-ld-sec="transit">
+      <div class="ld-head rv">
+        <span class="ld-kicker">دمو زنده · سرویس‌ها</span>
+        <h2>اتوبوس و مترو، با شمارش معکوس واقعی</h2>
+        <p>زمان را جابه‌جا کن یا بین اتوبوس و جدول رسمی مترو سوییچ کن.</p>
+      </div>
+      <div class="ld-tr-wrap rv">
+        <div class="ld-tr-stage">
+          <div class="ld-seg ld-tr-seg">
+            <button class="on" data-ld="trmode" data-v="bus">${li("bus")} کارت توقفگاه</button>
+            <button data-ld="trmode" data-v="metro">${li("train")} جدول مترو</button>
+          </div>
+          <div id="ld-tr-card"></div>
+        </div>
+        <div class="ld-tr-ctl" id="ld-tr-ctl"></div>
+      </div>
+    </section>
+
+    <section class="ld-sec" id="ld-library" data-ld-sec="library">
+      <div class="ld-head rv">
+        <span class="ld-kicker">دمو زنده · کتابخانه</span>
+        <h2>جزوه‌هایی که هم‌کلاسی‌ها تأیید کرده‌اند</h2>
+        <p>فیلتر کن و به هر منبع امتیاز بده — دقیقاً مثل کتابخانهٔ واقعی.</p>
+      </div>
+      <div class="ld-chips ld-res-chips rv" id="ld-res-chips">
+        ${["all", "جزوه", "حل تمرین", "نمونه سؤال", "ویدیو", "کد"].map((t) =>
+          `<button class="ld-chip ${t === "all" ? "on" : ""}" data-ld="res" data-v="${t}" style="--hue:var(--ld-6)">${t === "all" ? li("grid") : li("book")}<span>${t === "all" ? "همه" : t}</span></button>`).join("")}
+      </div>
+      <div class="ld-res-grid rv" id="ld-res"></div>
+    </section>
+
+    <section class="ld-sec" id="ld-compare" data-ld-sec="compare">
+      <div class="ld-head rv">
+        <span class="ld-kicker">تفاوت</span>
+        <h2>قبل و بعد، در هشت کار روزمره</h2>
+      </div>
+      <div class="ld-cmp rv">
+        <div class="ld-cmp-head"><span>کار</span><span>با LMS تنها</span><span>با UImate</span></div>
+        ${LD_COMPARE.map(([a, b, c], k) => `
+          <div class="ld-cmp-row rv" style="--i:${k % 4}">
+            <b>${a}</b>
+            <span class="is-old">${li("x")}${b}</span>
+            <span class="is-new">${li("check")}${c}</span>
+          </div>`).join("")}
+      </div>
+    </section>
+
+    <section class="ld-sec" id="ld-voices" data-ld-sec="voices">
+      <div class="ld-head rv">
+        <span class="ld-kicker">تجربهٔ دانشجوها</span>
+        <h2>آن‌ها هر روز استفاده‌اش می‌کنند</h2>
+      </div>
+      <div class="ld-voices rv" id="ld-voices">
+        <div class="ld-voice-stage"><div id="ld-voice"></div></div>
+        <div class="ld-voice-nav">
+          <button class="ld-ico" data-ld="voice" data-v="-1" aria-label="قبلی">${li("arrow")}</button>
+          <div class="ld-dots" id="ld-dots">${LD_VOICES.map((_, i) => `<button data-ld="vdot" data-v="${i}" aria-label="نظر ${gfa(i + 1)}"></button>`).join("")}</div>
+          <button class="ld-ico is-flip" data-ld="voice" data-v="1" aria-label="بعدی">${li("arrow")}</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="ld-sec" id="ld-privacy" data-ld-sec="privacy">
+      <div class="ld-head rv">
+        <span class="ld-kicker">حریم خصوصی</span>
+        <h2>دادهٔ تو، مال توست</h2>
+        <p>جدول کامل «چه چیزی، کجا، چرا، تا کِی» در صفحهٔ راهنماست.</p>
+      </div>
+      <div class="ld-priv">
+        <article class="ld-priv-col ok rv" style="--i:0"><h3>${li("check-circle")} ذخیره می‌شود</h3>
+          <ul><li>درس، تکلیف، پیام، فایل و رویداد شما</li><li>رمز LMS به‌صورت رمزنگاری‌شده</li><li>کوکی نشست برای ورود مجدد</li><li>ترجیحات و نماهای شخصی</li></ul></article>
+        <article class="ld-priv-col no rv" style="--i:1"><h3>${li("lock")} هرگز ذخیره نمی‌شود</h3>
+          <ul><li>رمز به‌صورت متن ساده</li><li>دادهٔ شما برای کاربران دیگر</li><li>اسرار در خروجی JSON</li><li>ردیاب تبلیغاتی و آنالیتیکس</li></ul></article>
+        <article class="ld-priv-col ctl rv" style="--i:2"><h3>${li("shield")} کنترل شما</h3>
+          <ul><li>خروج از همهٔ دستگاه‌ها</li><li>خروجی کامل داده به JSON</li><li>حذف کامل حساب در یک کلیک</li><li>پنل ادمین به درس‌های شما دسترسی ندارد</li></ul></article>
+      </div>
+      <div class="ld-priv-cta rv"><a class="ld-btn ld-btn-sm" href="#/help">${li("book")} جدول کامل داده‌ها</a>
+        <a class="ld-btn ld-btn-sm" href="#/about">${li("github")} دربارهٔ پروژه</a></div>
+    </section>
+
+    <section class="ld-sec" id="ld-faq" data-ld-sec="faq">
+      <div class="ld-head rv"><span class="ld-kicker">پرسش‌ها</span><h2>آنچه بیشتر پرسیده می‌شود</h2></div>
+      <div class="ld-faq rv">
+        ${LD_FAQ.map(([q, a], i) => `<details class="ld-q" ${i === 0 ? "open" : ""}>
+          <summary><b>${gesc(q)}</b><span class="ld-chev">${li("arrow")}</span></summary><div>${gesc(a)}</div></details>`).join("")}
+      </div>
+    </section>
+
+    <section class="ld-sec ld-login-sec" id="ld-login" data-ld-sec="login">
+      <div class="ld-login-wrap rv">
+        <div class="ld-login-side">
+          <span class="ld-kicker">ورود</span>
+          <h2>با همان حساب LMS وارد شو</h2>
+          <p>حساب جدید لازم نیست. شماره دانشجویی و رمز سامانهٔ آموزشی کافی است.</p>
+          <ul class="ld-login-points">
+            <li>${li("shield")} رمز پیش از ذخیره رمزنگاری می‌شود</li>
+            <li>${li("refresh")} نشست منقضی‌شده خودکار تازه می‌شود</li>
+            <li>${li("users")} دادهٔ هر کاربر کاملاً جداست</li>
+            <li>${li("layers")} کوئرا اختیاری است</li>
+          </ul>
+          <a class="ld-login-help" href="#/help">${li("help")} حریم خصوصی و شرایط استفاده</a>
+        </div>
+        <div class="ld-login-card">
+          <div class="ld-tabs" role="tablist">
+            <button type="button" class="ld-tab is-on" data-ld="tab" data-v="student" role="tab" aria-selected="true">${li("users")} دانشجو</button>
+            <button type="button" class="ld-tab" data-ld="tab" data-v="admin" role="tab" aria-selected="false">${li("shield")} ادمین</button>
+          </div>
+          <form id="ld-form" novalidate>
+            <div id="ld-student">
+              <div class="ld-field" data-lf="user">
+                <label for="ld-user">شماره دانشجویی</label>
+                <div class="ld-input"><span>${li("users")}</span>
+                  <input id="ld-user" type="text" inputmode="numeric" autocomplete="username" placeholder="مثلاً ۴۰۴۳۶۱۳۰۰۵"></div>
+                <small class="ld-err"></small>
+              </div>
+              <div class="ld-field" data-lf="pass">
+                <label for="ld-pass">رمز عبور LMS</label>
+                <div class="ld-input"><span>${li("lock")}</span>
+                  <input id="ld-pass" type="password" autocomplete="current-password" placeholder="رمز حساب LMS">
+                  <button type="button" class="ld-eye" data-ld="eye" data-t="ld-pass" aria-label="نمایش رمز">${li("eye")}</button></div>
+                <small class="ld-err"></small>
+              </div>
+              <button type="button" class="ld-quera-toggle" id="ld-quera-btn" aria-expanded="false">
+                <span>${li("code")} افزودن کوئرا (اختیاری)</span><span class="ld-chev">${li("arrow")}</span></button>
+              <div class="ld-quera hidden" id="ld-quera">
+                <div class="ld-field"><label for="ld-quser">نام کاربری کوئرا</label>
+                  <div class="ld-input"><span>${li("users")}</span><input id="ld-quser" type="text" autocomplete="off" placeholder="نام کاربری کوئرا"></div></div>
+                <div class="ld-field"><label for="ld-qpass">رمز کوئرا</label>
+                  <div class="ld-input"><span>${li("lock")}</span><input id="ld-qpass" type="password" autocomplete="off" placeholder="رمز کوئرا">
+                  <button type="button" class="ld-eye" data-ld="eye" data-t="ld-qpass" aria-label="نمایش رمز">${li("eye")}</button></div></div>
+              </div>
+            </div>
+            <div id="ld-admin" class="hidden">
+              <div class="ld-field" data-lf="auser">
+                <label for="ld-auser">نام کاربری ادمین</label>
+                <div class="ld-input"><span>${li("shield")}</span><input id="ld-auser" type="text" autocomplete="username" placeholder="نام کاربری ادمین"></div>
+                <small class="ld-err"></small>
+              </div>
+              <div class="ld-field" data-lf="apass">
+                <label for="ld-apass">رمز عبور ادمین</label>
+                <div class="ld-input"><span>${li("lock")}</span><input id="ld-apass" type="password" autocomplete="current-password" placeholder="رمز ادمین">
+                <button type="button" class="ld-eye" data-ld="eye" data-t="ld-apass" aria-label="نمایش رمز">${li("eye")}</button></div>
+                <small class="ld-err"></small>
+              </div>
+              <p class="ld-hint">ورود ادمین محلی و جدا از حساب دانشجویی است.</p>
+            </div>
+            <div class="ld-alert hidden" id="ld-alert" role="alert" aria-live="assertive"></div>
+            <button type="submit" class="ld-btn ld-btn-lg ld-btn-block is-on" id="ld-submit">
+              <span class="ld-spin hidden"></span><span id="ld-submit-label">ورود به دستیار</span></button>
+          </form>
+          <div class="ld-login-foot">${li("lock")} ارتباط فقط با سامانهٔ دانشگاه · بدون ردیاب</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ld-foot">
+    <div class="ld-foot-in">
+      <div class="ld-foot-brand"><span class="ld-tile sm">${LD_MARK}</span>
+        <div>${LD_WORD}<small>پروژهٔ مستقل دانشجویی · MIT</small></div></div>
+      <nav class="ld-foot-links"><a href="#/help">راهنما</a><a href="#/about">درباره</a><a href="#/help">حریم خصوصی</a>
+        <a href="https://github.com/Asadix85" target="_blank" rel="noopener noreferrer">گیت‌هاب</a>
+        <a href="https://t.me/ASAADIX" target="_blank" rel="noopener noreferrer">تلگرام</a></nav>
+    </div>
+    <p class="ld-foot-note">ساخته‌شده با ${li("heart")} برای دانشجویان دانشگاه اصفهان · این سایت رسمی نیست.</p>
+  </footer>
+</div>`;
+
+  ldPaintHero(); ldPaintInsight(); ldPaintMap(); ldPaintTransit(); ldPaintResources(); ldPaintVoice();
+  Land.tick = setInterval(ldTick, 1000);
+  Land.voiceTimer = setInterval(() => { if (!Land.voicePaused) ldSetVoice(Land.voice + 1); }, 6000);
+  ldBind();
+}
+
+/* ================= هیرو ================= */
+function ldPaintHero() {
+  const n = new Date(), h = n.getHours();
+  const greet = h < 5 ? "شب بخیر" : h < 12 ? "صبح بخیر" : h < 17 ? "ظهر بخیر" : h < 21 ? "عصر بخیر" : "شب بخیر";
+  const g = document.getElementById("ld-greet"); if (g) g.textContent = `${greet}، مهمان`;
+  try {
+    const jdn = g2d(n.getFullYear(), n.getMonth() + 1, n.getDate());
+    const j = d2j(jdn);
+    const wd = ["شنبه", "یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه"][jWeekday(jdn)];
+    const d = document.getElementById("ld-date");
+    if (d) d.textContent = `${wd}، ${gfa(j.jd)} ${J_MONTHS[j.jm - 1]} · ${gfa(String(n.getHours()).padStart(2, "0"))}:${gfa(String(n.getMinutes()).padStart(2, "0"))}`;
+  } catch (_) {}
+}
+function ldHeroTick() {
+  const total = 20 * 60;
+  const s = total - (Math.floor(Date.now() / 1000) % total);
+  const pct = Math.round((1 - s / total) * 100);
+  const ring = document.getElementById("ld-hero-ring");
+  const p = document.getElementById("ld-hero-pct");
+  const left = document.getElementById("ld-hero-left");
+  if (ring) ring.style.setProperty("--p", pct);
+  if (p) p.textContent = `${gfa(pct)}٪`;
+  if (left) left.textContent = `${gfa(Math.floor(s / 60))}:${gfa(String(s % 60).padStart(2, "0"))} مانده`;
+}
+
+/* ================= دمو داشبورد ================= */
+function ldPaintInsight() {
+  const box = document.getElementById("ld-ins-card"); if (!box) return;
+  const s = LD_SCENARIOS.find((x) => x.id === Land.scenario) || LD_SCENARIOS[0];
+  const hue = `var(--ld-${s.tone === "danger" ? 5 : s.tone === "warning" ? 4 : s.tone === "accent" ? 3 : s.tone === "info" ? 2 : 1})`;
+  box.innerHTML = `<div class="ld-dash" style="--hue:${hue}">
+    <div class="ld-dash-top">
+      <div><b>ظهر بخیر، محمد</b><small>جمعه، ۸ آذر · هفتهٔ ۱۰ ترم</small></div>
+      <span class="ld-dash-badge">${s.kicker}</span>
+    </div>
+    <div class="ld-dash-ins"><span class="ld-dash-ico">${li(s.icon)}</span><p>${gesc(s.text)}</p>
+      <button class="ld-btn ld-btn-sm is-on">${s.act}</button></div>
+    <div class="ld-dash-focus">
+      <div class="ld-ring sm" style="--p:${s.pct}"><i>${gfa(s.pct)}٪</i></div>
+      <div class="ld-dash-fbody"><small>${s.kicker}</small><b>${s.meta[0]}</b>
+        <span>${s.meta.map((m) => `<em>${gesc(m)}</em>`).join("")}</span></div>
+    </div>
+    <div class="ld-dash-tiles">
+      ${[["list-checks", "۳", "تکلیف باز", "var(--ld-5)"], ["calendar", "۲", "امروز", "var(--ld-2)"], ["message-circle", "۵", "خوانده‌نشده", "var(--ld-3)"], ["book", "۱۲", "منبع", "var(--ld-6)"]].map(([i, n, l, c]) =>
+        `<div class="ld-mini" style="--hue:${c}"><span>${li(i)}</span><b>${n}</b><small>${l}</small></div>`).join("")}
+    </div>
+  </div>`;
+  document.querySelectorAll("#ld-scenarios .ld-scn").forEach((b) => b.classList.toggle("on", b.dataset.v === Land.scenario));
+}
+
+/* ================= دمو نقشه ================= */
+function ldMapList() { return LD_PLACES.filter((p) => Land.cat === "all" || p.cat === Land.cat); }
+function ldCatOf(id) { return LD_CATS.find((c) => c.id === id) || LD_CATS[0]; }
+function ldPaintMap() {
+  const list = ldMapList();
+  LD_CATS.forEach((c) => {
+    const el = document.getElementById("ld-cn-" + c.id);
+    if (el) el.textContent = gfa(c.id === "all" ? LD_PLACES.length : LD_PLACES.filter((p) => p.cat === c.id).length);
+  });
+  document.querySelectorAll("#ld-cats .ld-chip").forEach((b) => b.classList.toggle("on", b.dataset.v === Land.cat));
+  const cnt = document.getElementById("ld-map-count");
+  if (cnt) cnt.textContent = `${gfa(list.length)} مکان در این نما`;
+  const rows = document.getElementById("ld-places");
+  if (rows) rows.innerHTML = list.map((p) => {
+    const c = ldCatOf(p.cat);
+    return `<button class="ld-place ${Land.place === p.id ? "on" : ""}" data-ld="place" data-v="${p.id}" style="--hue:${c.c}">
+      <span class="ld-place-ico">${li(c.i)}</span>
+      <span class="ld-place-txt"><b>${gesc(p.n)}</b><small>${gesc(p.d)}</small></span>
+      <span class="ld-place-h">${gesc(p.h)}</span></button>`;
+  }).join("");
+  const pins = document.getElementById("ld-pins");
+  if (pins) pins.innerHTML = list.map((p) => {
+    const c = ldCatOf(p.cat);
+    const x = Math.max(2, Math.min(98, ((p.lng - LD_BBOX.w) / (LD_BBOX.e - LD_BBOX.w)) * 100));
+    const y = Math.max(2, Math.min(98, ((LD_BBOX.n - p.lat) / (LD_BBOX.n - LD_BBOX.s)) * 100));
+    return `<button class="ld-pin ${Land.place === p.id ? "on" : ""}" data-ld="place" data-v="${p.id}" style="--hue:${c.c};left:${x}%;top:${y}%" title="${gesc(p.n)}" aria-label="${gesc(p.n)}">${li(c.i)}</button>`;
+  }).join("");
+  const info = document.getElementById("ld-map-info");
+  if (info) {
+    const p = LD_PLACES.find((x) => x.id === Land.place);
+    if (!p) { info.classList.add("hidden"); info.innerHTML = ""; }
+    else {
+      const c = ldCatOf(p.cat);
+      info.classList.remove("hidden");
+      info.style.setProperty("--hue", c.c);
+      info.innerHTML = `<span class="ld-mi-ico">${li(c.i)}</span>
+        <div><b>${gesc(p.n)}</b><small>${gesc(p.d)} · ${gesc(p.h)}</small>
+        <em dir="ltr">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</em></div>
+        <button class="ld-mi-x" data-ld="place-close" aria-label="بستن">${li("x")}</button>`;
+    }
+  }
+}
+
+/* ================= دمو سرویس‌ها ================= */
+function ldBusState() {
+  const d = Land.transit;
+  if (!d.active) return { kind: "idle", title: "منتظر راه‌اندازی سرویس", note: "زمان‌بندی این خط هنوز اعلام نشده است.", pct: 0 };
+  if (d.eta <= 60) return { kind: "arriving", title: "در حال ورود…", note: "اتوبوس به توقفگاه نزدیک شده است.", pct: 1 };
+  return { kind: "scheduled", title: "اتوبوس بعدی", note: `سرویس هر ${gfa(Math.round(d.headway / 60))} دقیقه از مبدا حرکت می‌کند.`, pct: Math.max(0, Math.min(1, 1 - d.eta / d.headway)) };
+}
+function ldMetroNext(dir) {
+  const base = new Date(); base.setHours(0, 0, 0, 0);
+  const now = Date.now();
+  return LD_METRO_UI[dir].split(/\s+/).map((t) => { const [h, m] = t.split(":").map(Number); return base.getTime() + (h * 60 + m) * 60000; }).filter((t) => t > now).slice(0, 3);
+}
+function ldClock(ms) { const d = new Date(ms); return `${gfa(String(d.getHours()).padStart(2, "0"))}:${gfa(String(d.getMinutes()).padStart(2, "0"))}`; }
+function ldLeft(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${gfa(s)} ثانیه`;
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${gfa(m)} دقیقه` : `${gfa(Math.floor(m / 60))} ساعت و ${gfa(m % 60)} دقیقه`;
+}
+function ldPaintTransit() {
+  const box = document.getElementById("ld-tr-card"), ctl = document.getElementById("ld-tr-ctl");
+  if (!box || !ctl) return;
+  document.querySelectorAll(".ld-tr-seg button").forEach((b) => b.classList.toggle("on", b.dataset.v === Land.transit.mode));
+  if (Land.transit.mode === "metro") {
+    const dirs = [
+      { id: "sq", t: "به سمت قدس", s: "مسیر جنوب به شمال", c: "var(--ld-6)" },
+      { id: "qs", t: "به سمت صفه", s: "مسیر شمال به جنوب", c: "var(--ld-2)" },
+    ].map((d) => ({ ...d, up: ldMetroNext(d.id) }));
+    const live = dirs.filter((d) => d.up.length);
+    const near = live.slice().sort((a, b) => a.up[0] - b.up[0])[0];
+    box.innerHTML = `<div class="ld-mt">
+      <div class="ld-mt-badge">${li("train")}</div>
+      <b class="ld-mt-name">مترو دانشگاه</b>
+      <div class="ld-mt-meta"><span class="ld-mt-line">خط ۱ مترو اصفهان</span><span>برنامهٔ رسمی</span></div>
+      ${near ? `<div class="ld-mt-next" style="--hue:${near.c}">
+        <small>نزدیک‌ترین قطار · ${near.t}</small>
+        <div><b>${ldLeft(near.up[0] - Date.now())}</b><span>تا ایستگاه</span><em>${ldClock(near.up[0])}</em></div></div>`
+        : `<div class="ld-mt-none">سرویس هنوز وجود ندارد</div>`}
+      <div class="ld-mt-dirs">${dirs.map((d) => `<section style="--hue:${d.c}">
+        <header><i></i><div><b>${d.t}</b><small>${d.s}</small></div></header>
+        ${d.up.length ? `<div class="ld-mt-times">${d.up.slice(0, 2).map((t, i) => `<span class="${i === 0 ? "first" : ""}">${ldClock(t)}</span>`).join("")}</div>` : `<div class="ld-mt-off">سرویس هنوز وجود ندارد</div>`}
+      </section>`).join("")}</div>
+      <div class="ld-mt-rail">${["آزادی", "دانشگاه", "کارگر", "کوی امام"].map((s) => `<span class="${s === "دانشگاه" ? "here" : ""}"><i></i><b>${s}</b></span>`).join("")}</div>
+    </div>`;
+    ctl.innerHTML = `<div class="ld-ctl-note">${li("clock2")}<div><b>جدول رسمی بهره‌برداری</b>
+      <p>زمان‌ها مستقیماً از جدول خط ۱ مترو اصفهان برای ایستگاه دانشگاه خوانده می‌شوند و هر ثانیه به‌روز می‌شوند.</p></div></div>
+      <div class="ld-ctl-stats">
+        <div><b>${gfa(LD_METRO_UI.sq.split(" ").length)}</b><span>سرویس روزانه به سمت قدس</span></div>
+        <div><b>${gfa(LD_METRO_UI.qs.split(" ").length)}</b><span>سرویس روزانه به سمت صفه</span></div>
+        <div><b>۴</b><span>ایستگاه پوشش‌داده‌شده</span></div>
+      </div>
+      <button class="ld-btn ld-btn-sm ld-btn-block" data-ld-go="login">${li("lock")} دیدن همهٔ ایستگاه‌ها</button>`;
+    return;
+  }
+  const st = ldBusState(), d = Land.transit;
+  const mm = String(Math.floor(Math.max(0, d.eta) / 60)).padStart(2, "0");
+  const ss = String(Math.max(0, d.eta) % 60).padStart(2, "0");
+  box.innerHTML = `<div class="ld-bus s-${st.kind}">
+    <div class="ld-bus-badge"><b>۴</b><small>توقفگاه</small></div>
+    <b class="ld-bus-name">توقفگاه ۴ — علوم تربیتی</b>
+    <div class="ld-bus-meta"><span class="ld-bus-code">توقفگاه ۴</span><span>۱ خط سرویس</span><span>هر ${gfa(Math.round(d.headway / 60))} دقیقه</span></div>
+    <div class="ld-bus-arr">
+      <span class="ld-bus-ico">${li(st.kind === "arriving" ? "flame" : st.kind === "idle" ? "clock" : "bus")}</span>
+      <div class="ld-bus-txt"><b>${st.title}</b><small>${st.note}</small></div>
+      ${st.kind === "idle" ? "" : `<div class="ld-bus-clock"><b>${st.kind === "arriving" ? gfa(Math.max(0, d.eta)) : gfa(mm) + ":" + gfa(ss)}</b><small>${st.kind === "arriving" ? "ثانیه" : "مانده"}</small></div>`}
+    </div>
+    <div class="ld-road" style="--prog:${st.pct.toFixed(3)}">
+      <i class="ld-road-line"></i><i class="ld-road-flow"></i>
+      <span class="ld-mark ld-origin"></span><span class="ld-mark ld-stop"></span>
+      <span class="ld-bus-move">${li("bus")}</span>
+    </div>
+    <div class="ld-road-cap"><span>این ایستگاه</span><span>${st.kind === "idle" ? "سرویسی در راه نیست" : st.kind === "arriving" ? "در حال ورود" : "در مسیر"}</span><span>مبدا</span></div>
+  </div>`;
+  ctl.innerHTML = `<div class="ld-ctl-row"><label for="ld-eta">زمان تا رسیدن</label><output id="ld-eta-out">${d.active ? (d.eta <= 60 ? `${gfa(Math.max(0, d.eta))} ثانیه` : `${gfa(Math.round(d.eta / 60))} دقیقه`) : "بدون سرویس"}</output></div>
+    <input type="range" id="ld-eta" class="ld-range" min="0" max="20" step="1" value="${Math.round(d.eta / 60)}" aria-label="دقیقه تا رسیدن">
+    <div class="ld-ctl-presets">
+      <button class="ld-chip" data-ld="preset" data-v="0" style="--hue:var(--ld-3)">${li("flame")}<span>در حال ورود</span></button>
+      <button class="ld-chip" data-ld="preset" data-v="5" style="--hue:var(--ld-2)">${li("clock")}<span>۵ دقیقه</span></button>
+      <button class="ld-chip" data-ld="preset" data-v="14" style="--hue:var(--ld-1)">${li("timer")}<span>۱۴ دقیقه</span></button>
+      <button class="ld-chip" data-ld="preset" data-v="off" style="--hue:var(--ld-4)">${li("moon")}<span>بدون سرویس</span></button>
+    </div>
+    <div class="ld-ctl-row2">
+      <button class="ld-btn ld-btn-sm" data-ld="play">${li(d.playing ? "pause" : "play")} ${d.playing ? "توقف زمان" : "ادامهٔ زمان"}</button>
+      <button class="ld-btn ld-btn-sm" data-ld="reset">${li("refresh")} بازنشانی</button>
+    </div>
+    <div class="ld-legend"><span class="lg-ok"></span>در حال ورود<span class="lg-info"></span>در راه<span class="lg-warn"></span>منتظر اعزام</div>`;
+  const sl = document.getElementById("ld-eta");
+  if (sl) sl.addEventListener("input", () => { Land.transit.active = true; Land.transit.eta = (+sl.value) * 60; Land.transit.playing = false; ldPaintTransit(); });
+}
+
+/* ================= کتابخانه ================= */
+function ldPaintResources() {
+  const box = document.getElementById("ld-res"); if (!box) return;
+  const list = LD_RESOURCES.filter((r) => Land.resFilter === "all" || r.tp === Land.resFilter);
+  document.querySelectorAll("#ld-res-chips .ld-chip").forEach((b) => b.classList.toggle("on", b.dataset.v === Land.resFilter));
+  box.innerHTML = list.length ? list.map((r, k) => {
+    const my = Land.resRated[r.id] || 0;
+    return `<article class="ld-res rv" style="--hue:${r.hue};--i:${k % 3}">
+      <div class="ld-res-top"><span class="ld-res-ico">${li(r.tp === "ویدیو" ? "video" : r.tp === "کد" ? "code" : "book")}</span>
+        <span class="ld-res-tag">${r.tp}</span></div>
+      <b>${gesc(r.t)}</b>
+      <small class="ld-res-c">${gesc(r.c)} · ${gesc(r.by)}</small>
+      <div class="ld-res-rate">
+        <span class="ld-res-avg">${gfa(r.r.toFixed(1).replace(".", "٫"))}</span>
+        <span class="ld-stars" data-stars="${r.id}">${[1, 2, 3, 4, 5].map((s) => `<button data-ld="rate" data-id="${r.id}" data-v="${s}" class="${s <= (my || Math.round(r.r)) ? "on" : ""}" aria-label="امتیاز ${gfa(s)}">★</button>`).join("")}</span>
+        <span class="ld-res-n">${gfa(r.n + (my ? 1 : 0))} رأی</span>
+      </div>
+      ${my ? `<div class="ld-res-my">${li("check-circle")} امتیاز شما: ${gfa(my)}</div>` : ""}
+    </article>`;
+  }).join("") : `<div class="ld-res-empty">${li("search")} منبعی در این دسته نیست</div>`;
+  ldObserveReveal();
+}
+
+/* ================= نظرها ================= */
+function ldPaintVoice() {
+  const box = document.getElementById("ld-voice"); if (!box) return;
+  const [name, role, text, hue] = LD_VOICES[Land.voice];
+  box.innerHTML = `<figure class="ld-vq" style="--hue:${hue}">
+    <span class="ld-vq-mark">${li("quote")}</span>
+    <blockquote>${gesc(text)}</blockquote>
+    <figcaption><span class="ld-vq-ava">${gesc(name.trim().charAt(0))}</span>
+      <span><b>${gesc(name)}</b><small>${gesc(role)}</small></span></figcaption>
+  </figure>`;
+  document.querySelectorAll("#ld-dots button").forEach((b, i) => b.classList.toggle("on", i === Land.voice));
+}
+function ldSetVoice(i) {
+  Land.voice = (i + LD_VOICES.length) % LD_VOICES.length;
+  ldPaintVoice();
+}
+
+/* ================= تیک ================= */
+function ldTick() {
+  ldHeroTick();
+  if (Land.transit.mode === "metro") { ldPaintTransit(); return; }
+  const d = Land.transit;
+  if (d.playing && d.active) {
+    d.eta -= 1;
+    if (d.eta <= -20) d.eta = d.headway;
+    const sl = document.getElementById("ld-eta");
+    if (sl && document.activeElement !== sl) sl.value = String(Math.max(0, Math.min(20, Math.round(d.eta / 60))));
+    const st = ldBusState();
+    const cd = document.querySelector("#ld-tr-card .ld-bus-clock b");
+    if (cd) cd.textContent = st.kind === "arriving" ? gfa(Math.max(0, d.eta)) : gfa(String(Math.floor(Math.max(0, d.eta) / 60)).padStart(2, "0")) + ":" + gfa(String(Math.max(0, d.eta) % 60).padStart(2, "0"));
+    const out = document.getElementById("ld-eta-out");
+    if (out) out.textContent = d.eta <= 60 ? `${gfa(Math.max(0, d.eta))} ثانیه` : `${gfa(Math.round(d.eta / 60))} دقیقه`;
+    const road = document.querySelector("#ld-tr-card .ld-road");
+    if (road) road.style.setProperty("--prog", st.pct.toFixed(3));
+    const card = document.querySelector("#ld-tr-card .ld-bus");
+    if (card && !card.classList.contains("s-" + st.kind)) ldPaintTransit();
+  }
+}
+
+/* ================= ورود ================= */
+function landErr(key, msg) {
+  const f = document.querySelector(`[data-lf="${key}"]`); if (!f) return !msg;
+  f.classList.toggle("bad", !!msg);
+  const e = f.querySelector(".ld-err"); if (e) e.textContent = msg || "";
+  return !msg;
+}
+function landAlert(msg) {
+  const a = document.getElementById("ld-alert"); if (!a) return;
+  if (msg) { a.textContent = msg; a.classList.remove("hidden"); } else a.classList.add("hidden");
+}
+function landBusy(on) {
+  Land.busy = on;
+  const b = document.getElementById("ld-submit"); if (!b) return;
+  b.disabled = on;
+  b.querySelector(".ld-spin").classList.toggle("hidden", !on);
+  document.getElementById("ld-submit-label").textContent = on ? "در حال ورود…" : (Land.tab === "admin" ? "ورود ادمین" : "ورود به دستیار");
+  document.querySelectorAll("#ld-form input").forEach((i) => { i.disabled = on; });
+}
+async function landSubmit(e) {
+  e.preventDefault();
+  if (Land.busy) return;
+  landAlert("");
+  const val = (id) => (document.getElementById(id)?.value || "").trim();
+  if (Land.tab === "student") {
+    const u = val("ld-user"), p = document.getElementById("ld-pass")?.value || "";
+    let ok = landErr("user", u ? "" : "شماره دانشجویی را وارد کن");
+    if (u && !/^\d{6,12}$/.test(u)) ok = landErr("user", "شماره دانشجویی فقط عدد است") && ok;
+    ok = landErr("pass", p ? "" : "رمز عبور را وارد کن") && ok;
+    if (!ok) return;
+    landBusy(true);
+    try {
+      const r = await api("/auth/login", { method: "POST", body: JSON.stringify({
+        lms_username: u, lms_password: p,
+        quera_username: Land.quera ? val("ld-quser") : "",
+        quera_password: Land.quera ? (document.getElementById("ld-qpass")?.value || "") : "",
+      })});
+      if (r.ok) { localStorage.setItem("auth:lastUser", u); await landEnter(r.full_name); }
+      else { landAlert(r.error || "ورود ناموفق بود"); landBusy(false); }
+    } catch (err) { landAlert(err.message || "خطای ارتباط با سرور"); landBusy(false); }
+  } else {
+    const u = val("ld-auser"), p = document.getElementById("ld-apass")?.value || "";
+    let ok = landErr("auser", u ? "" : "نام کاربری را وارد کن");
+    ok = landErr("apass", p ? "" : "رمز عبور را وارد کن") && ok;
+    if (!ok) return;
+    landBusy(true);
+    try {
+      const r = await api("/auth/local-login", { method: "POST", body: JSON.stringify({ username: u, password: p }) });
+      if (r.ok) await landEnter(r.full_name, true);
+      else { landAlert(r.error || "ورود ادمین ناموفق"); landBusy(false); }
+    } catch (err) { landAlert(err.message || "خطای ارتباط با سرور"); landBusy(false); }
+  }
+}
+async function landEnter(name, admin) {
+  ldTeardown();
+  document.body.classList.remove("is-public");
+  if (typeof refreshUserBox === "function") await refreshUserBox();
+  if (typeof toast === "function") toast(`✅ خوش آمدید${name ? "، " + name : ""}`);
+  const target = admin ? "#/admin" : "#/";
+  if (location.hash === target || (target === "#/" && (location.hash === "" || location.hash === "#"))) renderPage(admin ? "admin" : "");
+  else location.hash = target;
+  if (typeof maybeAutoSync === "function" && !admin) maybeAutoSync();
+}
+
+/* ================= اتصال ================= */
+function ldObserveReveal() {
+  if (!("IntersectionObserver" in window)) { document.querySelectorAll(".ld .rv").forEach((e) => e.classList.add("is-in")); return; }
+  if (!Land.reveal) {
+    Land.reveal = new IntersectionObserver((es) => {
+      es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-in"); Land.reveal.unobserve(en.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+  }
+  document.querySelectorAll(".ld .rv:not(.is-in)").forEach((e) => Land.reveal.observe(e));
+}
+function ldCountUp() {
+  if (Land.counted) return; Land.counted = true;
+  document.querySelectorAll("#ld-numbers b[data-count]").forEach((el) => {
+    const target = +el.dataset.count, t0 = performance.now(), dur = 1100;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      el.textContent = gfa(Math.round(target * e));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function ldMovePill(id) {
+  const pill = document.getElementById("ld-pill");
+  const link = document.querySelector(`#ld-links [data-ld-go="${id}"]`);
+  if (!pill || !link) { if (pill) pill.style.opacity = "0"; return; }
+  const nav = document.getElementById("ld-links");
+  const r = link.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+  pill.style.opacity = "1";
+  pill.style.width = r.width + "px";
+  pill.style.transform = `translateX(${r.left - nr.left}px)`;
+}
+function ldBind() {
+  const nav = document.getElementById("ld-nav");
+  const bar = document.getElementById("ld-progress");
+  Land.onScroll = () => {
+    if (nav) nav.classList.toggle("is-stuck", window.scrollY > 14);
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (bar) bar.style.width = `${max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0}%`;
+  };
+  window.addEventListener("scroll", Land.onScroll, { passive: true });
+  Land.onScroll();
+
+  const stage = document.getElementById("ld-stage-in");
+  if (stage && window.matchMedia("(hover:hover)").matches) {
+    let tx = 0, ty = 0, cx = 0, cy = 0;
+    Land.onPointer = (e) => {
+      const w = window.innerWidth, h = window.innerHeight;
+      tx = (e.clientX / w - 0.5) * 2; ty = (e.clientY / h - 0.5) * 2;
+      if (!Land.raf) Land.raf = requestAnimationFrame(loop);
+    };
+    const loop = () => {
+      cx += (tx - cx) * 0.08; cy += (ty - cy) * 0.08;
+      stage.style.setProperty("--rx", (-cy * 6).toFixed(2) + "deg");
+      stage.style.setProperty("--ry", (cx * 8).toFixed(2) + "deg");
+      stage.querySelectorAll("[data-depth]").forEach((el) => {
+        const d = +el.dataset.depth;
+        el.style.setProperty("--px", (-cx * d).toFixed(1) + "px");
+        el.style.setProperty("--py", (-cy * d * 0.6).toFixed(1) + "px");
+      });
+      if (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) Land.raf = requestAnimationFrame(loop);
+      else Land.raf = 0;
+    };
+    window.addEventListener("pointermove", Land.onPointer, { passive: true });
+  }
+
+  if ("IntersectionObserver" in window) {
+    Land.spy = new IntersectionObserver((es) => {
+      es.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const id = en.target.dataset.ldSec;
+        document.querySelectorAll("#ld-links [data-ld-go]").forEach((a) => a.classList.toggle("on", a.dataset.ldGo === id));
+        ldMovePill(id);
+        if (id === "hero") ldCountUp();
+      });
+    }, { rootMargin: "-96px 0px -55% 0px" });
+    document.querySelectorAll("[data-ld-sec]").forEach((el) => Land.spy.observe(el));
+    const nums = document.getElementById("ld-numbers");
+    if (nums) {
+      const o = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) { ldCountUp(); o.disconnect(); } }); }, { threshold: 0.3 });
+      o.observe(nums);
+    }
+  } else { ldCountUp(); }
+  ldObserveReveal();
+  setTimeout(() => ldMovePill("hero"), 60);
+
+  const form = document.getElementById("ld-form");
+  if (form) form.addEventListener("submit", landSubmit);
+  const voices = document.getElementById("ld-voices");
+  if (voices) {
+    voices.addEventListener("pointerenter", () => { Land.voicePaused = true; });
+    voices.addEventListener("pointerleave", () => { Land.voicePaused = false; });
+  }
+  window.addEventListener("resize", () => {
+    const on = document.querySelector("#ld-links a.on");
+    ldMovePill(on ? on.dataset.ldGo : "hero");
+  }, { passive: true });
+}
+function landWire() {
+  if (Land.wired) return; Land.wired = true;
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-ld-go]");
+    if (go) {
+      e.preventDefault();
+      document.getElementById("ld-sheet")?.classList.add("hidden");
+      const el = document.getElementById("ld-" + go.dataset.ldGo);
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 86, behavior: "smooth" });
+      if (go.dataset.ldGo === "login") setTimeout(() => document.getElementById("ld-user")?.focus(), 600);
+      return;
+    }
+    const el = e.target.closest("[data-ld]"); if (!el) return;
+    const act = el.dataset.ld, v = el.dataset.v;
+    if (act === "menu") { document.getElementById("ld-sheet")?.classList.toggle("hidden"); return; }
+    if (act === "theme") {
+      const next = document.body.dataset.theme === "dark" ? "light" : "dark";
+      if (typeof setTheme === "function") setTheme(next); else document.body.dataset.theme = next;
+      el.innerHTML = li(next === "dark" ? "sun" : "moon"); return;
+    }
+    if (act === "scn") { Land.scenario = v; ldPaintInsight(); return; }
+    if (act === "cat") { Land.cat = v; Land.place = null; ldPaintMap(); return; }
+    if (act === "place") { Land.place = Land.place === v ? null : v; ldPaintMap(); return; }
+    if (act === "place-close") { Land.place = null; ldPaintMap(); return; }
+    if (act === "trmode") { Land.transit.mode = v; ldPaintTransit(); return; }
+    if (act === "res") { Land.resFilter = v; ldPaintResources(); return; }
+    if (act === "rate") {
+      const id = el.dataset.id; Land.resRated[id] = +v; ldPaintResources();
+      if (typeof toast === "function") toast(`⭐ امتیاز ${gfa(v)} ثبت شد`);
+      return;
+    }
+    if (act === "voice") { ldSetVoice(Land.voice + (+v)); return; }
+    if (act === "vdot") { ldSetVoice(+v); return; }
+    if (act === "preset") {
+      if (v === "off") { Land.transit.active = false; Land.transit.playing = false; }
+      else { Land.transit.active = true; Land.transit.eta = (+v) * 60; Land.transit.playing = +v > 0; }
+      ldPaintTransit(); return;
+    }
+    if (act === "play") { Land.transit.playing = !Land.transit.playing; if (Land.transit.playing) Land.transit.active = true; ldPaintTransit(); return; }
+    if (act === "reset") { Land.transit = { mode: "bus", eta: 300, active: true, playing: true, headway: 720 }; ldPaintTransit(); return; }
+    if (act === "tab") {
+      Land.tab = v;
+      document.querySelectorAll(".ld-tab").forEach((b) => { const on = b.dataset.v === v; b.classList.toggle("is-on", on); b.setAttribute("aria-selected", on); });
+      document.getElementById("ld-student").classList.toggle("hidden", v !== "student");
+      document.getElementById("ld-admin").classList.toggle("hidden", v !== "admin");
+      document.getElementById("ld-submit-label").textContent = v === "admin" ? "ورود ادمین" : "ورود به دستیار";
+      landAlert(""); return;
+    }
+    if (act === "eye") {
+      const i = document.getElementById(el.dataset.t); if (!i) return;
+      const show = i.type === "password"; i.type = show ? "text" : "password";
+      el.innerHTML = li(show ? "moon" : "eye"); return;
+    }
+  });
+  document.addEventListener("click", (e) => {
+    const q = e.target.closest("#ld-quera-btn"); if (!q) return;
+    Land.quera = !Land.quera;
+    document.getElementById("ld-quera").classList.toggle("hidden", !Land.quera);
+    q.classList.toggle("is-on", Land.quera);
+    q.setAttribute("aria-expanded", String(Land.quera));
+  });
+  document.addEventListener("pointerover", (e) => {
+    const b = e.target.closest(".ld-stars button"); if (!b) return;
+    const box = b.closest(".ld-stars"), n = +b.dataset.v;
+    box.querySelectorAll("button").forEach((x) => x.classList.toggle("hov", +x.dataset.v <= n));
+  });
+  document.addEventListener("pointerout", (e) => {
+    const box = e.target.closest(".ld-stars"); if (!box || box.contains(e.relatedTarget)) return;
+    box.querySelectorAll("button").forEach((x) => x.classList.remove("hov"));
+  });
+}
+landWire();
+
 // ---------- Router ----------
 
 function currentRoute() {
@@ -9406,6 +10798,7 @@ function currentRoute() {
 
 function setPageTitle(route) {
   let page = route;
+  if (route === "quera-courses") page = "quera";
   if (route.startsWith("course/")) page = "course";
   else if (route.startsWith("library")) page = "library";
   $("#page-title").textContent =
@@ -9415,6 +10808,7 @@ function setPageTitle(route) {
       : route.startsWith("library/")
         ? "کتابخانه"
         : "داشبورد");
+  document.title = `${$("#page-title").textContent} · UImate`;      
   document.querySelectorAll(".nav-item").forEach((el) => {
     el.classList.toggle("active", el.dataset.page === page);
   });
@@ -9432,11 +10826,15 @@ function loadingSkeleton() {
 async function renderPage(route) {
   filterQuery = "";
   renderFilteredList = null;
+  const PUBLIC_ROUTES = ["welcome", "help", "about"];
+  const authed = window._authIsLoggedIn === true;
+  if (!authed && !PUBLIC_ROUTES.includes(route)) route = "welcome";
+  document.body.classList.toggle("is-public", !authed);
   setPageTitle(route);
   try {
     window.__crsTeardown?.(); window.__mapTeardown?.(); window.__dashTeardown?.();
     window.__chgTeardown?.(); window.__walTeardown?.(); window.__cntTeardown?.();
-    window.__supTeardown?.(); window.__docTeardown?.();
+    window.__supTeardown?.(); window.__docTeardown?.(); window.__landTeardown?.();
   } catch (_) {}
   contentEl.innerHTML = loadingSkeleton();
   try {
@@ -9456,6 +10854,7 @@ async function renderPage(route) {
       await renderLibraryCourse(decodeURIComponent(route.slice("library/".length)));
     } else {
       const fn = {
+        welcome: renderLanding,
         dashboard: renderDashboard,
         courses: renderCourses,
         assignments: renderAssignments,
@@ -9473,6 +10872,7 @@ async function renderPage(route) {
         support: renderSupport,
         map: renderMap,
         library: renderLibraryCourses,
+        "quera-courses": renderQueraCourses,
       }[route] || renderDashboard;
       await fn();
     }
@@ -9535,6 +10935,7 @@ document.querySelectorAll(".nav-item").forEach((el) => {
       listenSyncEvents();
     }
   } catch (_) {}
+  uimateBrandSync(); uimateChrome();
 })();
 // PWA: ثبت Service Worker
 if ("serviceWorker" in navigator) {

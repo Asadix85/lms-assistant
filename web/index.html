@@ -10,8 +10,21 @@
   <meta name="apple-mobile-web-app-title" content="دستیار LMS" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/static/img/ui-logo.png" />
-  <title>دستیار LMS — نسخه وب</title>
-  <link rel="icon" type="image/png" href="/static/img/ui-logo.png" />
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="alternate icon" href="/static/img/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="alternate icon" href="/static/img/icons/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/static/img/icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="/static/img/icons/apple-touch-icon-152.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="/static/img/icons/apple-touch-icon-167.png">
+  <link rel="mask-icon" href="/static/img/uimate-mono.svg" color="#1257cf">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <meta name="theme-color" content="#f3f6fb">
+  <meta name="application-name" content="UImate">
+  <meta name="apple-mobile-web-app-title" content="UImate">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="msapplication-TileColor" content="#0a2242">
+  <meta name="msapplication-TileImage" content="/static/img/icons/mstile-150.png">
   <link rel="stylesheet" href="/static/css/style.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -24,12 +37,14 @@
   <!-- ===== Sidebar ===== -->
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true"><img src="/static/img/ui-logo.png" alt="لوگوی دانشگاه اصفهان" /></span>
-      <div class="brand-text">
-        <h1>LMS Assistant</h1>
-        <small>دانشگاه اصفهان</small>
-      </div>
-      <button id="btn-close-sidebar" class="btn btn-ghost btn-icon" title="بستن منو" aria-label="بستن منو">✕</button>
+      <a class="brand-hit" href="#/" aria-label="UImate — داشبورد">
+        <span class="um-tile um-brand" id="brand-mark"></span>
+        <span class="um-lockup-txt">
+          <span class="um-word" role="img" aria-label="UImate">U<span class="um-i">ı<i aria-hidden="true"></i></span>mate</span>
+          <small>دانشگاه اصفهان</small>
+        </span>
+      </a>
+      <button class="btn btn-ghost btn-icon" id="btn-close-sidebar" aria-label="بستن منو">✕</button>
     </div>
 
     <nav class="nav">
@@ -136,7 +151,7 @@
     <div class="sidebar-footer">
       <button id="btn-sync" class="btn btn-primary btn-block btn-sync">
         <span class="sync-spinner hidden"></span>
-        <span class="btn-sync-label">🔄 همگام‌سازی</span>
+        <span class="btn-sync-label">همگام‌سازی</span>
       </button>
       <div id="sync-progress" class="sync-progress hidden">
         <div class="progress-track"><div id="sync-bar" class="progress-bar"></div></div>
@@ -255,7 +270,7 @@
 
   <p class="mm-section muted" style="font-size:.8rem;opacity:.75;margin-top:1rem">خروجی‌ها</p>
   <div class="mm-grid">
-    <a href="/api/calendar.ics" class="mm-tile" style="--c:#059669" download="lms-assistant.ics">
+    <a href="/api/calendar.ics" class="mm-tile" style="--c:#059669" download="uimate.ics">
       <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></span>
       <span class="mm-label">دانلود ICS</span>
       <small>تقویم گوشی / گوگل</small>

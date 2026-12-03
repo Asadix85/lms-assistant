@@ -1,0 +1,24 @@
+{
+  "upsert": {
+    "p_d3b06a72e5": {
+      "id": "p_d3b06a72e5",
+      "cat": "gate",
+      "name": "درب شرقی",
+      "lat": 32.616431,
+      "lng": 51.663472,
+      "desc": "",
+      "hours": "",
+      "tags": [],
+      "lines": [],
+      "aliases": [],
+      "stop_code": "",
+      "headway": 0,
+      "service_start": "",
+      "service_end": "",
+      "origin_offset": 0
+    }
+  },
+  "delete": [
+    "p_gate_kargar"
+  ]
+}

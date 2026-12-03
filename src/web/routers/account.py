@@ -55,7 +55,7 @@ async def export_my_data(request: Request):
     return Response(
         content=body,
         media_type="application/json; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="lms-my-data.json"'},
+        headers={"Content-Disposition": 'attachment; filename="uimate-my-data.json"'},
     )
 
 
