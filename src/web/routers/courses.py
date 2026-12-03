@@ -961,7 +961,7 @@ async def export_calendar_ics(request: Request):
         content=body,
         media_type="text/calendar; charset=utf-8",
         headers={
-            "Content-Disposition": 'attachment; filename="lms-assistant.ics"',
+            "Content-Disposition": 'attachment; filename="uimate.ics"',
             "Cache-Control": "no-store",
         },
     )

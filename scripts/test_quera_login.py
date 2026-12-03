@@ -1,79 +1,90 @@
-"""تست لاگین کوئرا با تاخیر (برای جلوگیری از Rate Limit)."""
+"""ورود به کوئرا با کوکی نشست و استخراج تکالیف."""
 
-import time
+from pathlib import Path
+import httpx
 from loguru import logger
-from src.core.quera_client import QueraHttpClient
 
-# 👇 اطلاعات لاگین خود را اینجا وارد کنید
-IDENTIFIER = "4043613005"
-PASSWORD = "580813850928Ma"
+from src.parsers.quera import QueraParser
 
-def main():
-    logger.info("شروع تست لاگین کوئرا (با تاخیر)...")
+# 👇 کوکی‌های خود را از مرورگر کپی کنید
+SESSION_ID = "jmwo1ck1ir6ttc9ue6lo3ya1995p6idg"
+USER_ID = "750b6a3e-a789-4530-b0c0-cd0b2de0c6c2"  # از تصویر مرورگر شما
 
-    client = QueraHttpClient()
+DEBUG_HTML = Path("debug_quera_course.html")
 
-    # ۱. دریافت CSRF
-    logger.info("۱. دریافت CSRF...")
-    login_page = client.get("/accounts/login")
 
-    csrf_token = None
-    for name in ["csrftoken", "csrf_token"]:
-        csrf_token = client.cookies.get(name)
-        if csrf_token:
-            break
+def main() -> None:
+    logger.info("شروع استخراج تکالیف کوئرا با کوکی...")
 
-    if not csrf_token:
-        import re
-        match = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', login_page.text)
-        if match:
-            csrf_token = match.group(1)
+    # ۱. تنظیم کوکی‌ها با نام صحیح
+    cookies = httpx.Cookies()
+    cookies.set("session_id", SESSION_ID, domain=".quera.org")
+    cookies.set("USER_ID", USER_ID, domain=".quera.org")
 
-    if not csrf_token:
-        logger.error("❌ CSRF پیدا نشد.")
-        return
+    # ۲. ایجاد کلاینت با کوکی‌ها
+    client = httpx.Client(
+        base_url="https://quera.org",
+        cookies=cookies,
+        follow_redirects=True,
+        timeout=30.0,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/120.0.0.0 Safari/537.36"
+            ),
+            "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+        },
+    )
 
-    logger.success(f"✅ CSRF: {csrf_token[:20]}...")
+    try:
+        # ۳. تست اعتبار کوکی با /course (طبق تصویر شما)
+        logger.info("بررسی اعتبار کوکی با /course ...")
+        r = client.get("/course")
+        
+        if "/accounts/login" in str(r.url):
+            logger.error("❌ کوکی نامعتبر است یا منقضی شده.")
+            return
+        
+        if r.status_code != 200:
+            logger.error(f"❌ وضعیت غیرمنتظره: {r.status_code}")
+            return
 
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json, text/plain, */*",
-        "X-CSRFToken": csrf_token,
-        "Referer": "https://quera.org/accounts/login",
-        "Origin": "https://quera.org",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    }
+        logger.success("✅ ورود با کوکی موفق بود.")
+        
+        # ۴. ذخیره HTML برای دیباگ
+        DEBUG_HTML.write_text(r.text, encoding="utf-8")
+        logger.info(f"HTML در {DEBUG_HTML} ذخیره شد.")
 
-    # ۲. ساختارهای مختلف با تاخیر ۵ ثانیه
-    payloads = [
-        {"identifier": IDENTIFIER},
-        {"email": IDENTIFIER},
-        {"username": IDENTIFIER},
-        {"identifier": IDENTIFIER, "preferred_process": "password"},
-        {"email": IDENTIFIER, "preferred_process": "password"},
-    ]
+        # ۵. پارس کردن
+        parser = QueraParser()
+        assignments = parser.parse_course_page(r.text)
 
-    for i, payload in enumerate(payloads):
-        if i > 0:
-            logger.info("⏳ صبر ۵ ثانیه برای جلوگیری از Rate Limit...")
-            time.sleep(5)
+        print("=" * 60)
+        print(f"🎯 {len(assignments)} تمرین پیدا شد")
+        print("=" * 60)
 
-        logger.info(f"تلاش {i+1}: {payload}")
-        try:
-            r = client.post("/accounts/api/login/", json=payload, headers=headers)
-            logger.info(f"پاسخ: {r.status_code} - {r.text[:200]}")
+        for i, a in enumerate(assignments):
+            print(f"\n[{i+1}] {a.name}")
+            print(f"    🆔 {a.id}")
+            print(f"    📚 {a.course_name}")
+            print(f"    ⏰ ددلاین: {a.finish_time}")
+            print(
+                f"    📅 {a.days_left} روز مانده"
+                if a.days_left >= 0
+                else "    ⚠️ گذشت"
+            )
+            print(f"    📋 {a.submitted_count}/{a.problems_count} سؤال انجام‌شده")
 
-            if r.status_code == 200:
-                logger.success(f"✅✅ موفق! payload: {payload}")
-                logger.success(f"پاسخ کامل: {r.json()}")
-                return
-            elif r.status_code == 429:
-                logger.warning("⏳ بلاک شدیم. ۱۰ ثانیه صبر می‌کنیم...")
-                time.sleep(10)
-        except Exception as e:
-            logger.warning(f"خطا: {e}")
+            for p in a.problems[:3]:
+                status = "✅" if p.is_submitted else "⏳"
+                print(f"        {status} {p.name} ({p.id})")
+            if len(a.problems) > 3:
+                print(f"        ... و {len(a.problems) - 3} سؤال دیگر")
 
-    logger.error("❌ هیچ‌کدام از ساختارها کار نکرد.")
+    finally:
+        client.close()
+
 
 if __name__ == "__main__":
     main()

@@ -37,6 +37,8 @@ class Place:
     origin_offset: int = 0
     group: str = ""
     inst: str = ""
+    line_order: int = -1
+    headway_peak: int = 0
 
     def as_dict(self) -> dict:
         return {
@@ -48,7 +50,9 @@ class Place:
             "stop_code": self.stop_code, "headway": int(self.headway),
             "service_start": self.service_start, "service_end": self.service_end,
             "origin_offset": int(self.origin_offset),
-            "group": self.group, "inst": self.inst,            
+            "group": self.group, "inst": self.inst,        
+            "line_order": int(self.line_order),
+            "headway_peak": int(self.headway_peak),    
         }
 
 
@@ -483,18 +487,22 @@ PLACES: tuple[Place, ...] = (
           ("شهری", "سرپوشیده"), (), ("علوم پزشکی",), "", 0, "", "", 0),
 
     # ── مترو ──────────────────────────────────────────────────────────
-    Place("p_metro_ui", "metro", "ایستگاه مترو دانشگاه", 32.614866, 51.663536,
-          "نزدیک‌ترین ایستگاه مترو به دانشگاه؛ خروجی‌های شرقی و غربی.", "۶ تا ۲۲",
-          ("مترو", "خط ۱"), (), ("Daneshgah", "مترو دانشگاه")),
-    Place("p_metro_kargar", "metro", "ایستگاه مترو کارگر", 32.605240, 51.664281,
-          "ایستگاه مترو خیابان کارگر؛ خروجی‌های شرقی و غربی.", "۶ تا ۲۲",
-          ("مترو", "خط ۱"), (), ("Kargar",)),
     Place("p_metro_azadi", "metro", "ایستگاه مترو آزادی", 32.622152, 51.664498,
           "ایستگاه مترو میدان آزادی (دروازه شیراز)؛ خروجی جنوب‌شرقی و جنوب‌غربی.", "۶ تا ۲۲",
-          ("مترو", "خط ۱"), (), ("Azadi", "دروازه شیراز")),
+          ("مترو", "خط ۱"), (), ("Azadi", "دروازه شیراز"),
+          headway=12, headway_peak=8, service_start="06:00", service_end="22:00", line_order=0),
+    Place("p_metro_ui", "metro", "ایستگاه مترو دانشگاه", 32.614866, 51.663536,
+          "نزدیک‌ترین ایستگاه مترو به دانشگاه؛ خروجی‌های شرقی و غربی.", "۶ تا ۲۲",
+          ("مترو", "خط ۱"), (), ("Daneshgah", "مترو دانشگاه"),
+          headway=12, headway_peak=8, service_start="06:00", service_end="22:00", line_order=1),
+    Place("p_metro_kargar", "metro", "ایستگاه مترو کارگر", 32.605240, 51.664281,
+          "ایستگاه مترو خیابان کارگر؛ خروجی‌های شرقی و غربی.", "۶ تا ۲۲",
+          ("مترو", "خط ۱"), (), ("Kargar",),
+          headway=12, headway_peak=8, service_start="06:00", service_end="22:00", line_order=2),
     Place("p_metro_imam", "metro", "ایستگاه مترو کوی امام", 32.598487, 51.668229,
           "ایستگاه مترو کوی امام؛ خروجی‌های شمال‌غربی، شمال‌شرقی و جنوب‌شرقی.", "۶ تا ۲۲",
-          ("مترو", "خط ۱"), (), ("Kooye Emam", "کوی امام")),
+          ("مترو", "خط ۱"), (), ("Kooye Emam", "کوی امام"),
+          headway=12, headway_peak=8, service_start="06:00", service_end="22:00", line_order=3),
 )
 
 # ── گروه‌بندی و نهاد مالک (برای لوگو و بخش‌های تاشو) ─────────────────────
@@ -606,10 +614,8 @@ def to_python(rows: list[dict]) -> str:
             f'{_py_tuple(r.get("aliases"))},'
         )
         out.append(
-            f'          {_py_str(r.get("stop_code") or "")}, {int(r.get("headway") or 0)}, '
-            f'{_py_str(r.get("service_start") or "")}, {_py_str(r.get("service_end") or "")}, '
-            f'{int(r.get("origin_offset") or 0)}, '
-            f'{_py_str(r.get("group") or "")}, {_py_str(r.get("inst") or "")}),'
+            f'          {_py_str(r.get("group") or "")}, {_py_str(r.get("inst") or "")}, '
+            f'{int(r.get("line_order", -1))}, {int(r.get("headway_peak") or 0)}),'
         )
     out.append(")")
     return "\n".join(out)
