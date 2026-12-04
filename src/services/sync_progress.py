@@ -1,11 +1,8 @@
 """وضعیت پیشرفت Sync برای نمایش در UI."""
-
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-
-# وزن هر فاز برای محاسبه‌ی درصد کل
-# (مجموع = 1.0)
+# وزن هر فاز برای محاسبه‌ی درصد کل (مجموع = 1.0)
 PHASE_WEIGHTS: dict[str, float] = {
     "login": 0.08,
     "courses": 0.10,
@@ -23,58 +20,59 @@ class SyncProgress:
 
     # === فاز ===
     phase: str = "idle"
-    """نام فاز فعلی: idle, login, courses, contents, events, wall, members."""
-
+    """نام فاز فعلی: idle, login, courses, contents, events, wall, members, schedules."""
     phase_index: int = 0
-    """شماره‌ی فاز (0-based)."""
-
+    """شماره‌ی فاز در لیست فازهای فعال (0-based)."""
     total_phases: int = 6
     """تعداد کل فازها."""
+    enabled_phases: list[str] = field(default_factory=list)
+    """فازهای فعال این اجرا — مبنای محاسبهٔ درصد (وزن‌ها نرمال می‌شوند)."""
 
     # === آیتم ===
     current: int = 0
-    """آیتم فعلی در فاز."""
-
     total: int = 0
-    """کل آیتم‌های فاز."""
 
     # === متن ===
     message: str = ""
-    """پیام وضعیت (مثلاً 'در حال دریافت محتوا...')."""
 
     # === تغییرات زنده ===
     changes: dict[str, int] = field(default_factory=dict)
-    """تغییرات زنده: {'posts': 2, 'assignments': 1, ...}"""
 
     # === زمان ===
     elapsed: float = 0.0
-    """زمان سپری‌شده (ثانیه)."""
 
     # === محاسبات ===
-
     @property
     def percent(self) -> int:
-        """درصد کل (0-100) با وزن‌دهی فازها."""
+        """درصد کل (0-100) با وزن‌دهی فقط فازهای فعال."""
         if self.phase == "idle":
             return 0
         if self.phase == "done":
             return 100
+        enabled = self.enabled_phases or list(PHASE_WEIGHTS)
+        weights = [PHASE_WEIGHTS.get(p, 0.0) for p in enabled]
+        total_w = sum(weights) or 1.0
+        idx = self.phase_index if 0 <= self.phase_index < len(weights) else 0
+        done_w = sum(weights[:idx])
+        ratio = min(self.current / self.total, 1.0) if self.total > 0 else 0.0
+        return int(((done_w + weights[idx] * ratio) / total_w) * 100)
 
-        # بخش تمام‌شده = مجموع وزن فازهای قبلی
-        completed_weight = 0.0
-        for i, (name, weight) in enumerate(PHASE_WEIGHTS.items()):
-            if i < self.phase_index:
-                completed_weight += weight
+    @property
+    def eta_seconds(self) -> float:
+        """تخمین زمان باقی‌مانده بر اساس سرعت فعلی."""
+        p = self.percent
+        if p <= 0 or p >= 100 or self.elapsed <= 0:
+            return 0.0
+        return self.elapsed * (100 - p) / p
 
-        # بخش فعلی = وزن فاز فعلی × نسبت پیشرفت درون فاز
-        current_weight = PHASE_WEIGHTS.get(self.phase, 0.0)
-        if self.total > 0:
-            in_phase_ratio = min(self.current / self.total, 1.0)
-        else:
-            in_phase_ratio = 0.0
-
-        total = completed_weight + (current_weight * in_phase_ratio)
-        return int(total * 100)
+    @property
+    def eta_text(self) -> str:
+        s = int(self.eta_seconds)
+        if not s:
+            return ""
+        if s < 60:
+            return f"حدود {s} ثانیه مانده"
+        return f"حدود {s // 60} دقیقه و {s % 60} ثانیه مانده"
 
     @property
     def elapsed_text(self) -> str:
@@ -83,14 +81,13 @@ class SyncProgress:
             return f"{self.elapsed:.0f} ثانیه"
         minutes = int(self.elapsed // 60)
         seconds = int(self.elapsed % 60)
-        return f"{minutes}:{seconds:02d} دقیقه"
+        return f"{minutes} دقیقه و {seconds} ثانیه"
 
     @property
     def changes_text(self) -> str:
         """تغییرات زنده به صورت متن."""
         if not self.changes:
             return ""
-
         labels = {
             "courses": "درس",
             "contents": "فایل",
@@ -99,16 +96,13 @@ class SyncProgress:
             "assignments": "تکلیف",
             "members": "عضو",
         }
-
         parts = []
         for key, count in self.changes.items():
             if count > 0:
                 label = labels.get(key, key)
                 parts.append(f"{count} {label}")
-
         if not parts:
             return ""
-
         return "📢 " + "، ".join(parts) + " جدید"
 
 

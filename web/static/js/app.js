@@ -474,33 +474,46 @@ window.showLogin = showLogin;
 
 let authRole = "user";
 
+/* ---------- دروازهٔ احراز هویت: تا وضعیت ورود مشخص نشود، هیچ صفحه‌ای رندر نمی‌شود ---------- */
+let authSettled = false;
+let _authResolve;
+const authReady = new Promise((res) => { _authResolve = res; });
+function authMarkSettled() {
+  if (authSettled) return;
+  authSettled = true;
+  _authResolve();
+}
+function homeRoute() {
+  const dp = (window.LmsPrefs || {}).default_page || "dashboard";
+  return dp && dp !== "welcome" ? dp : "dashboard";
+}
+const authGate = () => Promise.race([authReady, new Promise((r) => setTimeout(r, 4000))]);
+
 async function refreshUserBox() {
-  try {
-    const st = await api("/auth/status");
-    authRole = st.role || "user";
-    window._authIsLoggedIn = !!st.lms_logged_in;
-    $("#user-name").textContent = st.full_name || st.username || "کاربر مهمان";
-    const initial = (st.full_name || st.username || "؟").trim().charAt(0);
-    $("#user-avatar").textContent = initial || "؟";
-    $("#user-status").textContent = st.lms_logged_in
+  let st = null;
+  try { st = await api("/auth/status"); } catch (_) { st = null; }
+
+  const logged = !!(st && st.lms_logged_in);
+  authRole = (st && st.role) || "user";
+  window.authIsLoggedIn = logged;
+
+  const name = (st && (st.full_name || st.username)) || "کاربر مهمان";
+  const nameEl = $("#user-name"), avaEl = $("#user-avatar"), statEl = $("#user-status");
+  if (nameEl) nameEl.textContent = name;
+  if (avaEl) avaEl.textContent = name.trim().charAt(0) || "؟";
+  if (statEl) {
+    statEl.textContent = logged
       ? (authRole === "admin" ? "ادمین · متصل به LMS" : "متصل به LMS")
       : "وارد نشده";
-    const adminNav = document.getElementById("nav-admin");
-    if (adminNav) {
-      adminNav.classList.toggle("hidden", !(st.lms_logged_in && authRole === "admin"));
-    }
-    if (!st.lms_logged_in) {
-      document.body.classList.add("is-public");
-      const r = currentRoute();
-      if (!["welcome", "help", "about"].includes(r)) location.hash = "#/welcome";
-      else renderPage(r);
-    } else {
-      document.body.classList.remove("is-public");
-      maybeAutoSync();
-    }
-  } catch (_) {
-    showLogin();
   }
+
+  const adminNav = document.getElementById("nav-admin");
+  if (adminNav) adminNav.classList.toggle("hidden", !(logged && authRole === "admin"));
+
+  document.body.classList.toggle("is-public", !logged);
+  authMarkSettled();
+  if (logged) maybeAutoSync();
+  return logged;
 }
 
 // ---------- Sync + SSE ----------
@@ -5236,7 +5249,7 @@ async function renderAbout() {
     <div class="doc-sec-body">
       <p>هر چیزی که اینجا می‌بینی، حاصل حرف‌ها، بازخوردها و حوصلهٔ آدم‌هایی است که وقت گذاشتند، امتحان کردند، باگ پیدا کردند و رو راست گفتند «این‌جایش خوب نیست». بدون آن‌ها این دستیار همان اسکریپت ترمینالِ تنها می‌ماند.</p>
       <div class="abt-friends">
-        ${["فاطمه رضایی", "مهسا مظفری", "علی سلیمی", "مهدی خموشی", "غزل بنائی", "یگانه سعادت پور", "محمد جواد دهقان"].map((n, i) =>
+        ${["فاطمه رضایی", "مهسا مظفری", "علی سلیمی", "مهدی خموشی", "غزل بنائی", "یگانه سعادت پور", "نگار فریدونی",  "امیررضا رادفر", "امیرعلی گلی", "حسین شیرکوند", "محمد جواد دهقان"].map((n, i) =>
           `<div class="abt-friend" style="--i:${i}"><span class="abt-friend-ava">${hesc(n.trim().charAt(0))}</span><b>${hesc(n)}</b></div>`).join("")}
       </div>
       <div class="abt-thanks-more">
@@ -7190,6 +7203,402 @@ function mxWire() {
 }
 mxWire();
 
+/* =========================================================================
+   Map v3 — نقشهٔ زندهٔ دانشجو (Patch روی Map v2)
+   ========================================================================= */
+const mx3Css = (v, fb) => (getComputedStyle(document.documentElement).getPropertyValue(v) || "").trim() || fb;
+const mx3Min = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+const mx3TodayJdn = () => { const n = new Date(); return g2d(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
+function mx3Hi(text, q) {
+  const t = String(text ?? ""); if (!q) return mesc(t);
+  const rx = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig");
+  return t.split(rx).map((p, i) => (i % 2 ? `<mark class="mx-mark">${mesc(p)}</mark>` : mesc(p))).join("");
+}
+function mxWalk(p) {
+  if (!MapX.me) return "";
+  const min = Math.max(1, Math.round(mxHav(MapX.me, p) / 1.4 / 60));
+  return `${mfa(min)} دقیقه پیاده`;
+}
+function mx3Session(p) {
+  const wd = CAL_WD[jWeekday(mx3TodayJdn())];
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const list = (p.mySessions || []).filter((s) => s.weekday === wd);
+  const ongoing = list.filter((s) => { const a = mx3Min(s.start), b = mx3Min(s.end) || (a ?? 0) + 90; return a != null && nowMin >= a && nowMin <= b; });
+  if (ongoing.length) return ongoing[0];
+  const next = list.map((s) => ({ s, a: mx3Min(s.start) })).filter((x) => x.a != null && x.a > nowMin).sort((x, y) => x.a - y.a)[0];
+  return next ? next.s : null;
+}
+function mx3NextClass() {
+  const wd = CAL_WD[jWeekday(mx3TodayJdn())];
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  let best = null;
+  for (const p of MapX.places) for (const s of (p.mySessions || [])) {
+    if (s.weekday !== wd) continue;
+    const a = mx3Min(s.start); if (a == null) continue;
+    const b = mx3Min(s.end) || a + 90;
+    const ongoing = nowMin >= a && nowMin <= b;
+    if (!ongoing && a < nowMin) continue;
+    const rank = ongoing ? 0 : 1, key = ongoing ? -a : a - nowMin;
+    if (!best || rank < best.rank || (rank === best.rank && key < best.key)) best = { p, s, a, ongoing, rank, key };
+  }
+  return best;
+}
+/* ---- ردیف: ETA زنده + جلسهٔ بعدی + هایلایت + کیبورد ---- */
+mxRow = function (p) {
+  const c = mxCat(p.cat), d = mxDist(p), q = MapX.q.trim();
+  const eta = (p.cat === "bus" || p.cat === "metro") ? `<span class="mx-eta" data-mxeta="${mesc(p.id)}">…</span>` : "";
+  const walk = d ? mxWalk(p) : "";
+  const sess = mx3Session(p);
+  return `<div class="mx-row c-${p.cat}" data-mx-card="${mesc(p.id)}" tabindex="0" role="button" aria-label="${mesc(p.name)}">
+${MapX.admin && !p.readonly ? `<input type="checkbox" class="mx-chk" data-mx-sel="${mesc(p.id)}" ${MapX.sel.has(p.id) ? "checked" : ""} aria-label="انتخاب ${mesc(p.name)}">` : ""}
+<span class="mx-row-ico c-${p.cat}">${mxIco(p, c)}</span>
+<div class="mx-row-main">
+  <div class="row-title"><button class="mx-link" data-mx="detail" data-id="${mesc(p.id)}">${mx3Hi(p.name, q)}</button>
+  <span class="badge mx-badge c-${p.cat}">${mesc(c.title)}</span>
+  ${(p.myCourses || []).length ? `<span class="badge mx-badge-mine">🎓 کلاس شما · ${mfa(p.myCourses.length)}</span>` : p.readonly ? `<span class="badge">از درس‌ها</span>` : ""}</div>
+  <div class="row-meta">
+    ${p.hours ? `<span>🕒 ${mesc(p.hours)}</span>` : ""}
+    ${d ? `<span class="mx-dist">📐 ${d}</span><span class="mx-walk">🚶 ${walk}</span>` : ""}
+    ${(p.lines || []).length ? `<span>🚌 ${mesc(p.lines.length)} خط</span>` : ""}
+    ${eta}
+  </div>
+  ${sess ? `<div class="mx-nextsess">⏭ کلاس بعدی شما: ${mesc(sess.course_name || "کلاس")} · ${mfa(sess.start || "")}${sess.end ? `–${mfa(sess.end)}` : ""}${sess.room ? ` · ${mesc(sess.room)}` : ""}</div>` : ""}
+  ${p.desc ? `<p class="mx-desc">${mx3Hi(p.desc, q)}</p>` : ""}
+</div>
+<div class="row-actions">
+  <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} نشان</a>
+  <button class="btn btn-ghost btn-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات</button>
+</div></div>`;
+};
+/* ---- جستجو: aliases هم ---- */
+mxFiltered = function () {
+  const q = MapX.q.trim().toLowerCase();
+  let l = MapX.places.filter((p) => (MapX.tab === "all" ? true : MapX.tab === "mine" ? (p.myCourses || []).length > 0 : p.cat === MapX.tab));
+  if (q) l = l.filter((p) => `${p.name} ${p.desc || ""} ${(p.tags || []).join(" ")} ${(p.lines || []).join(" ")} ${(p.aliases || []).join(" ")}`.toLowerCase().includes(q));
+  const s = MapX.sort;
+  return l.slice().sort((a, b) => {
+    if (s === "near" && MapX.me) return mxHav(MapX.me, a) - mxHav(MapX.me, b);
+    if (s === "cat") return a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name, "fa");
+    return a.name.localeCompare(b.name, "fa");
+  });
+};
+/* ---- لیست: گروه‌ها حتی در تب «همه» ---- */
+mxPaintList = function () {
+  const box = document.getElementById("mx-list"); if (!box) return;
+  document.querySelectorAll(".mx-vt button").forEach((b) => { const on = b.dataset.v === MapX.view; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  const l = mxFiltered();
+  const cnt = document.getElementById("mx-mapcount");
+  if (cnt) cnt.textContent = `${mfa(l.length)} مکان در این نما`;
+  if (!l.length) {
+    box.innerHTML = `<div class="empty"><span class="empty-icon">🔍</span>مکانی با این فیلترها نیست<small>دستهٔ دیگری را انتخاب کن یا عبارت جستجو را پاک کن</small><div class="mx-actions" style="justify-content:center;margin-top:.7rem"><button class="btn btn-ghost btn-sm" data-mx="tab" data-v="all">نمایش همه</button></div></div>`;
+    return;
+  }
+  const wrap = (items) => (MapX.view === "grid" ? `<div class="mx-grid">${items.map((p) => mxRow(p)).join("")}</div>` : `<div class="item-list">${items.map((p) => mxRow(p)).join("")}</div>`);
+  const gs = (MapX.groups || []).filter((g) => (MapX.tab === "all" ? true : MapX.tab === "mine" ? false : g.cat === MapX.tab));
+  if (!gs.length) { box.innerHTML = wrap(l); return; }
+  const used = new Set(gs.map((g) => g.id));
+  const rest = l.filter((p) => !used.has(p.group));
+  box.innerHTML = gs.map((g) => {
+    const items = l.filter((p) => p.group === g.id);
+    if (!items.length) return "";
+    const collapsed = MapX.collapsedGroups.has(g.id);
+    return `<section class="mx-group ${collapsed ? "is-collapsed" : ""}" data-mxg="${mesc(g.id)}">
+<button type="button" class="mx-group-head" data-mx="group-toggle" data-g="${mesc(g.id)}" aria-expanded="${!collapsed}">
+${mxInstLogo(g.inst)}<b>${mesc(g.title)}</b><span class="mx-group-n">${mfa(items.length)}</span><span class="mx-group-chev">▾</span></button>
+<div class="mx-group-body"><div class="mx-group-clip">${wrap(items)}</div></div></section>`;
+  }).join("") + (rest.length ? wrap(rest) : "");
+};
+/* ---- هیرو: چیپ موقعیت ---- */
+mxPaintHero = function () {
+  const box = document.getElementById("mx-hero"); if (!box) return;
+  const n = (c) => MapX.places.filter((p) => p.cat === c).length;
+  box.innerHTML = `<div class="mx-hero-main"><h3>${mfa(MapX.places.length)} مکان روی نقشه</h3>
+<p class="mx-hero-sub">${mfa(MapX.cats.length)} دسته · ${mfa(n("bus"))} ایستگاه اتوبوس · ${mfa(n("class"))} کلاس و دانشکده${MapX.me ? ` · <button class="mx-mechip" data-mx="loc-clear" title="حذف موقعیت من">📍 موقعیت فعال ✕</button>` : ""}</p>
+${MapX.diag ? `<span class="mx-src ${MapX.diag.code >= 100 ? "ok" : "warn"}">${MapX.diag.code >= 100 ? "✓" : "⚠"} کاتالوگ کد: ${mfa(MapX.diag.code)} مکان${MapX.diag.overlay ? ` · ${mfa(MapX.diag.overlay)} ویرایش موقت` : ""}</span>` : ""}</div>
+<div class="mx-stats">${[["bus", "اتوبوس"], ["food", "تغذیه"], ["study", "مطالعه"], ["sport", "ورزشی"]].map(([c, l]) =>
+    `<button class="mx-stat" data-mx="tab" data-v="${c}"><b style="color:var(--mx-${c})">${mfa(n(c))}</b><span>${l}</span></button>`).join("")}</div>`;
+};
+/* ---- مارکرها: رنگ واقعی به‌جای var() ---- */
+mxRenderMarkers = function () {
+  const map = MapX.map, layer = MapX.markerLayer;
+  if (!map || !layer || typeof L === "undefined") return;
+  layer.clearLayers();
+  const list = mxFiltered(), z = map.getZoom();
+  const cell = 0.016 / Math.pow(2, Math.max(0, z - 13));
+  const groups = new Map();
+  list.forEach((p) => {
+    const k = z >= 16 ? "s:" + p.id : `${Math.round(p.lat / cell)}:${Math.round(p.lng / cell)}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(p);
+  });
+  groups.forEach((items) => {
+    if (items.length === 1) {
+      const p = items[0], c = mxCat(p.cat);
+      const m = L.marker([p.lat, p.lng], {
+        title: p.name, keyboard: true,
+        icon: L.divIcon({ className: "mx-pin-wrap", html: `<span class="mx-pin c-${p.cat} ${INST_SVG[p.inst] ? "has-logo" : ""} ${(p.myCourses || []).length ? "has-class" : ""} ${String(MapX.selected) === String(p.id) ? "is-sel" : ""}">${mxIco(p, c)}${(p.myCourses || []).length ? `<i class="mx-pin-n">${mfa(p.myCourses.length)}</i>` : ""}</span>`, iconSize: [32, 32], iconAnchor: [16, 16] }),
+      }).addTo(layer);
+      m.on("click", () => mxSelectPlace(p.id));
+      m.bindTooltip(mesc(p.name), { direction: "top", offset: [0, -14] });
+    } else {
+      const lat = items.reduce((a, p) => a + p.lat, 0) / items.length;
+      const lng = items.reduce((a, p) => a + p.lng, 0) / items.length;
+      const m = L.marker([lat, lng], { icon: L.divIcon({ className: "mx-pin-wrap", html: `<span class="mx-cluster">${mfa(items.length)}</span>`, iconSize: [38, 38], iconAnchor: [19, 19] }) }).addTo(layer);
+      m.on("click", () => { try { map.fitBounds(L.latLngBounds(items.map((p) => [p.lat, p.lng])), { padding: [50, 50], maxZoom: 18 }); } catch (_) {} });
+    }
+  });
+  if (MapX.me) {
+    if (MapX.meLayer) { try { layer.removeLayer(MapX.meLayer); } catch (_) {} }
+    const meColor = mx3Css("--mx-bus", "#06b6d4");
+    MapX.meLayer = L.layerGroup([
+      L.circle([MapX.me.lat, MapX.me.lng], { radius: 45, color: meColor, weight: 1, fillOpacity: 0.12 }),
+      L.marker([MapX.me.lat, MapX.me.lng], { icon: L.divIcon({ className: "mx-pin-wrap", html: `<span class="mx-me"></span>`, iconSize: [18, 18], iconAnchor: [9, 9] }) }),
+    ]).addTo(layer);
+  }
+};
+/* ---- attribution واقعی OSM ---- */
+const _mxInitMap = mxInitMap;
+mxInitMap = function () {
+  _mxInitMap();
+  const m = MapX.map;
+  if (m && typeof L !== "undefined") {
+    try {
+      if (!m.attributionControl) L.control.attribution({ prefix: false }).addTo(m);
+      m.attributionControl && m.attributionControl.addAttribution("© OpenStreetMap contributors");
+    } catch (_) {}
+  }
+};
+/* ---- فرم ادمین: فیلدهای سرویس + نشان نهاد + حفظ درافت ---- */
+mxOpenForm = function (place = null, at = null) {
+  const draft = (!place && at && MapX._draft) ? MapX._draft : null;
+  if (draft) MapX._draft = null;
+  const base = place || (draft && draft.place) || null;
+  const lat = place ? place.lat : at ? at.lat : base ? base.lat : 32.6072;
+  const lng = place ? place.lng : at ? at.lng : base ? base.lng : 51.6583;
+  const V = {
+    name: place ? place.name : draft ? draft.name || "" : "",
+    cat: place ? place.cat : draft ? draft.cat || "class" : "class",
+    hours: place ? place.hours || "" : draft ? draft.hours || "" : "",
+    desc: place ? place.desc || "" : draft ? draft.desc || "" : "",
+    tags: place ? (place.tags || []).join("، ") : draft ? draft.tags || "" : "",
+    lines: place ? (place.lines || []).join("\n") : draft ? draft.lines || "" : "",
+    stop_code: base ? base.stop_code || "" : "", headway: base ? base.headway || "" : "",
+    service_start: base ? base.service_start || "" : "", service_end: base ? base.service_end || "" : "",
+    origin_offset: base && base.origin_offset != null ? base.origin_offset : "", inst: base ? base.inst || "" : "",
+  };
+  mxLayer({ title: place ? "ویرایش مکان" : "افزودن مکان جدید", html: `<div class="glass-form mx-form">
+<div class="mx-field" data-mf="name"><label class="field-label" for="mx-f-name">نام مکان *</label>
+<input id="mx-f-name" class="input" value="${mesc(V.name)}" placeholder="مثلاً ایستگاه اتوبوس دانشکده فنی" data-autofocus><small class="mx-err"></small></div>
+<div class="mx-form-row">
+<div class="mx-field"><label class="field-label" for="mx-f-cat">دسته *</label>
+<select id="mx-f-cat" class="input">${MapX.cats.map((c) => `<option value="${c.id}" ${V.cat === c.id ? "selected" : ""}>${c.icon} ${mesc(c.title)}</option>`).join("")}</select></div>
+<div class="mx-field"><label class="field-label" for="mx-f-inst">نشان نهاد</label>
+<select id="mx-f-inst" class="input"><option value="">پیش‌فرض دسته</option><option value="ui" ${V.inst === "ui" ? "selected" : ""}>دانشگاه اصفهان</option><option value="mui" ${V.inst === "mui" ? "selected" : ""}>علوم پزشکی</option><option value="city" ${V.inst === "city" ? "selected" : ""}>اتوبوسرانی شهرداری</option><option value="metro" ${V.inst === "metro" ? "selected" : ""}>مترو اصفهان</option></select></div>
+</div>
+<div class="mx-form-row">
+<div class="mx-field" data-mf="lat"><label class="field-label" for="mx-f-lat">عرض جغرافیایی *</label><input id="mx-f-lat" class="input" dir="ltr" value="${lat}"><small class="mx-err"></small></div>
+<div class="mx-field" data-mf="lng"><label class="field-label" for="mx-f-lng">طول جغرافیایی *</label><input id="mx-f-lng" class="input" dir="ltr" value="${lng}"><small class="mx-err"></small></div>
+</div>
+<button class="btn btn-soft btn-sm mx-pickbtn" type="button" id="mx-f-pick">🎯 انتخاب از روی نقشه</button>
+<div class="mx-field"><label class="field-label" for="mx-f-hours">ساعت کاری</label><input id="mx-f-hours" class="input" value="${mesc(V.hours)}" placeholder="مثلاً ۶:۳۰ تا ۲۱"></div>
+<div class="mx-field"><label class="field-label" for="mx-f-desc">توضیح</label><textarea id="mx-f-desc" class="input" rows="3">${mesc(V.desc)}</textarea></div>
+<div class="mx-field"><label class="field-label" for="mx-f-tags">برچسب‌ها (با ویرگول)</label><input id="mx-f-tags" class="input" value="${mesc(V.tags)}" placeholder="سرویس، خوابگاه"></div>
+<div class="mx-svc" id="mx-f-svc" ${V.cat === "bus" ? "" : "hidden"}>
+<div class="mx-svc-title">🚌 تنظیمات سرویس ایستگاه</div>
+<div class="mx-form-row">
+<div class="mx-field"><label class="field-label" for="mx-f-code">کد توقفگاه</label><input id="mx-f-code" class="input" dir="ltr" value="${mesc(V.stop_code)}" placeholder="مثلاً 412"></div>
+<div class="mx-field"><label class="field-label" for="mx-f-head">هدوی (دقیقه)</label><input id="mx-f-head" class="input" dir="ltr" inputmode="numeric" value="${mesc(V.headway)}" placeholder="12"></div>
+</div>
+<div class="mx-form-row">
+<div class="mx-field"><label class="field-label" for="mx-f-ss">شروع سرویس</label><input id="mx-f-ss" class="input" dir="ltr" value="${mesc(V.service_start)}" placeholder="06:30"></div>
+<div class="mx-field"><label class="field-label" for="mx-f-se">پایان سرویس</label><input id="mx-f-se" class="input" dir="ltr" value="${mesc(V.service_end)}" placeholder="21:00"></div>
+</div>
+<div class="mx-field"><label class="field-label" for="mx-f-off">اختلاف مبدا (دقیقه)</label><input id="mx-f-off" class="input" dir="ltr" inputmode="numeric" value="${mesc(V.origin_offset)}" placeholder="5"></div>
+</div>
+<div class="mx-field" id="mx-f-lines-wrap" ${V.cat === "bus" ? "" : "hidden"}><label class="field-label" for="mx-f-lines">خطوط سرویس (هر خط یک مورد)</label><textarea id="mx-f-lines" class="input" rows="2">${mesc(V.lines)}</textarea></div>
+<div class="lib-modal-actions mx-actions"><button class="btn btn-ghost" data-lib-close>انصراف</button>
+<button class="btn btn-primary" id="mx-f-save">${place ? "ذخیره تغییرات" : "افزودن مکان"}</button></div></div>`,
+  onMount: (w, L) => {
+    const catEl = w.querySelector("#mx-f-cat"), linesWrap = w.querySelector("#mx-f-lines-wrap"), svc = w.querySelector("#mx-f-svc");
+    catEl.addEventListener("change", () => { linesWrap.hidden = catEl.value !== "bus"; svc.hidden = catEl.value !== "bus"; });
+    w.querySelector("#mx-f-pick").addEventListener("click", () => {
+      if (!MapX.map) { mxToast("نقشه در دسترس نیست؛ مختصات را دستی وارد کن"); return; }
+      L.close(); MapX.pickMode = true;
+      const el = document.getElementById("mx-map"); if (el) el.classList.add("is-picking");
+      mxToast("🎯 روی نقشه کلیک کن تا مختصات ثبت شود", { dur: 6000 });
+      MapX._draft = { place, name: w.querySelector("#mx-f-name").value, cat: catEl.value, hours: w.querySelector("#mx-f-hours").value, desc: w.querySelector("#mx-f-desc").value, tags: w.querySelector("#mx-f-tags").value, lines: w.querySelector("#mx-f-lines").value };
+    });
+    const btn = w.querySelector("#mx-f-save");
+    btn.addEventListener("click", async () => {
+      const name = w.querySelector("#mx-f-name").value.trim();
+      const la = parseFloat(w.querySelector("#mx-f-lat").value);
+      const ln = parseFloat(w.querySelector("#mx-f-lng").value);
+      let ok = mxErr(w, "name", name ? "" : "نام الزامی است");
+      ok = mxErr(w, "lat", Number.isFinite(la) && la >= -90 && la <= 90 ? "" : "عدد بین ۹۰- تا ۹۰") && ok;
+      ok = mxErr(w, "lng", Number.isFinite(ln) && ln >= -180 && ln <= 180 ? "" : "عدد بین ۱۸۰- تا ۱۸۰") && ok;
+      if (!ok) return;
+      const cat = catEl.value;
+      const body = {
+        name, cat, lat: la, lng: ln,
+        hours: w.querySelector("#mx-f-hours").value.trim(),
+        desc: w.querySelector("#mx-f-desc").value.trim(),
+        tags: w.querySelector("#mx-f-tags").value.split(/[،,]/).map((s) => s.trim()).filter(Boolean),
+        lines: cat === "bus" ? w.querySelector("#mx-f-lines").value.split("\n").map((s) => s.trim()).filter(Boolean) : [],
+        inst: w.querySelector("#mx-f-inst").value || null,
+      };
+      if (cat === "bus") {
+        body.stop_code = w.querySelector("#mx-f-code").value.trim();
+        body.headway = Number(w.querySelector("#mx-f-head").value) || 0;
+        body.service_start = w.querySelector("#mx-f-ss").value.trim();
+        body.service_end = w.querySelector("#mx-f-se").value.trim();
+        body.origin_offset = Number(w.querySelector("#mx-f-off").value) || 0;
+      }
+      btn.disabled = true; btn.textContent = "در حال ذخیره…";
+      try {
+        if (place) {
+          await api(`/map/places/${encodeURIComponent(place.id)}`, { method: "PATCH", body: JSON.stringify(body) });
+          Object.assign(place, body);
+          L.close(); mxCloseAll(); mxPaintAll(); mxToast("✅ مکان به‌روز شد");
+        } else {
+          const r = await api("/map/places", { method: "POST", body: JSON.stringify(body) });
+          MapX.places.push({ id: r.id, ...body, readonly: false, tags: body.tags, lines: body.lines, aliases: [], myCourses: [], mySessions: [] });
+          MapX.tab = "all"; MapX.q = "";
+          const qi = document.getElementById("mx-q"); if (qi) qi.value = "";
+          L.close(); mxPaintAll(); mxFit(); mxToast("✅ مکان اضافه شد");
+        }
+      } catch (e) { btn.disabled = false; btn.textContent = place ? "ذخیره تغییرات" : "افزودن مکان"; mxToast("❌ " + (e.message || "خطا")); }
+    });
+  }});
+};
+/* ---- دیپ‌لینک #/map/<id> ---- */
+const _mxRoute = currentRoute;
+currentRoute = function () {
+  const r = _mxRoute();
+  if (r.startsWith("map/")) { MapX._deep = decodeURIComponent(r.slice(4)); return "map"; }
+  if (r === "map") MapX._deep = null;
+  return r;
+};
+const _mxSelectPlace = mxSelectPlace;
+mxSelectPlace = function (id) {
+  _mxSelectPlace(id);
+  try { history.replaceState(null, "", "#/map/" + encodeURIComponent(id)); } catch (_) {}
+  mx3PanelNote();
+};
+function mx3PanelNote() {
+  const p = MapX.selected && mxFind(MapX.selected);
+  const panel = document.getElementById("mx-panel");
+  if (!p || !panel) return;
+  if (p.cat === "metro" && jWeekday(mx3TodayJdn()) === 6 && !panel.querySelector(".mx3-fri"))
+    panel.querySelector(".mx-panel-body")?.insertAdjacentHTML("beforeend", `<div class="mx3-fri">⚠️ برنامهٔ جمعه و تعطیلات ممکن است با جدول روزهای عادی متفاوت باشد.</div>`);
+}
+/* ---- بنر کلاس بعدی + ETA زنده ---- */
+function mx3PaintBanner() {
+  const host = document.querySelector(".mx-toolbar"); if (!host) return;
+  let bc = document.getElementById("mx-nextclass");
+  if (!bc) { bc = document.createElement("div"); bc.id = "mx-nextclass"; host.parentNode.insertBefore(bc, host); }
+  const b = mx3NextClass();
+  const key = b ? b.p.id + "|" + b.a : "";
+  if (!b) { bc.classList.add("hidden"); bc.innerHTML = ""; MapX._ncKey = ""; return; }
+  if (MapX._ncKey !== key) {
+    MapX._ncKey = key;
+    bc.classList.remove("hidden");
+    bc.innerHTML = `<div class="mx3-nc">
+<span class="mx3-nc-ico">🎓</span>
+<div class="mx3-nc-body"><b>${mesc(b.s.course_name || "کلاس بعدی")}</b>
+<small>${mesc(b.p.name)}${b.s.room ? ` · ${mesc(b.s.room)}` : ""} · ${mfa(b.s.start)}${b.s.end ? `–${mfa(b.s.end)}` : ""}</small></div>
+<span class="mx3-nc-cd" id="mx3-nc-cd"></span>
+<div class="mx3-nc-acts"><button class="btn btn-soft btn-sm" data-mx3="nc-show" data-id="${mesc(b.p.id)}">نمایش روی نقشه</button>
+<a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${b.p.lat}&lng=${b.p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} مسیریابی</a></div></div>`;
+  }
+  mx3TickCd();
+}
+function mx3TickCd() {
+  const el = document.getElementById("mx3-nc-cd"); const b = mx3NextClass();
+  if (!el || !b) return;
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  if (b.ongoing) { el.textContent = "در جریان است"; el.classList.add("is-live"); }
+  else { const d = b.a - nowMin; el.classList.remove("is-live"); el.textContent = d <= 60 ? `${mfa(d)} دقیقه تا کلاس` : `${mfa(Math.round(d / 60))} ساعت تا کلاس`; }
+}
+function mx3PaintEtas() {
+  document.querySelectorAll("[data-mxeta]").forEach((el) => {
+    const p = mxFind(el.dataset.mxeta); if (!p) return;
+    let txt = "—", cls = "";
+    if (p.cat === "bus") {
+      const st = bsState(p);
+      if (st.kind === "arriving") { txt = "🚌 در حال ورود"; cls = "is-now"; }
+      else if (st.next) { txt = `🚌 ${mfa(Math.max(1, Math.round(st.delta / 60000)))} دقیقه`; cls = st.delta < 5 * 60000 ? "is-soon" : ""; }
+      else txt = "🚌 بدون سرویس";
+    } else {
+      const st = mtState(p);
+      if (st.active) { txt = `🚇 ${mtLeftTxt(st.nearest.delta)}`; cls = st.arriving ? "is-now" : ""; }
+      else txt = "🚇 خارج از سرویس";
+    }
+    el.textContent = txt; el.className = "mx-eta " + cls;
+  });
+}
+function mx3Tick() {
+  if (typeof currentRoute !== "function" || currentRoute() !== "map") return;
+  mx3PaintEtas(); mx3TickCd();
+  const sel = MapX.selected && mxFind(MapX.selected);
+  if (sel && sel.cat === "metro") {
+    const st = mtState(sel);
+    const b = document.querySelector("#mx-panel .mx-panel-arr b");
+    if (b && st.active) b.textContent = `${mtLeftTxt(st.nearest.delta)} تا ایستگاه`;
+  }
+  if (sel && sel.cat === "bus") {
+    const st = bsState(sel);
+    if (st.kind !== MapX._bsKind) { MapX._bsKind = st.kind; mxPaintPanel(sel); mx3PanelNote(); }
+  }
+  const b = mx3NextClass(); const key = b ? b.p.id + "|" + b.a : "";
+  if (key !== MapX._ncKey) mx3PaintBanner();
+}
+const _mxPaintAll = mxPaintAll;
+mxPaintAll = function () { _mxPaintAll(); mx3PaintBanner(); mx3PaintEtas(); mx3PanelNote(); };
+/* ---- debounce مارکرها ---- */
+const _mxRM = mxRenderMarkers;
+let _mxRMT = 0;
+mxRenderMarkers = function () { clearTimeout(_mxRMT); _mxRMT = setTimeout(_mxRM, 120); };
+/* ---- locate با بازخورد و حذف ---- */
+const _mxLocate = mxLocate;
+mxLocate = function () {
+  if (!navigator.geolocation) { mxToast("مرورگر شما موقعیت‌یابی را پشتیبانی نمی‌کند"); return; }
+  mxToast("در حال دریافت موقعیت…", { dur: 2000 });
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { MapX.me = { lat: pos.coords.latitude, lng: pos.coords.longitude }; MapX.sort = "near"; const s = document.getElementById("mx-sort"); if (s) s.value = "near"; mxPaintHero(); mxPaintList(); mxRenderMarkers(); if (MapX.map) { try { MapX.map.setView([MapX.me.lat, MapX.me.lng], 16); } catch (_) {} } mxToast("✅ نزدیک‌ترین مکان‌ها اول نمایش داده می‌شوند"); },
+    () => { if (MapX.sort === "near") { MapX.sort = "name"; const s = document.getElementById("mx-sort"); if (s) s.value = "name"; mxPaintList(); } mxToast("❌ دسترسی به موقعیت رد شد — مرتب‌سازی به الفبایی برگشت"); },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+  );
+};
+/* ---- سیم‌کشی v3 ---- */
+function mx3Wire() {
+  if (MapX._w3) return; MapX._w3 = true;
+  MapX._tick = setInterval(mx3Tick, 10000);
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-mx3]"); if (!el) return;
+    if (el.dataset.mx3 === "nc-show") { mxSelectPlace(el.dataset.id); document.getElementById("mx-map")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  });
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-mx='loc-clear']"); if (!el) return;
+    MapX.me = null;
+    if (MapX.sort === "near") { MapX.sort = "name"; const s = document.getElementById("mx-sort"); if (s) s.value = "name"; }
+    mxPaintHero(); mxPaintList(); mxRenderMarkers(); mxToast("موقعیت من حذف شد");
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("mx-row")) {
+      e.preventDefault(); mxSelectPlace(e.target.dataset.mxCard); return;
+    }
+    if (e.key === "Escape" && !MapX.pickMode && !(MapX.layers || []).length) {
+      const panel = document.getElementById("mx-panel");
+      if (panel && !panel.classList.contains("hidden")) mxClosePanel();
+    }
+  });
+  const _td = window.__mapTeardown;
+  window.__mapTeardown = function () { _td(); if (MapX._tick) { clearInterval(MapX._tick); MapX._tick = null; } };
+}
+mx3Wire();
+/* بوت دیپ‌لینک */
+if ((location.hash || "").startsWith("#/map/")) renderPage(currentRoute());
+
 // ---------- Settings v2 (تنظیمات) ----------
 // ترجیحات زنده (بدون ذخیرهٔ دستی)، فازهای sync با dirty-state، نشست‌ها، تشخیص، منطقهٔ خطر.
 const STG_TABS = [
@@ -8550,6 +8959,369 @@ function calOpenItem(uid) {
       ${it.manual ? `<button class="btn btn-soft btn-sm" data-cal="edit" data-uid="${cesc(it.uid)}">✎ ویرایش</button>
         <button class="btn btn-ghost btn-sm cal-del" data-cal="del" data-uid="${cesc(it.uid)}">🗑 حذف</button>` : ""}
     </div></div>` });
+}
+
+/* =========================================================================
+   Calendar v3 — ارتقای رابط کاربری (Patch روی v2، بدون شکستن API موجود)
+   ========================================================================= */
+const Cal3 = { course: "all", soon: false, dragUid: null, wired: false };
+const cal3Mobile = () => window.matchMedia("(max-width: 900px)").matches;
+const cal3Svg = (k) => (typeof mci === "function" ? mci(k) : "");
+const CAL3_ICON = { exam: "file-text", deadline: "alarm", task: "list-checks", quera: "target", live: "video", ann: "megaphone", other: "calendar" };
+Object.keys(CAL_TYPES).forEach((k) => { if (CAL3_ICON[k]) CAL_TYPES[k].icon = cal3Svg(CAL3_ICON[k]); });
+
+function cal3Ms(it) {
+  if (!it.jdn) return null;
+  const g = d2g(it.jdn);
+  const [hh, mm] = String(it.time || "23:59").split(":").map(Number);
+  return new Date(g.gy, g.gm - 1, g.gd, hh || 0, mm || 0).getTime();
+}
+function cal3Rel(ms) {
+  if (ms == null) return "";
+  const diff = ms - Date.now(), past = diff < 0, s = Math.abs(diff) / 1000;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  const t = d > 0 ? `${cfa(d)} روز` : h > 0 ? `${cfa(h)} ساعت` : `${cfa(Math.max(1, m))} دقیقه`;
+  return past ? `${t} پیش` : `${t} مانده`;
+}
+function cal3Urgency(ms) {
+  if (ms == null) return "";
+  const h = (ms - Date.now()) / 3600e3;
+  if (h < 0) return "is-past";
+  if (h < 24) return "is-urgent";
+  if (h < 48) return "is-soon";
+  return "";
+}
+
+/* ---- فیلتر: درس + پنجرهٔ ۴۸ ساعت ---- */
+calVisible = function () {
+  const q = Cal.q.trim().toLowerCase();
+  return Cal.items.filter((it) => {
+    if (Cal.types.size && !Cal.types.has(it.type)) return false;
+    if (Cal.hideDone && it.done) return false;
+    if (Cal3.course !== "all" && String(it.courseId) !== String(Cal3.course)) return false;
+    if (Cal3.soon) { const ms = cal3Ms(it); if (ms == null || ms < Date.now() || ms > Date.now() + 48 * 3600e3) return false; }
+    if (q && !`${it.title} ${it.desc} ${it.course}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+};
+
+/* ---- سلول روز: گذشته/آخرهفته/heat/آیکون نوع/هدف لمس ---- */
+calCell = function (jdn, { out = false, name = "", compact = false } = {}) {
+  const list = calOn(jdn), j = cj(jdn);
+  const wd = jWeekday(jdn);
+  const cls = ["cal-daywrap"];
+  if (jdn === Cal.today) cls.push("is-today");
+  if (jdn === Cal.sel) cls.push("is-sel");
+  if (out) cls.push("is-out");
+  if (jdn < Cal.today) cls.push("is-past");
+  if (wd === 6) cls.push("is-weekend");
+  const load = list.length;
+  if (load) cls.push("has-load", "load-" + Math.min(4, load));
+  const kinds = [...new Set(list.map((i) => i.type))].slice(0, 4);
+  const icons = kinds.map((t) => `<i class="cal3-kind ${calMeta(t).cls}" title="${calMeta(t).label}">${calMeta(t).icon}</i>`).join("");
+  const chips = !compact && load
+    ? `<span class="cal-minichips">${list.slice(0, 2).map((i) => `<span class="cal-minichip ${calMeta(i.type).cls}">${cesc(i.title)}</span>`).join("")}${load > 2 ? `<span class="cal-more">+${cfa(load - 2)}</span>` : ""}</span>`
+    : "";
+  const tip = `${CAL_WD[wd]} ${cJLabel(jdn)} — ${cfa(load)} مورد`;
+  return `<div class="${cls.join(" ")}" data-cal3drop="${jdn}">
+    <button class="cal-day" data-cal="day" data-jdn="${jdn}" aria-pressed="${jdn === Cal.sel}" aria-label="${cesc(tip)}" title="${cesc(tip)}">
+      ${name ? `<span class="cal-dayname">${name}</span>` : ""}
+      ${jdn === Cal.today ? `<span class="cal-todaybadge">امروز</span>` : ""}
+      <span class="cal-daynum">${cfa(j.jd)}</span>
+      <span class="cal-daymon">${J_MONTHS[j.jm - 1]}</span>
+      <span class="cal3-kinds">${icons}${load ? `<b class="cal-count">${cfa(load)}</b>` : ""}</span>
+      ${chips}
+    </button>
+    <button class="cal-add" data-cal="add" data-date="${cGStr(jdn)}" aria-label="افزودن رویداد در ${cesc(cJLabel(jdn))}" title="افزودن رویداد">+</button>
+  </div>`;
+};
+
+/* ---- آمار کلیک‌پذیر ---- */
+calPaintStats = function () {
+  const box = document.getElementById("cal-stats"); if (!box) return;
+  const [a, b] = calRange();
+  const inR = calVisible().filter((i) => i.jdn >= a && i.jdn <= b);
+  const c = (t) => inR.filter((i) => i.type === t).length;
+  const open = inR.filter((i) => i.kind === "assign" && !i.done).length;
+  const soon = Cal.items.filter((i) => i.kind === "assign" && !i.done && i.jdn >= Cal.today && i.jdn <= Cal.today + 2).length;
+  const tiles = [
+    ["all", "مورد در این نما", inR.length, "--primary", false],
+    ["exam", "آزمون", c("exam"), "--warning", Cal.types.has("exam")],
+    ["deadline", "ددلاین باز", open, "--danger", Cal.types.has("deadline")],
+    ["quera", "کوئرا", c("quera"), "--info", Cal.types.has("quera")],
+    ["soon", "۴۸ ساعت آینده", soon, "--accent", Cal3.soon],
+  ];
+  box.innerHTML = tiles.map(([k, l, v, cv, on]) =>
+    `<button class="cal-stat cal3-stat ${on ? "is-on" : ""}" data-cal3stat="${k}" style="--cv:var(${cv})" aria-pressed="${on}">
+       <b>${cfa(v)}</b><span>${l}</span></button>`).join("");
+};
+
+/* ---- سطر: SVG + زمان نسبی + drag ---- */
+calRow = function (it) {
+  const m = calMeta(it.type), ms = cal3Ms(it), urg = cal3Urgency(ms);
+  const u = it.url ? (it.url.startsWith("http") ? it.url : proxyUrl(it.url)) : "";
+  return `<div class="list-row cal-row cal3-row ${m.cls} ${urg}" data-cal-row="${cesc(it.uid)}" ${it.manual ? `draggable="true" data-cal3drag="${cesc(it.uid)}"` : ""}>
+    <span class="row-icon cal-rowico ${m.cls}">${m.icon}</span>
+    <div class="row-body">
+      <div class="row-title">
+        <button class="cal-linklike" data-cal="item" data-uid="${cesc(it.uid)}">${cesc(it.title)}</button>
+        <span class="badge ${m.cls}">${m.label}</span>
+        ${it.done ? `<span class="badge badge-done">انجام شده</span>` : it.expired ? `<span class="badge badge-expired">گذشته</span>` : ""}
+        ${it.manual ? `<span class="badge">دستی</span>` : ""}
+      </div>
+      <div class="row-meta">
+        ${it.time ? `<span>${cal3Svg("clock")} ${cfa(it.time)}</span>` : ""}
+        ${ms != null && !it.done ? `<span class="cal3-rel ${urg}">${cal3Rel(ms)}</span>` : ""}
+        ${it.course ? `<span>${cal3Svg("book")} ${cesc(it.course)}</span>` : ""}
+      </div>
+    </div>
+    <div class="row-actions">
+      ${u ? `<a class="btn btn-soft btn-sm" href="${cesc(u)}" target="_blank" rel="noopener noreferrer">باز کردن ↗</a>` : ""}
+      ${it.kind === "assign" ? `<button class="btn btn-ghost btn-sm" data-cal="toggle" data-uid="${cesc(it.uid)}">${it.done ? "لغو انجام" : "انجام شد ✓"}</button>` : ""}
+      ${it.manual ? `<button class="btn btn-ghost btn-sm" data-cal="edit" data-uid="${cesc(it.uid)}" aria-label="ویرایش">✎</button>
+        <button class="btn btn-ghost btn-sm cal-del" data-cal="del" data-uid="${cesc(it.uid)}" aria-label="حذف">🗑</button>` : ""}
+    </div>
+  </div>`;
+};
+
+/* ---- نوار رویداد بعدی ---- */
+function cal3PaintNext() {
+  const box = document.getElementById("cal3-next"); if (!box) return;
+  const now = Date.now();
+  const up = Cal.items.filter((i) => !i.done && cal3Ms(i) != null && cal3Ms(i) >= now).sort((a, b) => cal3Ms(a) - cal3Ms(b))[0];
+  if (!up) { box.innerHTML = `<div class="cal3-next-empty">${cal3Svg("cloud-sun")} رویداد پیش‌رویی نیست</div>`; return; }
+  const ms = cal3Ms(up), m = calMeta(up.type);
+  box.innerHTML = `<button class="cal3-next ${cal3Urgency(ms)}" data-cal="item" data-uid="${cesc(up.uid)}" style="--hue:var(${m.var})">
+    <span class="cal3-next-ico">${m.icon}</span>
+    <span class="cal3-next-body"><small>رویداد بعدی</small><b>${cesc(up.title)}</b>
+      <em>${CAL_WD[jWeekday(up.jdn)]} ${cJLabel(up.jdn)}${up.time ? ` · ${cfa(up.time)}` : ""}</em></span>
+    <span class="cal3-next-rel">${cal3Rel(ms)}</span>
+  </button>`;
+}
+
+/* ---- mini-month کناری ---- */
+function cal3PaintMini() {
+  const box = document.getElementById("cal3-mini"); if (!box) return;
+  const anchor = Cal.anchor || Cal.today;
+  const j = cj(anchor), first = j2d(j.jy, j.jm, 1), start = first - jWeekday(first);
+  const cells = Math.ceil((jWeekday(first) + jMonthLen(j.jy, j.jm)) / 7) * 7;
+  let html = `<div class="cal3-mini-head">
+      <button data-cal3mininav="-1" aria-label="ماه قبل">‹</button>
+      <b>${J_MONTHS[j.jm - 1]} ${cfa(j.jy)}</b>
+      <button data-cal3mininav="1" aria-label="ماه بعد">›</button>
+    </div>
+    <div class="cal3-mini-wd">${CAL_WD.map((w) => `<span>${w.slice(0, 1)}</span>`).join("")}</div>
+    <div class="cal3-mini-grid">`;
+  for (let i = 0; i < cells; i++) {
+    const jdn = start + i, jj = cj(jdn), n = calOn(jdn).length;
+    const cls = ["cal3-mini-day"];
+    if (jj.jm !== j.jm) cls.push("is-out");
+    if (jdn === Cal.today) cls.push("is-today");
+    if (jdn === Cal.sel) cls.push("is-sel");
+    if (n) cls.push("has-" + Math.min(3, n));
+    html += `<button class="${cls.join(" ")}" data-cal3mini="${jdn}" aria-label="${cesc(cJLabel(jdn))}">${cfa(jj.jd)}</button>`;
+  }
+  box.innerHTML = html + "</div>";
+}
+
+/* ---- چیدمان جدید ---- */
+renderCalendar = function () {
+  const now = new Date();
+  Cal.today = g2d(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  if (Cal.sel === null) Cal.sel = Cal.today;
+  if (Cal.anchor === null) Cal.anchor = Cal.today;
+  contentEl.innerHTML = `<div class="cal3-skel"><div class="cal3-skel-a"></div><div class="cal3-skel-b"></div></div>`;
+  return (async () => {
+    let ev = [], as = [], cs = [];
+    try { [ev, as, cs] = await Promise.all([api("/events"), api("/assignments"), api("/courses").catch(() => [])]); }
+    catch (e) { contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری تقویم<small>${cesc(e.message)}</small></div>`; return; }
+    calBuild(ev, as, cs);
+    const courseOpts = `<option value="all">همه درس‌ها</option>` + (Cal.courses || []).map((c) => `<option value="${cesc(c.id)}">${cesc(c.name)}</option>`).join("");
+    contentEl.innerHTML = `${pageHead("تقویم", "مهلت تکالیف، آزمون‌ها و رویدادهای دستی")}
+      <div class="cal3-layout">
+        <aside class="cal3-side"><div class="card cal3-mini-card" id="cal3-mini"></div></aside>
+        <div class="cal3-main">
+          <div class="cal-head card">
+            <div class="cal-nav">
+              <button class="btn btn-ghost btn-sm" data-cal="prev" aria-label="قبلی">‹</button>
+              <button class="btn btn-soft btn-sm" data-cal="today">امروز</button>
+              <button class="btn btn-ghost btn-sm" data-cal="next" aria-label="بعدی">›</button>
+              <h3 class="cal-title" id="cal-title"></h3>
+            </div>
+            <div class="cal-head-actions">
+              <div class="cal-viewtoggle" role="group" aria-label="نمای تقویم">
+                <button data-cal="view" data-v="week">هفته</button>
+                <button data-cal="view" data-v="month">ماه</button>
+                <button data-cal="view" data-v="agenda">لیست</button>
+              </div>
+              <a class="btn btn-ghost btn-sm" href="/api/calendar.ics" download="uimate.ics">⬇ ICS</a>
+              <button class="btn btn-primary btn-sm" data-cal="add" data-date="">+ رویداد</button>
+            </div>
+          </div>
+          <div id="cal3-next"></div>
+          <div class="cal-stats" id="cal-stats"></div>
+          <div class="cal-filters">
+            <div class="search-box cal-search"><span class="search-ico">${ICON_SEARCH}</span>
+              <input id="cal-q" type="search" placeholder="جستجو در عنوان، توضیح یا درس…" value="${cesc(Cal.q)}" aria-label="جستجو"></div>
+            <select id="cal3-course" class="input cal3-course" aria-label="فیلتر درس">${courseOpts}</select>
+            <div class="cal-chips" id="cal-chips"></div>
+            <label class="cal-switch"><input type="checkbox" id="cal-hide-done" ${Cal.hideDone ? "checked" : ""}><span>پنهان‌کردن انجام‌شده‌ها</span></label>
+          </div>
+          <div id="cal-grid"></div>
+          <div id="cal-day"></div>
+          <div id="cal-nodate"></div>
+          <p class="cal-hint">کلیدها: ← → روز · ↑ ↓ هفته · PageUp/PageDown ماه · Home امروز · Enter جزئیات روز · کشیدن رویداد دستی = جابه‌جایی روز</p>
+        </div>
+      </div>`;
+    const csel = document.getElementById("cal3-course"); if (csel) csel.value = Cal3.course;
+    calPaintAll();
+    cal3Wire();
+  })();
+};
+
+calPaintAll = function () {
+  calPaintHead(); calPaintChips(); calPaintStats(); calPaintGrid(); calPaintDay(); calPaintNoDate();
+  cal3PaintMini(); cal3PaintNext();
+};
+
+/* ---- فرم: تاریخ شمسی واقعی ---- */
+calOpenForm = function ({ dateStr = "", item = null } = {}) {
+  const baseJdn = item ? item.jdn : (dateStr ? calParseDT(dateStr + "T00:00")?.jdn : (Cal.sel || Cal.today));
+  let picked = baseJdn || Cal.today;
+  const lmsCourses = (Cal.courses || []).filter((c) => (c.source || "lms") === "lms");
+  const typeVal = item && item.type === "exam" ? "exam" : "assignment";
+  const courseOpts = `<option value="">🌐 عمومی / بدون درس</option>` + lmsCourses.map((c) => `<option value="${cesc(c.id)}" ${item && item.courseId === c.id ? "selected" : ""}>${cesc(c.name)}</option>`).join("");
+  const L = calLayer({
+    title: item ? "ویرایش رویداد" : "افزودن رویداد",
+    html: `<div class="glass-form cal-form">
+      <div class="cal-field" data-cf="title"><label class="field-label" for="cal-f-title">عنوان *</label>
+        <input id="cal-f-title" class="input" value="${cesc(item ? item.title : "")}" placeholder="مثلاً مطالعه فصل ۳" data-autofocus><small class="cal-err"></small></div>
+      <div class="cal-form-row">
+        <div class="cal-field"><label class="field-label" for="cal-f-type">نوع</label>
+          <select id="cal-f-type" class="input"><option value="assignment" ${typeVal === "assignment" ? "selected" : ""}>🗒 تکلیف / کار</option><option value="exam" ${typeVal === "exam" ? "selected" : ""}>📄 آزمون</option></select></div>
+        <div class="cal-field"><label class="field-label" for="cal-f-course">درس (اختیاری)</label>
+          <select id="cal-f-course" class="input">${courseOpts}</select></div>
+      </div>
+      <div class="cal-field"><label class="field-label">تاریخ (شمسی)</label>
+        <div class="cal3-jdate">
+          <select id="cal3-jd" class="input" aria-label="روز"></select>
+          <select id="cal3-jm" class="input" aria-label="ماه"></select>
+          <select id="cal3-jy" class="input" aria-label="سال"></select>
+        </div>
+        <div class="cal3-jquick">
+          <button type="button" class="cal-tchip" data-cal3jq="0">امروز</button>
+          <button type="button" class="cal-tchip" data-cal3jq="1">فردا</button>
+          <button type="button" class="cal-tchip" data-cal3jq="7">هفتهٔ بعد</button>
+        </div>
+        <small class="cal-jlabel" id="cal3-jlabel"></small>
+      </div>
+      <div class="cal-field"><label class="field-label" for="cal-f-time">ساعت</label>
+        <input id="cal-f-time" class="input" type="time" dir="ltr" value="${cesc(item && item.time ? item.time : "12:00")}">
+        <div class="cal-timechips">${["08:00", "12:00", "16:00", "20:00", "23:59"].map((t) => `<button type="button" class="cal-tchip" data-t="${t}">${cfa(t)}</button>`).join("")}</div></div>
+      <div class="cal-field"><label class="field-label" for="cal-f-desc">توضیح (اختیاری)</label>
+        <textarea id="cal-f-desc" class="input" rows="3">${cesc(item ? item.desc : "")}</textarea></div>
+      <div class="lib-modal-actions"><button class="btn btn-ghost" data-lib-close>انصراف</button>
+        <button class="btn btn-primary" id="cal-f-save">${item ? "ذخیره تغییرات" : "ذخیره رویداد"}</button></div>
+    </div>`,
+    onMount: (w, layer) => {
+      const jd = w.querySelector("#cal3-jd"), jm = w.querySelector("#cal3-jm"), jy = w.querySelector("#cal3-jy");
+      const lbl = w.querySelector("#cal3-jlabel");
+      const nowJ = cj(Cal.today);
+      const fill = () => {
+        const j = cj(picked);
+        jy.innerHTML = ""; for (let y = nowJ.jy - 2; y <= nowJ.jy + 3; y++) jy.add(new Option(cfa(y), y));
+        jm.innerHTML = ""; J_MONTHS.forEach((m, i) => jm.add(new Option(m, i + 1)));
+        const len = jMonthLen(j.jy, j.jm);
+        jd.innerHTML = ""; for (let d = 1; d <= len; d++) jd.add(new Option(cfa(d), d));
+        jy.value = j.jy; jm.value = j.jm; jd.value = Math.min(j.jd, len);
+        lbl.textContent = `${CAL_WD[jWeekday(picked)]}، ${cJLabel(picked)}`;
+      };
+      const read = () => { picked = j2d(+jy.value, +jm.value, Math.min(+jd.value, jMonthLen(+jy.value, +jm.value))); lbl.textContent = `${CAL_WD[jWeekday(picked)]}، ${cJLabel(picked)}`; };
+      fill();
+      [jd, jm, jy].forEach((s) => s.addEventListener("change", () => { if (s === jm || s === jy) { const len = jMonthLen(+jy.value, +jm.value); const cur = +jd.value; jd.innerHTML = ""; for (let d = 1; d <= len; d++) jd.add(new Option(cfa(d), d)); jd.value = Math.min(cur, len); } read(); }));
+      w.querySelectorAll("[data-cal3jq]").forEach((b) => b.addEventListener("click", () => { picked = Cal.today + (+b.dataset.cal3jq); fill(); }));
+      w.querySelectorAll(".cal-tchip[data-t]").forEach((b) => b.addEventListener("click", () => { w.querySelector("#cal-f-time").value = b.dataset.t; }));
+      const btn = w.querySelector("#cal-f-save");
+      btn.addEventListener("click", async () => {
+        const title = w.querySelector("#cal-f-title").value.trim();
+        const time = w.querySelector("#cal-f-time").value || "12:00";
+        const description = w.querySelector("#cal-f-desc").value.trim();
+        const event_type = w.querySelector("#cal-f-type").value;
+        const course_id = w.querySelector("#cal-f-course").value || null;
+        let ok = calFieldErr(w, "title", title ? "" : "عنوان الزامی است");
+        if (event_type === "assignment" && !course_id) { calToast("⚠️ برای «تکلیف / کار» یک درس انتخاب کن"); ok = false; }
+        if (!ok) return;
+        btn.disabled = true; btn.textContent = "در حال ذخیره…";
+        const date = cGStr(picked);
+        const body = { title, description, date, time, event_type, course_id };
+        const courseName = course_id ? (Cal.courseNames[course_id] || "") : "عمومی";
+        try {
+          if (item) {
+            const before = { ...item };
+            Object.assign(item, { title, desc: description, dateStr: date, time, jdn: picked, type: calEventType(event_type), courseId: course_id, course: courseName });
+            calPaintAll();
+            try { await api(`/events/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify(body) }); layer.close(); calCloseAll(); calToast("✅ رویداد به‌روز شد"); calSyncSilent(); }
+            catch (err) { Object.assign(item, before); calPaintAll(); btn.disabled = false; btn.textContent = "ذخیره تغییرات"; calToast("❌ " + (err.message || "خطا")); }
+          } else {
+            const r = await api("/events/manual", { method: "POST", body: JSON.stringify(body) });
+            const nid = (r && r.id) || "manual_tmp" + Date.now();
+            Cal.items.push({ uid: "e:" + nid, id: nid, kind: "event", type: calEventType(event_type), title, desc: description, jdn: picked, dateStr: date, time, course: courseName, courseId: course_id, url: "", done: false, expired: false, manual: true, raw: {} });
+            Cal.items.sort((x, y) => x.jdn - y.jdn || String(x.time).localeCompare(String(y.time)));
+            Cal.sel = picked; Cal.anchor = picked;
+            layer.close(); calPaintAll(); calToast("✅ رویداد ذخیره شد"); calSyncSilent();
+          }
+        } catch (e) { btn.disabled = false; btn.textContent = item ? "ذخیره تغییرات" : "ذخیره رویداد"; calToast("❌ " + (e.message || "خطا در ذخیره")); }
+      });
+    },
+  });
+  return L;
+};
+
+/* ---- وایر اضافی: آمار، درس، mini، drag، اسکرول موبایل ---- */
+function cal3Wire() {
+  if (Cal3.wired) return; Cal3.wired = true;
+  document.addEventListener("click", (e) => {
+    const st = e.target.closest("[data-cal3stat]");
+    if (st) {
+      const k = st.dataset.cal3stat;
+      if (k === "all") { Cal.types.clear(); Cal3.soon = false; }
+      else if (k === "soon") { Cal3.soon = !Cal3.soon; }
+      else { Cal3.soon = false; Cal.types.has(k) ? Cal.types.delete(k) : (Cal.types.clear(), Cal.types.add(k)); }
+      localStorage.setItem("cal:types", JSON.stringify([...Cal.types]));
+      calPaintAll(); return;
+    }
+    const mn = e.target.closest("[data-cal3mini]");
+    if (mn) { Cal.sel = +mn.dataset.cal3mini; Cal.anchor = Cal.sel; calPaintAll(); if (cal3Mobile()) setTimeout(() => document.getElementById("cal-day")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); return; }
+    const nav = e.target.closest("[data-cal3mininav]");
+    if (nav) { const j = cj(Cal.anchor || Cal.today); let m = j.jm + (+nav.dataset.cal3mininav), y = j.jy; if (m > 12) { m = 1; y++; } if (m < 1) { m = 12; y--; } Cal.anchor = j2d(y, m, 1); calPaintAll(); return; }
+    const day = e.target.closest(".cal-day");
+    if (day && cal3Mobile()) setTimeout(() => document.getElementById("cal-day")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "cal3-course") { Cal3.course = e.target.value; calPaintAll(); }
+  });
+  document.addEventListener("dragstart", (e) => {
+    const r = e.target.closest("[data-cal3drag]"); if (!r) return;
+    Cal3.dragUid = r.dataset.cal3drag; r.classList.add("is-dragging");
+    try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", Cal3.dragUid); } catch (_) {}
+  });
+  document.addEventListener("dragend", () => { document.querySelectorAll(".cal3-row.is-dragging").forEach((x) => x.classList.remove("is-dragging")); document.querySelectorAll(".cal-daywrap.is-drop").forEach((x) => x.classList.remove("is-drop")); Cal3.dragUid = null; });
+  document.addEventListener("dragover", (e) => { const w = e.target.closest("[data-cal3drop]"); if (!w || !Cal3.dragUid) return; e.preventDefault(); document.querySelectorAll(".cal-daywrap.is-drop").forEach((x) => x.classList.remove("is-drop")); w.classList.add("is-drop"); });
+  document.addEventListener("drop", async (e) => {
+    const w = e.target.closest("[data-cal3drop]"); if (!w || !Cal3.dragUid) return;
+    e.preventDefault();
+    const it = calFind(Cal3.dragUid); Cal3.dragUid = null;
+    document.querySelectorAll(".cal-daywrap.is-drop").forEach((x) => x.classList.remove("is-drop"));
+    if (!it || !it.manual) return;
+    const jdn = +w.dataset.cal3drop, before = { jdn: it.jdn, dateStr: it.dateStr };
+    if (jdn === it.jdn) return;
+    it.jdn = jdn; it.dateStr = cGStr(jdn); calPaintAll();
+    const g = d2g(jdn);
+    try {
+      await api(`/events/${encodeURIComponent(it.id)}`, { method: "PATCH", body: JSON.stringify({ date: `${g.gy}-${String(g.gm).padStart(2, "0")}-${String(g.gd).padStart(2, "0")}`, time: it.time || "12:00" }) });
+      calToast("📅 رویداد جابه‌جا شد", { action: "برگردان", dur: 6000, onAction: async () => { Object.assign(it, before); calPaintAll(); try { await api(`/events/${encodeURIComponent(it.id)}`, { method: "PATCH", body: JSON.stringify({ date: before.dateStr, time: it.time || "12:00" }) }); } catch (_) {} } });
+    } catch (err) { Object.assign(it, before); calPaintAll(); calToast("❌ " + (err.message || "جابه‌جایی ناموفق")); }
+  });
 }
 
 /* ---- فرم افزودن/ویرایش (بدون wheel picker، بدون prompt) ---- */
@@ -10824,11 +11596,23 @@ function loadingSkeleton() {
 }
 
 async function renderPage(route) {
+  if (!authSettled) await authGate();          // 👈 صبر تا وضعیت ورود معلوم شود
+
   filterQuery = "";
   renderFilteredList = null;
   const PUBLIC_ROUTES = ["welcome", "help", "about"];
-  const authed = window._authIsLoggedIn === true;
-  if (!authed && !PUBLIC_ROUTES.includes(route)) route = "welcome";
+  const authed = window.authIsLoggedIn === true;
+
+  if (!authed && !PUBLIC_ROUTES.includes(route)) {
+    // مهمان فقط صفحات عمومی را می‌بیند
+    route = "welcome";
+    history.replaceState(null, "", "#/welcome");
+  } else if (authed && route === "welcome") {
+    // 👈 کاربر لاگین‌شده هرگز صفحهٔ خوش‌آمد را نمی‌بیند
+    route = homeRoute();
+    history.replaceState(null, "", route === "dashboard" ? "#/" : "#/" + route);
+  }
+
   document.body.classList.toggle("is-public", !authed);
   setPageTitle(route);
   try {

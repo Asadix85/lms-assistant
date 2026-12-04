@@ -132,24 +132,31 @@ class UserRepository:
             "SELECT * FROM user_secrets WHERE user_id = ?",
             (user_id,),
         )
+
+        empty_secrets = {
+            "lms_password": "",
+            "lms_cookies_json": "",
+            "quera_username": "",
+            "quera_password": "",
+        }
+
         if not row:
-            return {
-                "lms_password": "",
-                "lms_cookies_json": "",
-                "quera_username": "",
-                "quera_password": "",
-            }
-        cookies_raw = ""
-        if "lms_cookies_enc" in row.keys() and row["lms_cookies_enc"]:
+            return empty_secrets
+
+        def safe_decrypt(value: str | None) -> str:
+            if not value:
+                return ""
+
             try:
-                cookies_raw = decrypt_secret(row["lms_cookies_enc"])
+                return decrypt_secret(value)
             except ValueError:
-                cookies_raw = ""
+                return ""
+
         return {
-            "lms_password": decrypt_secret(row["lms_password_enc"] or ""),
-            "lms_cookies_json": cookies_raw,
+            "lms_password": safe_decrypt(row["lms_password_enc"]),
+            "lms_cookies_json": safe_decrypt(row["lms_cookies_enc"]),
             "quera_username": row["quera_username"] or "",
-            "quera_password": decrypt_secret(row["quera_password_enc"] or ""),
+            "quera_password": safe_decrypt(row["quera_password_enc"]),
         }
 
     def clear_lms_password(self, user_id: str) -> None:
