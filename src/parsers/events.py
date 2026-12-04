@@ -1,5 +1,4 @@
 """Parser برای تقویم (events) — با استخراج تاریخ شمسی."""
-
 import re
 from datetime import datetime
 
@@ -12,10 +11,18 @@ from src.parsers.base import BaseParser
 
 
 class EventParser(BaseParser):
-    """استخراج رویدادها از HTML /pages/calendar."""
+    """استخراج رویدادها از HTML /pages/calendar.
+
+    اصلاحات این نسخه:
+    - شناسهٔ رویداد شامل تاریخ روز هم می‌شود (``jaam_{room}_{yyyymmdd}``)؛
+      قبلاً جلسات هفتگیِ یک اتاق فقط با room_id کلید می‌خوردند و
+      occurrenceهای بعدی (یعنی همهٔ جلسات آینده) توسط seen_ids حذف می‌شدند
+    - فال‌بک تاریخ عددی (``1404/09/12``) وقتی هدر روز نام جلالی ندارد
+    """
 
     JOINFAST_PATTERN = re.compile(r"/jaam/joinfast/([A-F0-9]+)/(\d+)")
     HOUR_PATTERN = re.compile(r"(\d{1,2}:\d{2})")
+    NUM_DATE_PATTERN = re.compile(r"(\d{4})/(\d{1,2})/(\d{1,2})")
 
     # الگوی تاریخ شمسی
     JALALI_DATE_PATTERN = re.compile(
@@ -24,7 +31,6 @@ class EventParser(BaseParser):
         r"(?:\s+ماه)?\s+"
         r"(\d{4})"
     )
-
     PERSIAN_MONTHS = {
         "فروردین": 1, "اردیبهشت": 2, "خرداد": 3,
         "تیر": 4, "مرداد": 5, "شهریور": 6,
@@ -42,19 +48,14 @@ class EventParser(BaseParser):
 
         # === پیدا کردن همه‌ی div.dattime (با class_ ساده) ===
         day_containers = soup.find_all("div", class_="dattime")
-
         logger.debug(f"پیدا شد: {len(day_containers)} div.dattime")
 
         for container in day_containers:
             # === استخراج تاریخ از متن container ===
             start_date = self._extract_date_from_container(container)
-
             if start_date:
-                logger.debug(
-                    f"  📅 تاریخ پیدا شد: {start_date.strftime('%Y-%m-%d')}"
-                )
+                logger.debug(f"  📅 تاریخ پیدا شد: {start_date.strftime('%Y-%m-%d')}")
             else:
-                # لاگ متن برای debug
                 text = container.get_text(separator=" ", strip=True)[:100]
                 logger.debug(f"  ⚠️ تاریخ پیدا نشد. متن: {text}")
 
@@ -63,7 +64,6 @@ class EventParser(BaseParser):
                 href = link["href"]
                 if "joinfast" not in href:
                     continue
-
                 event = self._parse_link(link, start_date)
                 if event and event.id not in seen_ids:
                     events.append(event)
@@ -84,39 +84,37 @@ class EventParser(BaseParser):
         return events
 
     def _extract_date_from_container(self, container: Tag) -> datetime | None:
-        """استخراج تاریخ از متن div.dattime."""
-        # متن کامل
+        """استخراج تاریخ از متن div.dattime (نام ماه جلالی یا تاریخ عددی)."""
         text = container.get_text(separator=" ", strip=True)
-
         # ⚠️ پاکسازی کاراکترهای عجیب
         text = text.replace("\xa0", " ").replace("\u200c", " ")
         text = re.sub(r"\s+", " ", text)
 
-        # جستجوی الگو
         match = self.JALALI_DATE_PATTERN.search(text)
-        if not match:
-            return None
+        if match:
+            try:
+                day = int(match.group(1))
+                month = self.PERSIAN_MONTHS[match.group(2)]
+                year = int(match.group(3))
+                gd = jdatetime.date(year, month, day).togregorian()
+                return datetime(gd.year, gd.month, gd.day)
+            except (ValueError, KeyError) as e:
+                logger.warning(f"خطا در parse: {match.group(0)} — {e}")
+                return None
 
+        # فال‌بک: تاریخ عددی شمسی مثل 1404/09/12
+        m = self.NUM_DATE_PATTERN.search(text)
+        if not m:
+            return None
         try:
-            day = int(match.group(1))
-            month_name = match.group(2)
-            year = int(match.group(3))
-            month = self.PERSIAN_MONTHS[month_name]
-
-            jd = jdatetime.date(year, month, day)
-            gd = jd.togregorian()
-
+            y, mo, d = (int(x) for x in m.groups())
+            gd = jdatetime.date(y, mo, d).togregorian()
             return datetime(gd.year, gd.month, gd.day)
-
-        except (ValueError, KeyError) as e:
-            logger.warning(f"خطا در parse: {match.group(0)} — {e}")
+        except ValueError as e:
+            logger.warning(f"خطا در parse تاریخ عددی: {m.group(0)} — {e}")
             return None
 
-    def _parse_link(
-        self,
-        link: Tag,
-        start_date: datetime | None,
-    ) -> Event | None:
+    def _parse_link(self, link: Tag, start_date: datetime | None) -> Event | None:
         """Parse یک لینک joinfast."""
         href = link.get("href", "")
         if not self.JOINFAST_PATTERN.search(href):
@@ -130,15 +128,11 @@ class EventParser(BaseParser):
         # عنوان و متن
         inner_div = link.find("div")
         if inner_div:
-            title = (
-                inner_div.get("title")
-                or inner_div.get_text(separator=" ", strip=True)
-            )
+            title = inner_div.get("title") or inner_div.get_text(separator=" ", strip=True)
             full_text = inner_div.get_text(separator=" ", strip=True)
         else:
             title = link.get_text(separator=" ", strip=True)
             full_text = title
-
         if not title:
             return None
 
@@ -170,7 +164,7 @@ class EventParser(BaseParser):
         start_date: datetime | None,
         start_hour: str | None,
     ) -> Event:
-        """ساخت Event."""
+        """ساخت Event با شناسهٔ یکتا برای هر occurrence."""
         token = None
         room_id = None
         parts = url.rstrip("/").split("/")
@@ -181,11 +175,16 @@ class EventParser(BaseParser):
             if idx + 2 < len(parts):
                 room_id = parts[idx + 2]
 
+        # 👇 کلید رفع باگ: اتاق + تاریخ روز؛ وگرنه توکن؛ وگرنه هش URL
+        date_key = start_date.strftime("%Y%m%d") if start_date else "nd"
         if room_id:
-            event_id = f"jaam_{room_id}"
+            event_id = f"jaam_{room_id}_{date_key}"
+        elif token:
+            event_id = f"jaam_{token}_{date_key}"
         else:
             import hashlib
-            event_id = hashlib.sha256(url.encode()).hexdigest()[:16]
+
+            event_id = "jaam_" + hashlib.sha256(url.encode()).hexdigest()[:16]
 
         # ترکیب تاریخ + ساعت
         start_at = None

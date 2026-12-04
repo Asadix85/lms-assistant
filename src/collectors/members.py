@@ -1,5 +1,4 @@
 """Collector برای اعضای درس (با pagination هوشمند)."""
-
 import re
 
 from loguru import logger
@@ -13,6 +12,7 @@ class MembersCollector(BaseCollector):
 
     WIDGET_CONTENT_ID = 1517
     MAX_PAGES = 20
+    MAX_ADMIN_PAGES = 5
 
     # الگوی ID عضو
     MEMBER_ID_PATTERN = re.compile(r"group_member_(\d+)")
@@ -31,51 +31,46 @@ class MembersCollector(BaseCollector):
         return self._fetch_page(page_type="admin", page=page)
 
     def collect_all_students(self, max_pages: int = MAX_PAGES) -> list[str]:
-        """دریافت همه‌ی صفحات دانشجویان (با تشخیص توقف هوشمند).
+        """دریافت همه‌ی صفحات دانشجویان (با تشخیص توقف هوشمند)."""
+        return self._collect_pages("student", max_pages, min_len=3000)
 
-        استراتژی توقف:
-        1. HTML خیلی کوتاه → توقف
-        2. هیچ ID جدیدی در صفحه نیست → توقف (صفحه تکراری)
-        3. به max_pages رسیدیم → توقف
+    def collect_all_admins(self, max_pages: int = MAX_ADMIN_PAGES) -> list[str]:
+        """دریافت صفحات ادمین/استاد — قبلاً فقط صفحهٔ اول خوانده می‌شد."""
+        return self._collect_pages("admin", max_pages, min_len=1500)
+
+    def _collect_pages(self, page_type: str, max_pages: int, min_len: int) -> list[str]:
+        """حلقهٔ مشترک صفحه‌بندی با سه شرط توقف:
+        1. HTML خیلی کوتاه → صفحهٔ بعدی نیست
+        2. هیچ ID جدیدی نیست → صفحه تکراری
+        3. رسیدن به max_pages
         """
         pages: list[str] = []
         seen_ids: set[str] = set()
-
         for page in range(1, max_pages + 1):
-            html = self.collect_students(page=page)
-
-            # ۱. HTML خیلی کوتاه
-            if len(html) < 3000:
-                logger.debug(
-                    f"  توقف: صفحه {page} کوتاه ({len(html)} کاراکتر)"
-                )
+            html = (
+                self.collect_students(page=page)
+                if page_type == "student"
+                else self.collect_admins(page=page)
+            )
+            if len(html) < min_len:
+                logger.debug(f"  توقف: صفحه {page} ({page_type}) کوتاه ({len(html)} کاراکتر)")
                 break
-
-            # ۲. استخراج IDها
             page_ids = set(self.MEMBER_ID_PATTERN.findall(html))
-
-            # اگه ID جدیدی نیست → توقف
             new_ids = page_ids - seen_ids
             if not new_ids:
-                logger.debug(
-                    f"  توقف: صفحه {page} تکراری (no new IDs)"
-                )
+                logger.debug(f"  توقف: صفحه {page} ({page_type}) تکراری (no new IDs)")
                 break
-
             seen_ids.update(page_ids)
             pages.append(html)
-
             logger.debug(
-                f"  صفحه {page}: {len(page_ids)} عضو "
+                f"  صفحه {page} ({page_type}): {len(page_ids)} عضو "
                 f"({len(new_ids)} جدید، کل: {len(seen_ids)})"
             )
-
         return pages
 
     def _fetch_page(self, page_type: str, page: int = 1) -> str:
         path = f"/widget/index/content_id/{self.WIDGET_CONTENT_ID}"
         subject = f"group_{self.course.group_id}"
-
         if page_type == "student":
             data = {
                 "format": "html",
@@ -92,7 +87,6 @@ class MembersCollector(BaseCollector):
                 "pageAdmin": str(page),
                 "searchAdmin": "",
             }
-
         logger.debug(f"دریافت {page_type} صفحه {page}")
         response = self.client.post(path, data=data)
         response.raise_for_status()
