@@ -1,4 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Virtual Environment
+.venv/
+
+# Environment variables
+.env
+.env.*
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
 *.db-shm
 *.db-wal
-/admin_credentials.txt
+
+# Backups
+data/backups/
+
+# Build artifacts
 /dist/
+build/
+
+# Sensitive credentials
+/admin_credentials.txt
