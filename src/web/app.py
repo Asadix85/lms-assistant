@@ -87,16 +87,30 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error("bootstrap ادمین محلی ناموفق: {}", e)
 
-    backup_hours = float(os.environ.get("LMS_BACKUP_INTERVAL_HOURS", "24"))
-    backup_keep = int(os.environ.get("LMS_BACKUP_KEEP", "14"))
-    scheduler = BackupScheduler(interval_hours=backup_hours, keep=backup_keep)
-    scheduler.start()
+
+    backup_enabled = os.environ.get("LMS_BACKUP_ENABLED", "true").lower() in (
+        "1", "true", "yes", "on"
+    )
+
+    scheduler = None
+
+    if backup_enabled:
+        backup_hours = float(os.environ.get("LMS_BACKUP_INTERVAL_HOURS", "24"))
+        backup_keep = int(os.environ.get("LMS_BACKUP_KEEP", "14"))
+        scheduler = BackupScheduler(interval_hours=backup_hours, keep=backup_keep)
+        scheduler.start()
+        logger.info("بکاپ خودکار فعال شد.")
+    else:
+        logger.info("بکاپ خودکار غیرفعال است.")
+
     app.state.backup_scheduler = scheduler
     logger.info("راهنمای restore:\n{}", restore_instructions())
 
+
     yield
     try:
-        scheduler.stop()
+        if scheduler is not None:
+            scheduler.stop()
     except Exception:
         pass
     db.close()
