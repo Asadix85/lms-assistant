@@ -38,6 +38,45 @@ class Event:
         if not self.title:
             raise ValueError("Event.title نمی‌تواند خالی باشد")
 
+    # ------------------------------------------------------------------
+    # سازندگان شناسه — منبع یگانه حقیقت، مشترک با EventParser
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _date_key(start_at: datetime | None) -> str:
+        return start_at.strftime("%Y%m%d") if start_at else "nd"
+
+    @classmethod
+    def build_fast_id(cls, room_id: str, start_at: datetime | None) -> str:
+        """شناسه پایدار برای joinfast؛ سازگار با شناسه‌های موجود."""
+        return f"jaam_{room_id}_{cls._date_key(start_at)}"
+
+    @classmethod
+    def build_recording_id(cls, token: str, start_at: datetime | None) -> str:
+        """شناسه ضبط‌شده؛ توکن خام هرگز در شناسه ذخیره نمی‌شود."""
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+        return f"jaam_recording_{token_hash}_{cls._date_key(start_at)}"
+
+    @classmethod
+    def build_future_id(cls, token: str, start_at: datetime | None) -> str:
+        """شناسه جلسه آینده؛ توکن خام هرگز در شناسه ذخیره نمی‌شود."""
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()[:16]
+        return f"jaam_future_{token_hash}_{cls._date_key(start_at)}"
+
+    # ------------------------------------------------------------------
+    # سازنده سازگاری (legacy)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _combine(date: datetime | None, hour: str | None) -> datetime | None:
+        if date is None or hour is None:
+            return date
+        try:
+            h, m = hour.split(":")
+            return date.replace(hour=int(h), minute=int(m), second=0, microsecond=0)
+        except (ValueError, AttributeError, TypeError):
+            return date
+
     @classmethod
     def from_joinfast(
         cls,
@@ -45,41 +84,32 @@ class Event:
         title: str,
         start_hour: str | None = None,
         course_id: str | None = None,
+        start_date: datetime | None = None,
+        end_hour: str | None = None,
     ) -> "Event":
         """ساخت Event از لینک joinfast.
 
-        ID پایدار: از آخرین بخش URL (room_id) استفاده می‌کنیم.
-        مثال: /jaam/joinfast/{token}/{room_id} → id = "room_id"
+        شناسه از ``build_fast_id`` می‌آید تا با ``EventParser`` یکسان باشد.
+        ``start_date`` باید تاریخ روز جلسه باشد؛ اگر None باشد شناسه با
+        ``nd`` ساخته می‌شود و ساعت روی «امروز» اعمال نمی‌شود.
         """
-        # استخراج توکن و room_id
-        token = None
-        room_id = None
         parts = url.rstrip("/").split("/")
-        if "joinfast" in parts:
-            idx = parts.index("joinfast")
+        lower = [p.lower() for p in parts]
+        token: str | None = None
+        room_id: str | None = None
+        if "joinfast" in lower:
+            idx = lower.index("joinfast")
             if idx + 1 < len(parts):
                 token = parts[idx + 1]
             if idx + 2 < len(parts):
                 room_id = parts[idx + 2]
 
-        # ID پایدار: بر اساس room_id (نه URL که توکن داره)
-        if room_id:
-            event_id = f"jaam_{room_id}"
-        else:
-            # fallback: hash کل URL
-            event_id = hashlib.sha256(url.encode()).hexdigest()[:16]
+        if not room_id:
+            raise ValueError("joinfast URL بدون room_id قابل استفاده نیست")
 
-        # شروع
-        start_at = None
-        if start_hour:
-            try:
-                h, m = start_hour.split(":")
-                today = datetime.now()
-                start_at = today.replace(
-                    hour=int(h), minute=int(m), second=0, microsecond=0
-                )
-            except (ValueError, AttributeError):
-                pass
+        start_at = cls._combine(start_date, start_hour)
+        end_at = cls._combine(start_date, end_hour)
+        event_id = cls.build_fast_id(room_id, start_at)
 
         return cls(
             id=event_id,
@@ -89,6 +119,7 @@ class Event:
             url=url,
             room_token=token,
             start_at=start_at,
+            end_at=end_at,
         )
 
     def __repr__(self) -> str:

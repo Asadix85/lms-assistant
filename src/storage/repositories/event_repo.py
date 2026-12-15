@@ -11,6 +11,8 @@ from src.storage.repositories.base import BaseRepository
 class EventRepository(BaseRepository):
     TABLE_NAME = "events"
 
+    _LMS_PREFIXES = ("jaam_", "jaam_recording_", "jaam_future_")
+
     def save(self, event: Event) -> None:
         data = self._to_dict(event)
         existing = self.db.fetch_one(
@@ -22,12 +24,29 @@ class EventRepository(BaseRepository):
             self.db.execute(
                 """
                 UPDATE events SET
-                    title = ?, url = ?, start_at = ?, last_seen_at = ?
+                    course_id = ?,
+                    title = ?,
+                    event_type = ?,
+                    url = ?,
+                    room_token = ?,
+                    start_at = ?,
+                    end_at = ?,
+                    description = ?,
+                    last_seen_at = ?
                 WHERE user_id = ? AND id = ?
                 """,
                 (
-                    data["title"], data["url"], data["start_at"],
-                    data["last_seen_at"], self.user_id, data["id"],
+                    data["course_id"],
+                    data["title"],
+                    data["event_type"],
+                    data["url"],
+                    data["room_token"],
+                    data["start_at"],
+                    data["end_at"],
+                    data["description"],
+                    data["last_seen_at"],
+                    self.user_id,
+                    data["id"],
                 ),
             )
         else:
@@ -101,6 +120,34 @@ class EventRepository(BaseRepository):
     def delete(self, event_id: str) -> bool:
         """حذف scoped رویداد دستیِ همین کاربر."""
         if not str(event_id).startswith("manual_"):
+            return False
+
+        existing = self.db.fetch_one(
+            "SELECT id FROM events WHERE user_id = ? AND id = ?",
+            (self.user_id, event_id),
+        )
+        if not existing:
+            return False
+
+        self.db.execute(
+            "DELETE FROM events WHERE user_id = ? AND id = ?",
+            (self.user_id, event_id),
+        )
+        self.db.connection.commit()
+        return True
+
+    def delete_lms_event(self, event_id: str) -> bool:
+        """حذف یک رویداد LMS (Jaam) متعلق به همین کاربر.
+
+        - رویدادهای دستی (``manual_``) هرگز حذف نمی‌شوند.
+        - اسکوپ به ``user_id`` حفظ می‌شود تا رویداد کاربران دیگر دست نخورد.
+        - فقط شناسه‌های شناخته‌شدهٔ Jaam پذیرفته می‌شوند.
+        """
+        if not isinstance(event_id, str):
+            return False
+        if event_id.startswith("manual_"):
+            return False
+        if not event_id.startswith(self._LMS_PREFIXES):
             return False
 
         existing = self.db.fetch_one(
