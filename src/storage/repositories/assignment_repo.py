@@ -46,6 +46,26 @@ class AssignmentRepository(BaseRepository):
                     self.user_id, data["id"],
                 ),
             )
+        else:
+            self.db.execute(
+                """
+                INSERT INTO assignments (
+                    user_id, id, course_id, title, description, post_id,
+                    start_at, deadline, start_at_jalali, deadline_jalali,
+                    submit_url, view_url, response_count,
+                    is_new, is_manual, is_done, first_seen_at, last_seen_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self.user_id, data["id"], data["course_id"], data["title"],
+                    data["description"], data["post_id"],
+                    data["start_at"], data["deadline"],
+                    data["start_at_jalali"], data["deadline_jalali"],
+                    data["submit_url"], data["view_url"], data["response_count"],
+                    data["is_new"], data["is_manual"], data["is_done"],
+                    data["first_seen_at"], data["last_seen_at"],
+                ),
+            )
             logger.debug(f"درج تکلیف جدید: {a.title[:40]}")
 
         self.db.connection.commit()
@@ -72,10 +92,15 @@ class AssignmentRepository(BaseRepository):
         return [self._from_dict(r) for r in rows]
 
     def get_upcoming(self, limit: int = 10) -> list[Assignment]:
+        """تکالیفی که ددلاین‌شان نگذشته، به‌همراه تکالیف بدون ددلاین."""
         now = datetime.now().isoformat()
         rows = self.db.fetch_all(
-            "SELECT * FROM assignments WHERE user_id = ? AND deadline >= ? "
-            "ORDER BY deadline LIMIT ?",
+            "SELECT * FROM assignments "
+            "WHERE user_id = ? "
+            "  AND (deadline IS NULL OR deadline >= ?) "
+            "  AND is_done = 0 "
+            "ORDER BY CASE WHEN deadline IS NULL THEN 1 ELSE 0 END, deadline "
+            "LIMIT ?",
             (self.user_id, now, limit),
         )
         return [self._from_dict(r) for r in rows]

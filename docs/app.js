@@ -11727,3 +11727,2756 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 }
+/* =========================================================================
+Dashboard v4 — EdTech-inspired (Patch روی داشبورد موجود)
+موتور هوشمند bdInsight/bdFocal/bdPulseCounts دست‌نخورده می‌ماند.
+========================================================================= */
+(function () {
+"use strict";
+const WD_S = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+const EV_ICO = { exam: "file-text", live_session: "video", announcement: "megaphone", deadline: "alarm" };
+const d4hue = (t) => ({ danger: "var(--danger)", warning: "var(--warning)", accent: "var(--accent)", info: "var(--info)" }[t] || "var(--primary)");
+const greg = (d) => `${String(d.getDate()).padStart(2, "0")}-${d.toLocaleString("en", { month: "short" })}-${d.getFullYear()}`;
+const dayLabel = (jdn) => { const t = bdToday(); return jdn === t ? "امروز" : jdn === t + 1 ? "فردا" : jdn === t - 1 ? "دیروز" : bdJal({ jdn }); };
+
+Dboard.daySel = Dboard.daySel ?? bdToday();
+Dboard.taskFilter = Dboard.taskFilter || "all";
+Dboard.calM = Dboard.calM || (() => { const j = d2j(bdToday()); return { y: j.jy, m: j.jm }; })();
+
+function itemsOf(jdn) {
+  const ev = [], as = [];
+  for (const e of Dboard.events) { const p = bdParse(e.start_at); if (p && p.jdn === jdn) ev.push({ e, p, pe: bdParse(e.end_at) }); }
+  for (const a of Dboard.assigns) { const p = bdParse(a.deadline); if (p && p.jdn === jdn) as.push({ a, p }); }
+  return { ev, as };
+}
+function dayMarks() {
+  const marks = {};
+  Dboard.assigns.forEach((a) => { if (a.is_done) return; const p = bdParse(a.deadline); if (p) (marks[p.jdn] = marks[p.jdn] || {}).dead = true; });
+  Dboard.events.forEach((e) => { const p = bdParse(e.start_at); if (!p) return; const o = marks[p.jdn] = marks[p.jdn] || {}; if (e.event_type === "exam") o.exam = true; else o.other = true; });
+  return marks;
+}
+function timeChip(p) {
+  if (!p.hasTime) return `<div class="dsh4-time"><b>—</b><small>تمام‌روز</small></div>`;
+  const [H, M] = p.time.split(":").map(Number), h = H % 12 || 12;
+  return `<div class="dsh4-time"><b>${bfa(`${String(h).padStart(2, "0")}:${String(M).padStart(2, "0")}`)}</b><small>${H < 12 ? "ق.ظ" : "ب.ظ"}</small></div>`;
+}
+
+/* ================= بریف صبحگاهی — Hero ================= */
+bdPaintBrief = function () {
+  const box = document.getElementById("bd-brief"); if (!box) return;
+  const n = new Date(), j = d2j(bdToday()), h = n.getHours();
+  const greet = h < 5 ? "شب بخیر" : h < 12 ? "صبح بخیر" : h < 17 ? "ظهر بخیر" : h < 21 ? "عصر بخیر" : "شب بخیر";
+  const name = bdFirstName(), ins = bdInsight(), pulse = bdPulseCounts(), hue = d4hue(ins.tone);
+  const act = ins.sync
+    ? `<button class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" data-bd="sync">${besc(ins.label)}</button>`
+    : ins.href
+      ? `<a class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" href="${besc(ins.href)}" target="_blank" rel="noopener noreferrer">${besc(ins.label)} ↗</a>`
+      : `<button class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" data-bd="go" data-v="${ins.go}">${besc(ins.label)}</button>`;
+  box.innerHTML = `
+    <div class="dsh4-top">
+      <div style="min-width:0">
+        <h2 class="dsh4-hi">${greet}${name ? `، ${besc(name)}` : ""} <span class="dsh-wave">👋</span>
+          <span class="dsh4-week">هفتهٔ ${bfa(bdTermWeek())} ترم</span></h2>
+        <div class="dsh4-date">${BD_WD[jWeekday(bdToday())]}، ${bfa(j.jd)} ${J_MONTHS[j.jm - 1]} ${bfa(j.jy)} · <span dir="ltr">${greg(n)}</span></div>
+      </div>
+      <div class="dsh4-acts">
+        <button class="lq-btn lq-sm" style="--lq-hue:var(--info)" data-bd="go" data-v="calendar"><span class="lq-ico">${mci("calendar")}</span>تقویم</button>
+        <button class="lq-btn lq-sm" style="--lq-hue:var(--danger)" data-bd="go" data-v="assignments"><span class="lq-ico">${mci("list-checks")}</span>تکالیف</button>
+      </div>
+    </div>
+    <div class="dsh4-ins" style="--tone:${hue}">
+      <span class="dsh4-ins-ico">${bdIco(ins.icon)}</span><p>${besc(ins.text)}</p>${act}
+    </div>
+    <div class="dsh4-stats" id="bd-stats"></div>
+    <div class="dsh4-foot">
+      <div class="dsh-pulse"><span class="dsh-pulse-label">از آخرین بازدیدت</span>
+        ${pulse.length ? pulse.map((x) => `<button class="dsh-pulse-chip" style="--hue:${x.hue}" data-bd="go" data-v="changes"><span>${bdIco(x.icon)}</span><b>${bfa(x.n)}</b><span>${x.label}</span></button>`).join("") : `<span class="dsh-pulse-none">چیزی عوض نشده ✓</span>`}
+      </div>
+      <div id="bd-sync"></div>
+    </div>`;
+  bdPaintQuick(); bdPaintSync();
+};
+
+/* دو مینی‌کارت: شمارش معکوس (ring) + تکالیف باز (عدد بزرگ) */
+bdPaintQuick = function () {
+  const box = document.getElementById("bd-stats"); if (!box) return;
+  const total = Dboard.assigns.length, done = Dboard.assigns.filter((a) => a.is_done).length, open = total - done;
+  const over = Dboard.assigns.filter((a) => !a.is_done && (a.is_expired || (bdParse(a.deadline)?.ms ?? Infinity) < Date.now())).length;
+  const t = bdToday();
+  const todayN = Dboard.events.filter((e) => bdParse(e.start_at)?.jdn === t).length
+    + Dboard.assigns.filter((a) => !a.is_done && bdParse(a.deadline)?.jdn === t).length;
+  const f = bdFocal();
+  let focus;
+  if (f) {
+    const pct = Math.max(2, Math.min(100, Math.round((1 - Math.max(0, f.ms - Date.now()) / f.window) * 100)));
+    focus = `<div class="dsh4-stat is-mint" id="bd-focus" data-ms="${f.ms}" data-win="${f.window}">
+      <h4>${besc(f.kicker)}<button class="dsh4-jump" data-bd="go" data-v="${f.go}" aria-label="مشاهده">↗</button></h4>
+      <div class="dsh4-stat-main">
+        <div class="dsh4-ring" style="--p:${pct};--hue:${f.hue}"><i id="bd-ring-n">${bfa(pct)}٪</i></div>
+        <div style="min-width:0">
+          <div style="font-weight:800;font-size:.95rem;line-height:1.5">${besc(bdCut(f.title, 34))}</div>
+          <div class="dsh4-cap">${f.meta.map(besc).join(" · ")}</div>
+          <span class="dsh4-pill" style="--dot:${f.hue}"><i></i><span id="bd-count">${bdLeft(f.ms)}</span></span>
+        </div>
+      </div>
+      ${f.href ? `<a class="lq-btn lq-sm" style="--lq-hue:${f.hue}" href="${besc(f.href)}" target="_blank" rel="noopener noreferrer">${besc(f.hrefLabel)} ↗</a>` : ""}
+    </div>`;
+  } else {
+    focus = `<div class="dsh4-stat is-mint"><h4>وضعیت امروز<button class="dsh4-jump" data-bd="go" data-v="calendar">↗</button></h4>
+      <div class="dsh4-stat-main"><div class="dsh4-ring" style="--p:100;--hue:var(--accent)"><i>✓</i></div>
+        <div><div style="font-weight:800;font-size:.95rem">همه‌چیز مرتب است</div>
+          <div class="dsh4-cap">کلاس یا مهلت پیش‌رویی نداری</div>
+          <span class="dsh4-pill" style="--dot:var(--accent)"><i></i>روز آزاد</span></div></div></div>`;
+  }
+  box.innerHTML = focus + `<div class="dsh4-stat is-cream">
+    <h4>تکالیف باز<button class="dsh4-jump" data-bd="go" data-v="assignments">↗</button></h4>
+    <div class="dsh4-stat-main"><div class="dsh4-big">${bfa(open)}</div>
+      <span class="dsh4-pill" style="--dot:${over ? "var(--danger)" : "var(--accent)"}"><i></i>${over ? `${bfa(over)} عقب‌افتاده` : "به‌روز"}</span></div>
+    <div class="dsh4-cap">${bfa(done)} از ${bfa(total)} انجام شده · ${bfa(todayN)} مورد برای امروز</div></div>`;
+};
+
+bdTickFocus = function () {
+  const el = document.getElementById("bd-focus"); if (!el) return;
+  const ms = +el.dataset.ms, win = +el.dataset.win;
+  const c = el.querySelector("#bd-count"); if (c) c.textContent = bdLeft(ms);
+  const pct = Math.max(2, Math.min(100, Math.round((1 - Math.max(0, ms - Date.now()) / win) * 100)));
+  const r = el.querySelector(".dsh4-ring"); if (r) { r.style.setProperty("--p", pct); r.style.setProperty("--hue", bdHue(ms)); }
+  const rn = el.querySelector("#bd-ring-n"); if (rn) rn.textContent = `${bfa(pct)}٪`;
+};
+
+/* ================= Attendance: مینی‌ماه ================= */
+window.bdPaintCal = function () {
+  const box = document.getElementById("bd-cal"); if (!box) return;
+  const t = bdToday(), tj = d2j(t), { y, m } = Dboard.calM;
+  const first = j2d(y, m, 1), start = first - jWeekday(first);
+  const cells = Math.ceil((jWeekday(first) + jMonthLen(y, m)) / 7) * 7;
+  const marks = dayMarks();
+  let days = "";
+  for (let i = 0; i < cells; i++) {
+    const jdn = start + i, jj = d2j(jdn), mk = marks[jdn] || {};
+    const cls = ["dsh4-cd"];
+    if (jj.jm !== m) cls.push("is-out");
+    if (mk.exam) cls.push("t-exam"); else if (mk.dead) cls.push("t-dead");
+    if (jdn === t) cls.push("is-today");
+    if (jdn === Dboard.daySel) cls.push("is-sel");
+    days += `<button class="${cls.join(" ")}" data-bd4="day" data-v="${jdn}" title="${besc(bdJal({ jdn }))}">
+      <small>${WD_S[jWeekday(jdn)]}</small><b>${bfa(jj.jd)}</b>${mk.other && !mk.dead && !mk.exam ? '<i class="dot"></i>' : ""}</button>`;
+  }
+  box.innerHTML = `
+    <div class="dsh4-cal-top">
+      <div class="dsh4-today"><small>${WD_S[jWeekday(t)]}</small><b>${bfa(tj.jd)}</b></div>
+      <div class="dsh4-cal-tt"><b>${J_MONTHS[m - 1]} ${bfa(y)}</b><small dir="ltr">${greg(new Date())} · ${BD_WD[jWeekday(t)]}</small></div>
+      <div class="dsh4-cal-nav">
+        <button class="dsh4-nav" data-bd4="cm" data-v="-1" aria-label="ماه قبل">‹</button>
+        <button class="dsh4-nav" data-bd4="ct" aria-label="امروز">•</button>
+        <button class="dsh4-nav" data-bd4="cm" data-v="1" aria-label="ماه بعد">›</button>
+      </div>
+    </div>
+    <div class="dsh4-wd">${WD_S.map((w) => `<span>${w}</span>`).join("")}</div>
+    <div class="dsh4-days">${days}</div>
+    <div class="dsh4-legend">
+      <span><i style="background:color-mix(in srgb,var(--accent) 35%,var(--surface))"></i>امروز</span>
+      <span><i style="background:color-mix(in srgb,var(--danger) 30%,var(--surface))"></i>مهلت</span>
+      <span><i style="background:color-mix(in srgb,#f0b429 40%,var(--surface))"></i>آزمون</span>
+    </div>`;
+};
+
+/* ================= Tasks: strip + فیلتر + ردیف‌ها ================= */
+function evRow(e, p, pe, isToday, nowMin) {
+  const ico = mci(EV_ICO[e.event_type] || "calendar");
+  const hue = e.event_type === "exam" ? "var(--warning)" : "var(--info)";
+  const live = isToday && p.hasTime && p.min <= nowMin && (pe?.min ?? p.min + 90) >= nowMin;
+  const past = isToday && (pe?.min ?? p.min + 60) < nowMin;
+  const st = live ? ["در جریان", "var(--accent)"] : past ? ["برگزار شد", "var(--muted)"] : ["پیش رو", "var(--info)"];
+  const prog = live && p.hasTime ? Math.round(((nowMin - p.min) / Math.max(30, (pe?.min ?? p.min + 90) - p.min)) * 100) : past ? 100 : 0;
+  const link = e.url
+    ? `<a class="lq-btn lq-sm" style="--lq-hue:${hue}" href="${besc(proxyUrl(e.url))}" target="_blank" rel="noopener noreferrer">ورود ↗</a>`
+    : `<button class="dsh4-jump" data-bd="go" data-v="calendar">↗</button>`;
+  return `<div class="dsh4-task" style="--hue:${hue}">${timeChip(p)}
+    <div class="dsh4-tbody">
+      <div class="dsh4-ttitle">${ico} ${besc(e.title)} <span class="dsh4-status" style="--dot:${st[1]}"><i></i>${st[0]}</span></div>
+      <div class="dsh4-tmeta"><span>${besc(e.course_name || eventMeta(e.event_type).label)}</span>${pe ? `<span>تا ${bfa(pe.time)}</span>` : ""}</div>
+      ${prog ? `<div class="dsh4-track" style="--bar:${live ? "var(--accent)" : "color-mix(in srgb,var(--muted) 40%,transparent)"}"><i style="width:${Math.min(100, prog)}%"></i></div>` : ""}
+    </div><div class="dsh4-tacts">${link}</div></div>`;
+}
+function asRow(a, p, now) {
+  const ms = p.ms + (p.hasTime ? 0 : 86340000);
+  const over = !a.is_done && (a.is_expired || ms < now);
+  const hue = a.is_done ? "var(--accent)" : over ? "var(--danger)" : bdHue(ms);
+  const st = a.is_done ? ["انجام شده", "var(--accent)"] : over ? ["عقب‌افتاده", "var(--danger)"] : ["باز", "var(--info)"];
+  const pct = a.is_done || over ? 100 : Math.max(5, Math.min(100, Math.round((1 - Math.max(0, ms - now) / (7 * 864e5)) * 100)));
+  const bar = a.is_done ? "var(--accent)" : over ? "var(--danger)" : "linear-gradient(90deg,var(--primary),var(--accent))";
+  return `<div class="dsh4-task ${a.is_done ? "is-done" : ""}" style="--hue:${hue}">${timeChip(p)}
+    <div class="dsh4-tbody">
+      <div class="dsh4-ttitle">${mci(a.is_done ? "check-circle" : over ? "alarm" : "list-checks")} ${besc(a.title)}
+        <span class="dsh4-status" style="--dot:${st[1]}"><i></i>${st[0]}</span></div>
+      <div class="dsh4-tmeta"><span>${besc(a.course_name || "—")}</span><span class="${over ? "dsh-urgent" : ""}">${bdLeft(ms)}</span>${a.source === "quera" ? "<span>کوئرا</span>" : ""}</div>
+      <div class="dsh4-track" style="--bar:${bar}"><i style="width:${pct}%"></i></div>
+    </div>
+    <div class="dsh4-tacts">
+      ${!a.is_done && a.submit_url ? `<a class="dsh4-jump" href="${besc(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer" title="ارسال">↗</a>` : ""}
+      ${a.is_done
+        ? `<button class="lq-icon lq-sm" data-bd4="undone" data-v="${besc(a.id)}" aria-label="لغو انجام">↩</button>`
+        : `<button class="lq-icon lq-sm" data-bd="done" data-id="${besc(a.id)}" aria-label="انجام شد">✓</button>`}
+    </div></div>`;
+}
+function nextUp() {
+  const t = bdToday();
+  const nx = Dboard.events.map((e) => ({ e, p: bdParse(e.start_at) })).filter((x) => x.p && x.p.jdn > t).sort((a, b) => a.p.ms - b.p.ms)[0];
+  const nd = Dboard.assigns.filter((a) => !a.is_done).map((a) => ({ a, p: bdParse(a.deadline) })).filter((x) => x.p && x.p.jdn > t).sort((a, b) => a.p.ms - b.p.ms)[0];
+  const pick = nx && (!nd || nx.p.ms <= nd.p.ms) ? { title: nx.e.title, p: nx.p, go: "calendar", ico: "calendar" }
+    : nd ? { title: nd.a.title, p: nd.p, go: "assignments", ico: "list-checks" } : null;
+  if (!pick) return "";
+  return `<div class="dsh-next" style="margin-top:.6rem"><span class="dsh-next-ico">${mci(pick.ico)}</span>
+    <div class="dsh-next-body"><b>بعدی: ${besc(pick.title)}</b>
+      <div class="dsh-row-meta"><span>${bdWhen(pick.p)}</span><span>${bdLeft(pick.p.ms)}</span></div></div>
+    <button class="lq-btn lq-sm" data-bd="go" data-v="${pick.go}">مشاهده</button></div>`;
+}
+function bd4PaintList() {
+  const box = document.getElementById("bd4-list"); if (!box) return;
+  const sel = Dboard.daySel, t = bdToday(), now = Date.now();
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  let { ev, as } = itemsOf(sel);
+  const F = Dboard.taskFilter;
+  if (F === "todo") { as = as.filter((x) => !x.a.is_done); ev = []; }
+  if (F === "done") { as = as.filter((x) => x.a.is_done); ev = []; }
+  if (F === "cls") as = [];
+  const rows = [];
+  ev.forEach(({ e, p, pe }) => rows.push({ min: p.hasTime ? p.min : 22 * 60, html: evRow(e, p, pe, sel === t, nowMin) }));
+  as.forEach(({ a, p }) => rows.push({ min: p.hasTime ? p.min : 23 * 60 + 30, html: asRow(a, p, now) }));
+  rows.sort((a, b) => a.min - b.min);
+  box.innerHTML = rows.length ? rows.map((r) => r.html).join("")
+    : `<div class="dsh-empty"><span class="dsh-empty-ico">${mci("cloud-sun")}</span><b>این روز خالی است</b>
+       <small>${F !== "all" ? "فیلتر دیگری را امتحان کن" : "یک تکلیف دستی اضافه کن یا از روز آزاد لذت ببر"}</small></div>${sel === t && F === "all" ? nextUp() : ""}`;
+}
+bdPaintDay = function () {
+  const box = document.getElementById("bd-tasks"); if (!box) return;
+  const sel = Dboard.daySel, t = bdToday(), start = sel - jWeekday(sel);
+  const { ev, as } = itemsOf(sel);
+  const counts = { all: ev.length + as.length, todo: as.filter((x) => !x.a.is_done).length, cls: ev.length, done: as.filter((x) => x.a.is_done).length };
+  const marks = dayMarks();
+  const strip = Array.from({ length: 7 }, (_, i) => {
+    const jdn = start + i, j = d2j(jdn), mk = marks[jdn] || {};
+    const cls = ["dsh4-day"]; if (jdn === t) cls.push("is-today"); if (jdn === sel) cls.push("is-sel"); if (mk.dead || mk.exam) cls.push("has");
+    return `<button class="${cls.join(" ")}" data-bd4="day" data-v="${jdn}" title="${BD_WD[i]}"><small>${WD_S[i]}</small><b>${bfa(j.jd)}</b></button>`;
+  }).join("");
+  const filters = [["all", "همه"], ["todo", "باز"], ["cls", "کلاس‌ها"], ["done", "انجام‌شده"]]
+    .map(([k, l]) => `<button class="dsh4-f ${Dboard.taskFilter === k ? "on" : ""}" data-bd4="filt" data-v="${k}">${l}<b>${bfa(counts[k])}</b></button>`).join("");
+  box.innerHTML = `
+    <div class="dsh4-head">
+      <h3 class="dsh4-title">${mci("list-checks")} کارهای ${besc(dayLabel(sel))} <span class="badge badge-domain">${bfa(counts.all)}</span></h3>
+      <div style="display:flex;gap:.4rem;align-items:center">
+        ${sel !== t ? `<button class="dsh4-f" data-bd4="ct">امروز</button>` : ""}
+        <button class="dsh4-jump" data-bd="go" data-v="calendar" title="تقویم کامل">↗</button>
+      </div>
+    </div>
+    <div class="dsh4-strip">${strip}</div>
+    <div class="dsh4-filters">${filters}</div>
+    <button class="dsh4-add" data-bd4="add"><span class="dsh4-add-plus">+</span>
+      <span><b>افزودن تکلیف برای ${besc(dayLabel(sel))}</b><small>سریع، همین‌جا در داشبورد</small></span></button>
+    <div class="dsh4-list" id="bd4-list"></div>`;
+  bd4PaintList();
+};
+bdPaintDead = function () { bd4PaintList(); };
+
+/* ================= Feedbacks ================= */
+bdPaintPosts = function () {
+  const box = document.getElementById("bd-posts"); if (!box) return;
+  const list = (Dboard.d.recent_posts || []).slice(0, 4);
+  const body = list.length ? `<div class="dsh4-fb">${list.map((p) => {
+    const hue = p.is_new ? "var(--accent)" : "#f0b429";
+    return `<article class="dsh4-fbi" style="--hue:${hue}">
+      <button class="dsh4-jump" data-bd="go" data-v="posts" aria-label="همه پیام‌ها">↗</button>
+      <div class="dsh4-fbi-head"><span class="dsh4-ava">${besc((p.author || "؟").trim().charAt(0))}</span>
+        <div style="min-width:0"><b>${besc(p.author || "—")}</b><small>${besc(p.course_name || "پیام وال")} · ${besc(p.posted_at_jalali || bdAgo(p.posted_at) || "")}</small></div></div>
+      <p>${besc(p.text || "")}</p>
+      <span class="dsh4-status" style="--dot:${p.is_new ? "var(--accent)" : "var(--warning)"}"><i></i>${p.is_new ? "جدید · اولویت بالا" : "خوانده‌شده"}</span>
+    </article>`; }).join("")}</div>`
+    : `<div class="dsh-empty"><span class="dsh-empty-ico">${mci("message-circle")}</span><b>پیامی نیست</b><small>بعد از همگام‌سازی اینجا می‌آید</small></div>`;
+  box.innerHTML = `<div class="dsh4-head"><h3 class="dsh4-title">${mci("message-circle")} بازخوردها</h3>
+    <div style="display:flex;gap:.4rem;align-items:center">
+      ${Dboard.unread.length ? `<button class="lq-link" data-bd="readall">✓ خواندم</button>` : ""}
+      <button class="lq-link" data-bd="go" data-v="posts">همه<span class="lq-arw">‹</span></button></div></div>
+    <div class="dsh-panel-body">${body}</div>`;
+};
+
+/* ================= Progress ترم ================= */
+bdPaintTerm = function () {
+  const box = document.getElementById("bd-term"); if (!box) return;
+  const total = Dboard.assigns.length, done = Dboard.assigns.filter((a) => a.is_done).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const over = Dboard.assigns.filter((a) => !a.is_done && (a.is_expired || (bdParse(a.deadline)?.ms ?? Infinity) < Date.now())).length;
+  const t = bdToday(), start = t - jWeekday(t);
+  const counts = Array.from({ length: 7 }, (_, i) => Dboard.assigns.filter((a) => !a.is_done && bdParse(a.deadline)?.jdn === start + i).length);
+  const max = Math.max(1, ...counts);
+  box.innerHTML = `<div class="dsh4-head"><h3 class="dsh4-title">${mci("trend")} پیشرفت ترم</h3>
+    <button class="dsh4-jump" data-bd="go" data-v="assignments">↗</button></div>
+    <div class="dsh4-prog-main">
+      <div class="dsh4-ring" style="--p:${pct};--hue:var(--accent)"><i>${bfa(pct)}٪</i></div>
+      <div style="min-width:0">
+        <span class="dsh4-pill" style="--dot:${over ? "var(--danger)" : "var(--accent)"}"><i></i>${over ? `${bfa(over)} عقب‌افتاده` : `${bfa(done)} انجام‌شده`}</span>
+        <div class="dsh4-cap" style="margin-top:.45rem">${bfa(done)} از ${bfa(total)} تکلیف بسته شده${total - done ? ` · ${bfa(total - done)} باقی مانده` : " · همه انجام شده 🎉"}</div>
+      </div></div>
+    <div class="dsh4-bars">${counts.map((n, i) => `<button class="dsh4-bar ${start + i === t ? "is-today" : ""}" data-bd="go" data-v="calendar" title="${BD_WD[i]}">
+      <em>${n ? bfa(n) : ""}</em><i style="height:${n ? Math.max(18, (n / max) * 100) : 6}%"></i><b>${WD_S[i]}</b></button>`).join("")}</div>`;
+};
+
+/* ================= تکلیف سریع (Add New Tasks) ================= */
+async function bd4QuickAdd() {
+  const jdn = Dboard.daySel || bdToday(), g = d2g(jdn);
+  const date = `${g.gy}-${String(g.gm).padStart(2, "0")}-${String(g.gd).padStart(2, "0")}`;
+  if (!Dboard._courses) { try { Dboard._courses = (await api("/courses")).filter((c) => (c.source || "lms") === "lms"); } catch (_) { Dboard._courses = []; } }
+  const opts = Dboard._courses.map((c) => `<option value="${besc(c.id)}">${besc(c.name)}</option>`).join("");
+  bdLayer({ title: "تکلیف سریع", html: `<div class="glass-form">
+    <div class="lib-note"><p>برای <b>${besc(dayLabel(jdn))}</b> (${besc(bdJal({ jdn }))}) ثبت می‌شود.</p></div>
+    <div><label class="field-label">عنوان *</label><input id="d4-t" class="input" data-autofocus placeholder="مثلاً حل تمرین فصل ۴"></div>
+    <div><label class="field-label">درس *</label><select id="d4-c" class="input"><option value="">انتخاب درس…</option>${opts}</select></div>
+    <div class="glass-form-row">
+      <div><label class="field-label">ساعت</label><input id="d4-h" class="input" type="time" dir="ltr" value="23:59"></div>
+      <div><label class="field-label">توضیح</label><input id="d4-d" class="input" placeholder="اختیاری"></div></div>
+    <div class="lib-modal-actions"><button class="btn btn-ghost" data-lib-close>انصراف</button>
+      <button class="btn btn-primary" id="d4-ok">افزودن</button></div></div>`,
+    onMount: (w, L) => {
+      w.querySelector("#d4-ok").addEventListener("click", async (e) => {
+        const b = e.currentTarget, t = w.querySelector("#d4-t").value.trim(), c = w.querySelector("#d4-c").value;
+        if (!t || !c) { bdToast("عنوان و درس الزامی است"); return; }
+        b.disabled = true; b.textContent = "در حال ذخیره…";
+        const time = w.querySelector("#d4-h").value || "23:59", desc = w.querySelector("#d4-d").value.trim();
+        try {
+          const r = await api("/assignments/manual", { method: "POST", body: JSON.stringify({ title: t, description: desc, date, time, course_id: c }) });
+          const cn = (Dboard._courses.find((x) => x.id === c) || {}).name || "";
+          Dboard.assigns.unshift({ id: r.id, title: t, description: desc, course_id: c, course_name: cn, deadline: `${date}T${time}:00`, is_done: false, is_expired: false, is_manual: true, source: "lms", submit_url: null });
+          L.close(); bdPaintBrief(); bdPaintDay(); bdPaintCal(); bdPaintTerm();
+          if (typeof refreshNavBadge === "function") refreshNavBadge();
+          bdToast("✅ تکلیف اضافه شد");
+        } catch (err) { b.disabled = false; b.textContent = "افزودن"; bdToast("❌ " + (err.message || "خطا")); }
+      });
+    } });
+}
+
+/* ================= Shell + All + Render ================= */
+bdRenderShell = function () {
+  contentEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:1rem">
+    <div id="bd-alerts"></div>
+    <div class="dsh4">
+      <section class="card dsh4-brief" id="bd-brief"></section>
+      <aside class="card dsh4-cal" id="bd-cal"></aside>
+      <section class="card dsh4-tasks" id="bd-tasks"></section>
+      <div class="dsh4-side">
+        <section class="card dsh4-prog" id="bd-term"></section>
+        <section class="card" id="bd-posts" style="padding:1.05rem 1.15rem;display:flex;flex-direction:column;gap:.7rem"></section>
+      </div>
+    </div></div>`;
+  bdPaintAll();
+};
+bdPaintAll = function () {
+  bdPaintAlerts(); bdPaintBrief(); bdPaintQuick(); bdPaintCal();
+  bdPaintDay(); bdPaintDead(); bdPaintPosts(); bdPaintTerm();
+};
+renderDashboard = async function () {
+  bdTeardown();
+  Dboard.daySel = bdToday(); Dboard.taskFilter = "all";
+  const j = d2j(Dboard.daySel); Dboard.calM = { y: j.jy, m: j.jm };
+  contentEl.innerHTML = `<div class="dsh4">
+    <div class="dsh4-skel" style="grid-area:brief;height:320px"></div>
+    <div class="dsh4-skel" style="grid-area:cal;height:320px"></div>
+    <div class="dsh4-skel" style="grid-area:tasks;height:420px"></div>
+    <div class="dsh4-skel" style="grid-area:side;height:420px"></div></div>`;
+  try { await bdFetch(); }
+  catch (err) {
+    contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری داشبورد<small>${besc(err.message || "")}</small>
+      <div style="margin-top:.9rem"><button class="lq-btn lq-sm" data-bd="retry">تلاش مجدد</button></div></div>`;
+    return;
+  }
+  bdRenderShell();
+  Dboard.tick = setInterval(() => { bdTickFocus(); bdPaintDay(); }, 30000);
+  Dboard.poll = setInterval(async () => {
+    try {
+      const st = await api("/sync/status"); const was = Dboard.wasRunning;
+      Dboard.sync = st; Dboard.wasRunning = !!st.running; bdPaintSync();
+      if (was && !st.running) { await bdFetch(); bdPaintAll(); }
+    } catch (_) {}
+  }, 9000);
+  Dboard.wasRunning = !!Dboard.sync.running;
+};
+
+/* ================= delegation جدید (data-bd4) ================= */
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-bd4]"); if (!el) return;
+  const k = el.dataset.bd4, v = el.dataset.v;
+  if (k === "day") {
+    Dboard.daySel = +v; const j = d2j(Dboard.daySel);
+    Dboard.calM = { y: j.jy, m: j.jm }; bdPaintCal(); bdPaintDay();
+  } else if (k === "filt") { Dboard.taskFilter = v; bdPaintDay(); }
+  else if (k === "cm") {
+    let { y, m } = Dboard.calM; m += +v;
+    if (m > 12) { m = 1; y++; } if (m < 1) { m = 12; y--; }
+    Dboard.calM = { y, m }; bdPaintCal();
+  } else if (k === "ct") {
+    Dboard.daySel = bdToday(); const j = d2j(Dboard.daySel);
+    Dboard.calM = { y: j.jy, m: j.jm }; bdPaintCal(); bdPaintDay();
+  } else if (k === "add") { bd4QuickAdd(); }
+  else if (k === "undone") {
+    const a = Dboard.assigns.find((x) => String(x.id) === String(v)); if (!a) return;
+    a.is_done = false; bdPaintQuick(); bdPaintDay(); bdPaintTerm(); bdPaintBrief();
+    const ok = await asgPushDone(v, false);
+    if (!ok) { a.is_done = true; bdPaintQuick(); bdPaintDay(); bdPaintTerm(); bdPaintBrief(); bdToast("❌ ثبت ناموفق"); }
+    else { if (typeof refreshNavBadge === "function") refreshNavBadge(); bdToast("↩ به باز برگشت"); }
+  }
+});
+})();
+/* =========================================================================
+Dashboard v4.1 — RTL + ریل هفته + پیام‌های بیشتر (Patch روی v4)
+========================================================================= */
+(function () {
+"use strict";
+const WD4 = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+
+function wmarks() {
+  const m = {};
+  Dboard.assigns.forEach((a) => {
+    const p = bdParse(a.deadline); if (!p) return;
+    const o = m[p.jdn] = m[p.jdn] || {};
+    if (a.is_done) o.done = (o.done || 0) + 1; else o.dead = (o.dead || 0) + 1;
+  });
+  Dboard.events.forEach((e) => {
+    const p = bdParse(e.start_at); if (!p) return;
+    const o = m[p.jdn] = m[p.jdn] || {};
+    if (e.event_type === "exam") o.exam = (o.exam || 0) + 1;
+    else if (e.event_type === "live_session") o.live = (o.live || 0) + 1;
+    else o.ev = (o.ev || 0) + 1;
+  });
+  return m;
+}
+
+/* ---- ریل هفته داخل بریف ---- */
+window.bdPaintWeek = function () {
+  const rail = document.getElementById("bd-week"), rng = document.getElementById("bd-week-range");
+  if (!rail) return;
+  const sel = Dboard.daySel || bdToday(), t = bdToday();
+  const start = sel - jWeekday(sel), marks = wmarks();
+  if (rng) {
+    const a = d2j(start), b = d2j(start + 6);
+    rng.textContent = a.jm === b.jm
+      ? `هفتهٔ ${bfa(a.jd)} تا ${bfa(b.jd)} ${J_MONTHS[a.jm - 1]}`
+      : `${bfa(a.jd)} ${J_MONTHS[a.jm - 1]} تا ${bfa(b.jd)} ${J_MONTHS[b.jm - 1]}`;
+  }
+  rail.innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const jdn = start + i, j = d2j(jdn), mk = marks[jdn] || {};
+    const chips = [[mk.dead, "var(--danger)", "alarm"], [mk.exam, "var(--warning)", "file-text"],
+      [mk.live, "var(--info)", "video"], [mk.ev, "var(--primary)", "calendar"], [mk.done, "var(--accent)", "check-circle"]]
+      .filter((x) => x[0]).slice(0, 2)
+      .map(([n, c, ic]) => `<span class="dsh4-wchip" style="--wc:${c}">${mci(ic)}${bfa(n)}</span>`).join("");
+    const more = (mk.dead || 0) + (mk.exam || 0) + (mk.live || 0) + (mk.ev || 0);
+    return `<button class="dsh4-wday ${jdn === t ? "is-today" : ""} ${jdn === sel ? "is-sel" : ""} ${i === 6 ? "is-fri" : ""}"
+      data-bd4="day" data-v="${jdn}" title="${BD_WD[i]} ${bfa(j.jd)} ${J_MONTHS[j.jm - 1]}">
+      <small>${WD4[i]}</small><b>${bfa(j.jd)}</b>
+      <span class="dsh4-wchips">${chips || `<i class="dsh4-wfree">—</i>`}${more > 2 ? `<span class="dsh4-wchip" style="--wc:var(--muted)">+${bfa(more - 2)}</span>` : ""}</span>
+      <em class="dsh4-wload" style="--n:${more}"></em></button>`;
+  }).join("");
+};
+
+/* تزریق بخش هفته به بریف، بعد از paint اصلی */
+const _brief41 = bdPaintBrief;
+bdPaintBrief = function () {
+  _brief41();
+  const box = document.getElementById("bd-brief");
+  if (box && !box.querySelector(".dsh4-weeksec"))
+    box.insertAdjacentHTML("beforeend",
+      `<div class="dsh4-weeksec">
+        <div class="dsh4-weekhead"><b>${mci("calendar")} ریل هفته</b>
+        <span class="dsh4-wrange" id="bd-week-range"></span>
+        <small>روی هر روز بزن تا کارهایش پایین بیاید</small></div>
+        <div class="dsh4-wrail" id="bd-week"></div></div>`);
+  bdPaintWeek();
+};
+const _all41 = bdPaintAll;
+bdPaintAll = function () { _all41(); bdPaintWeek(); };
+
+/* هایلایت ریل با کلیک روی روزها همگام بماند */
+document.addEventListener("click", (e) => {
+  if (e.target.closest('[data-bd4="day"],[data-bd4="ct"]')) requestAnimationFrame(bdPaintWeek);
+});
+
+/* ---- پیام‌های وال: ۵ مورد + بدنهٔ بلند ---- */
+bdPaintPosts = function () {
+  const box = document.getElementById("bd-posts"); if (!box) return;
+  const list = (Dboard.d.recent_posts || []).slice(0, 5);
+  const body = list.length ? `<div class="dsh4-fb">${list.map((p) => {
+    const hue = p.is_new ? "var(--accent)" : "#f0b429";
+    return `<article class="dsh4-fbi" style="--hue:${hue}">
+      <button class="dsh4-jump" data-bd="go" data-v="posts" aria-label="همه پیام‌ها">↗</button>
+      <div class="dsh4-fbi-head"><span class="dsh4-ava">${besc((p.author || "؟").trim().charAt(0))}</span>
+        <div style="min-width:0"><b>${besc(p.author || "—")}</b>
+        <small>${besc(p.course_name || "پیام وال")} · ${besc(p.posted_at_jalali || bdAgo(p.posted_at) || "")}</small></div></div>
+      <p>${besc(p.text || "")}</p>
+      <span class="dsh4-status" style="--dot:${p.is_new ? "var(--accent)" : "var(--warning)"}"><i></i>${p.is_new ? "جدید · اولویت بالا" : "خوانده‌شده"}</span>
+    </article>`; }).join("")}</div>`
+    : `<div class="dsh-empty"><span class="dsh-empty-ico">${mci("message-circle")}</span><b>پیامی نیست</b><small>بعد از همگام‌سازی، پیام‌های وال اینجا می‌آیند</small></div>`;
+  box.innerHTML = `<div class="dsh4-head"><h3 class="dsh4-title">${mci("message-circle")} بازخوردها و پیام‌های وال</h3>
+    <div style="display:flex;gap:.4rem;align-items:center">
+      ${Dboard.unread.length ? `<button class="lq-link" data-bd="readall">✓ خواندم</button>` : ""}
+      <button class="lq-link" data-bd="go" data-v="posts">همه<span class="lq-arw">‹</span></button></div></div>
+    <div class="dsh-panel-body">${body}</div>`;
+};
+
+/* ---- پوستهٔ نهایی: ترتیب DOM صحیح RTL (بریف = اولین فرزند = سمت راست) ---- */
+bdRenderShell = function () {
+  contentEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:1rem">
+    <div id="bd-alerts"></div>
+    <div class="dsh4">
+      <section class="card dsh4-brief" id="bd-brief"></section>
+      <aside class="card dsh4-cal" id="bd-cal"></aside>
+      <section class="card dsh4-tasks" id="bd-tasks"></section>
+      <div class="dsh4-side">
+        <section class="card dsh4-prog" id="bd-term"></section>
+        <section class="card" id="bd-posts" style="padding:1.05rem 1.15rem;display:flex;flex-direction:column;gap:.7rem"></section>
+      </div>
+    </div></div>`;
+  bdPaintAll();
+};
+})();
+/* =========================================================================
+Dashboard v4.2 — حذف تقویم‌های اضافی · کارها = امروز + فردا
+========================================================================= */
+(function () {
+"use strict";
+const WD42 = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+const EVI = { exam: "file-text", live_session: "video", announcement: "megaphone", deadline: "alarm" };
+const t0 = () => bdToday();
+
+function itemsOf(jdn) {
+  const ev = [], as = [];
+  for (const e of Dboard.events) { const p = bdParse(e.start_at); if (p && p.jdn === jdn) ev.push({ e, p, pe: bdParse(e.end_at) }); }
+  for (const a of Dboard.assigns) { const p = bdParse(a.deadline); if (p && p.jdn === jdn) as.push({ a, p }); }
+  return { ev, as };
+}
+function timeChip(p) {
+  if (!p.hasTime) return `<div class="dsh4-time"><b>—</b><small>تمام‌روز</small></div>`;
+  const [H, M] = p.time.split(":").map(Number), h = H % 12 || 12;
+  return `<div class="dsh4-time"><b>${bfa(`${String(h).padStart(2, "0")}:${String(M).padStart(2, "0")}`)}</b><small>${H < 12 ? "ق.ظ" : "ب.ظ"}</small></div>`;
+}
+function evRow(e, p, pe, isToday, nowMin) {
+  const hue = e.event_type === "exam" ? "var(--warning)" : "var(--info)";
+  const live = isToday && p.hasTime && p.min <= nowMin && (pe?.min ?? p.min + 90) >= nowMin;
+  const past = isToday && (pe?.min ?? p.min + 60) < nowMin;
+  const st = live ? ["در جریان", "var(--accent)"] : past ? ["برگزار شد", "var(--muted)"] : ["پیش رو", "var(--info)"];
+  const prog = live && p.hasTime ? Math.round(((nowMin - p.min) / Math.max(30, (pe?.min ?? p.min + 90) - p.min)) * 100) : past ? 100 : 0;
+  const link = e.url
+    ? `<a class="lq-btn lq-sm" style="--lq-hue:${hue}" href="${besc(proxyUrl(e.url))}" target="_blank" rel="noopener noreferrer">ورود ↗</a>`
+    : `<button class="dsh4-jump" data-bd4="cal">↗</button>`;
+  return `<div class="dsh4-task" style="--hue:${hue}">${timeChip(p)}
+    <div class="dsh4-tbody">
+      <div class="dsh4-ttitle">${mci(EVI[e.event_type] || "calendar")} ${besc(e.title)} <span class="dsh4-status" style="--dot:${st[1]}"><i></i>${st[0]}</span></div>
+      <div class="dsh4-tmeta"><span>${besc(e.course_name || eventMeta(e.event_type).label)}</span>${pe ? `<span>تا ${bfa(pe.time)}</span>` : ""}</div>
+      ${prog ? `<div class="dsh4-track" style="--bar:${live ? "var(--accent)" : "color-mix(in srgb,var(--muted) 40%,transparent)"}"><i style="width:${Math.min(100, prog)}%"></i></div>` : ""}
+    </div><div class="dsh4-tacts">${link}</div></div>`;
+}
+function asRow(a, p, now) {
+  const ms = p.ms + (p.hasTime ? 0 : 86340000);
+  const over = !a.is_done && (a.is_expired || ms < now);
+  const hue = a.is_done ? "var(--accent)" : over ? "var(--danger)" : bdHue(ms);
+  const st = a.is_done ? ["انجام شده", "var(--accent)"] : over ? ["عقب‌افتاده", "var(--danger)"] : ["باز", "var(--info)"];
+  const pct = a.is_done || over ? 100 : Math.max(5, Math.min(100, Math.round((1 - Math.max(0, ms - now) / (7 * 864e5)) * 100)));
+  const bar = a.is_done ? "var(--accent)" : over ? "var(--danger)" : "linear-gradient(90deg,var(--primary),var(--accent))";
+  return `<div class="dsh4-task ${a.is_done ? "is-done" : ""}" style="--hue:${hue}">${timeChip(p)}
+    <div class="dsh4-tbody">
+      <div class="dsh4-ttitle">${mci(a.is_done ? "check-circle" : over ? "alarm" : "list-checks")} ${besc(a.title)}
+        <span class="dsh4-status" style="--dot:${st[1]}"><i></i>${st[0]}</span></div>
+      <div class="dsh4-tmeta"><span>${besc(a.course_name || "—")}</span><span class="${over ? "dsh-urgent" : ""}">${bdLeft(ms)}</span>${a.source === "quera" ? "<span>کوئرا</span>" : ""}</div>
+      <div class="dsh4-track" style="--bar:${bar}"><i style="width:${pct}%"></i></div>
+    </div>
+    <div class="dsh4-tacts">
+      ${!a.is_done && a.submit_url ? `<a class="dsh4-jump" href="${besc(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer" title="ارسال">↗</a>` : ""}
+      ${a.is_done
+        ? `<button class="lq-icon lq-sm" data-bd4="undone" data-v="${besc(a.id)}" aria-label="لغو انجام">↩</button>`
+        : `<button class="lq-icon lq-sm" data-bd="done" data-id="${besc(a.id)}" aria-label="انجام شد">✓</button>`}
+    </div></div>`;
+}
+function countFor(jdn) {
+  const { ev, as } = itemsOf(jdn);
+  return { all: ev.length + as.length, todo: as.filter(x => !x.a.is_done).length, cls: ev.length, done: as.filter(x => x.a.is_done).length };
+}
+function rowsFor(jdn, now, nowMin) {
+  let { ev, as } = itemsOf(jdn);
+  const F = Dboard.taskFilter || "all";
+  if (F === "todo") { as = as.filter(x => !x.a.is_done); ev = []; }
+  if (F === "done") { as = as.filter(x => x.a.is_done); ev = []; }
+  if (F === "cls") as = [];
+  const rows = [];
+  ev.forEach(({ e, p, pe }) => rows.push({ min: p.hasTime ? p.min : 22 * 60, html: evRow(e, p, pe, jdn === t0(), nowMin) }));
+  as.forEach(({ a, p }) => rows.push({ min: p.hasTime ? p.min : 23 * 60 + 30, html: asRow(a, p, now) }));
+  rows.sort((a, b) => a.min - b.min);
+  return rows.map(r => r.html).join("");
+}
+
+/* ---- کارت کارها: فقط امروز + فردا ---- */
+function bd42Paint() {
+  const box = document.getElementById("bd-tasks"); if (!box) return;
+  const t = t0(), tm = t + 1, now = Date.now(), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const c1 = countFor(t), c2 = countFor(tm);
+  const tot = { all: c1.all + c2.all, todo: c1.todo + c2.todo, cls: c1.cls + c2.cls, done: c1.done + c2.done };
+  const filters = [["all", "همه"], ["todo", "باز"], ["cls", "کلاس‌ها"], ["done", "انجام‌شده"]]
+    .map(([k, l]) => `<button class="dsh4-f ${Dboard.taskFilter === k ? "on" : ""}" data-bd4="filt" data-v="${k}">${l}<b>${bfa(tot[k])}</b></button>`).join("");
+  const sec = (jdn, label) => {
+    const html = rowsFor(jdn, now, nowMin), n = countFor(jdn).all;
+    return `<section class="dsh4-sec">
+      <div class="dsh4-sechead"><b>${label}</b><span>${bdJal({ jdn })}</span><span class="badge badge-domain">${bfa(n)} مورد</span></div>
+      ${html ? `<div class="dsh4-list">${html}</div>`
+        : `<div class="dsh4-secempty">${label === "امروز" ? "امروز چیزی در برنامه نیست 🎉" : "فردا خالی است — فرصت خوبی برای جلو افتادن"}</div>`}
+    </section>`;
+  };
+  box.innerHTML = `
+    <div class="dsh4-head"><h3 class="dsh4-title">${mci("list-checks")} کارهای امروز و فردا</h3>
+      <button class="dsh4-jump" data-bd4="cal" title="تقویم کامل">↗</button></div>
+    <div class="dsh4-filters">${filters}</div>
+    <button class="dsh4-add" data-bd4="add2"><span class="dsh4-add-plus">+</span>
+      <span><b>افزودن تکلیف</b><small>برای امروز یا فردا، همین‌جا</small></span></button>
+    ${sec(t, "امروز")}
+    ${sec(tm, "فردا")}
+    <button class="lq-link dsh4-morecal" data-bd4="cal">روزهای دیگر در صفحهٔ تقویم<span class="lq-arw">‹</span></button>`;
+}
+bdPaintDay = bd42Paint;
+bdPaintDead = bd42Paint;
+
+/* ---- ریل هفته: تنها نمای کلی؛ کلیک = پرش به تقویم ---- */
+bdPaintWeek = function () {
+  const rail = document.getElementById("bd-week"); if (!rail) return;
+  const hint = document.querySelector(".dsh4-weekhead small");
+  if (hint) hint.textContent = "هر روز = پرش به تقویم همان روز";
+  const t = t0(), start = t - jWeekday(t), marks = {};
+  Dboard.assigns.forEach(a => { const p = bdParse(a.deadline); if (!p) return; const o = marks[p.jdn] = marks[p.jdn] || {}; if (a.is_done) o.done = (o.done || 0) + 1; else o.dead = (o.dead || 0) + 1; });
+  Dboard.events.forEach(e => { const p = bdParse(e.start_at); if (!p) return; const o = marks[p.jdn] = marks[p.jdn] || {}; if (e.event_type === "exam") o.exam = (o.exam || 0) + 1; else o.ev = (o.ev || 0) + 1; });
+  const rng = document.getElementById("bd-week-range");
+  if (rng) { const a = d2j(start), b = d2j(start + 6);
+    rng.textContent = a.jm === b.jm ? `هفتهٔ ${bfa(a.jd)} تا ${bfa(b.jd)} ${J_MONTHS[a.jm - 1]}` : `${bfa(a.jd)} ${J_MONTHS[a.jm - 1]} تا ${bfa(b.jd)} ${J_MONTHS[b.jm - 1]}`; }
+  rail.innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const jdn = start + i, j = d2j(jdn), mk = marks[jdn] || {};
+    const chips = [[mk.dead, "var(--danger)", "alarm"], [mk.exam, "var(--warning)", "file-text"], [mk.ev, "var(--info)", "video"], [mk.done, "var(--accent)", "check-circle"]]
+      .filter(x => x[0]).slice(0, 2).map(([n, c, ic]) => `<span class="dsh4-wchip" style="--wc:${c}">${mci(ic)}${bfa(n)}</span>`).join("");
+    const more = (mk.dead || 0) + (mk.exam || 0) + (mk.ev || 0);
+    return `<button class="dsh4-wday ${jdn === t ? "is-today" : ""} ${i === 6 ? "is-fri" : ""}" data-bd4="cday" data-v="${jdn}"
+      title="${BD_WD[i]} ${bfa(j.jd)} — مشاهده در تقویم">
+      <small>${WD42[i]}</small><b>${bfa(j.jd)}</b>
+      <span class="dsh4-wchips">${chips || '<i class="dsh4-wfree">—</i>'}${more > 2 ? `<span class="dsh4-wchip" style="--wc:var(--muted)">+${bfa(more - 2)}</span>` : ""}</span>
+      <em class="dsh4-wload" style="--n:${more}"></em></button>`;
+  }).join("");
+};
+
+/* ---- پوسته: دو ستون مستقل، بدون مینی‌ماه ---- */
+bdPaintCal = function () {};
+bdRenderShell = function () {
+  contentEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:1rem">
+    <div id="bd-alerts"></div>
+    <div class="dsh4 dsh42">
+      <div class="dsh4-col">
+        <section class="card dsh4-brief" id="bd-brief"></section>
+        <section class="card dsh4-tasks" id="bd-tasks"></section>
+      </div>
+      <div class="dsh4-col">
+        <section class="card" id="bd-posts" style="padding:1.05rem 1.15rem;display:flex;flex-direction:column;gap:.7rem"></section>
+        <section class="card dsh4-prog" id="bd-term"></section>
+      </div>
+    </div></div>`;
+  bdPaintAll();
+};
+bdPaintAll = function () {
+  bdPaintAlerts(); bdPaintBrief(); bdPaintQuick();
+  bdPaintDay(); bdPaintPosts(); bdPaintTerm(); bdPaintWeek();
+};
+
+/* ---- تکلیف سریع با انتخاب امروز/فردا ---- */
+async function add2() {
+  const t = t0(); let day = t;
+  if (!Dboard._courses) { try { Dboard._courses = (await api("/courses")).filter(c => (c.source || "lms") === "lms"); } catch (_) { Dboard._courses = []; } }
+  const opts = Dboard._courses.map(c => `<option value="${besc(c.id)}">${besc(c.name)}</option>`).join("");
+  bdLayer({ title: "تکلیف سریع", html: `<div class="glass-form">
+    <div class="dsh4-dayseg" role="group" aria-label="روز">
+      <button type="button" class="dsh4-f on" data-d="0">امروز</button>
+      <button type="button" class="dsh4-f" data-d="1">فردا</button>
+    </div>
+    <div><label class="field-label">عنوان *</label><input id="d42-t" class="input" data-autofocus placeholder="مثلاً حل تمرین فصل ۴"></div>
+    <div><label class="field-label">درس *</label><select id="d42-c" class="input"><option value="">انتخاب درس…</option>${opts}</select></div>
+    <div class="glass-form-row">
+      <div><label class="field-label">ساعت</label><input id="d42-h" class="input" type="time" dir="ltr" value="23:59"></div>
+      <div><label class="field-label">توضیح</label><input id="d42-d" class="input" placeholder="اختیاری"></div></div>
+    <div class="lib-modal-actions"><button class="btn btn-ghost" data-lib-close>انصراف</button>
+      <button class="btn btn-primary" id="d42-ok">افزودن</button></div></div>`,
+    onMount: (w, L) => {
+      w.querySelectorAll(".dsh4-dayseg [data-d]").forEach(b => b.addEventListener("click", () => {
+        day = t + (+b.dataset.d);
+        w.querySelectorAll(".dsh4-dayseg [data-d]").forEach(x => x.classList.toggle("on", x === b));
+      }));
+      w.querySelector("#d42-ok").addEventListener("click", async (e) => {
+        const b = e.currentTarget, ti = w.querySelector("#d42-t").value.trim(), c = w.querySelector("#d42-c").value;
+        if (!ti || !c) { bdToast("عنوان و درس الزامی است"); return; }
+        b.disabled = true; b.textContent = "در حال ذخیره…";
+        const g = d2g(day), date = `${g.gy}-${String(g.gm).padStart(2, "0")}-${String(g.gd).padStart(2, "0")}`;
+        const time = w.querySelector("#d42-h").value || "23:59", desc = w.querySelector("#d42-d").value.trim();
+        try {
+          const r = await api("/assignments/manual", { method: "POST", body: JSON.stringify({ title: ti, description: desc, date, time, course_id: c }) });
+          const cn = (Dboard._courses.find(x => x.id === c) || {}).name || "";
+          Dboard.assigns.unshift({ id: r.id, title: ti, description: desc, course_id: c, course_name: cn, deadline: `${date}T${time}:00`, is_done: false, is_expired: false, is_manual: true, source: "lms", submit_url: null });
+          L.close(); bdPaintBrief(); bdPaintDay(); bdPaintTerm();
+          if (typeof refreshNavBadge === "function") refreshNavBadge();
+          bdToast("✅ تکلیف اضافه شد");
+        } catch (err) { b.disabled = false; b.textContent = "افزودن"; bdToast("❌ " + (err.message || "خطا")); }
+      });
+    } });
+}
+
+/* ---- delegation جدید ---- */
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-bd4]"); if (!el) return;
+  const k = el.dataset.bd4, v = el.dataset.v;
+  if (k === "cday") {
+    const jdn = +v;
+    if (typeof Cal !== "undefined") { Cal.sel = jdn; Cal.anchor = jdn; }
+    location.hash = "#/calendar";
+  } else if (k === "cal") { location.hash = "#/calendar"; }
+  else if (k === "add2") { add2(); }
+});
+})();
+/* =========================================================================
+Liquid Glass Kit — Action Button (sync) + Select neck/swell/type-ahead
+========================================================================= */
+(function () {
+"use strict";
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---- فیلتر gooey مشترک (متابال) ---- */
+function lgxDefs() {
+  if (document.getElementById("lg-defs")) return;
+  document.body.insertAdjacentHTML("beforeend",
+    `<svg id="lg-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <filter id="lg-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/>
+      <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -11" result="g"/>
+      <feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></defs></svg>`);
+}
+
+/* ================= Action Button: همگام‌سازی ================= */
+function lgabEnsure(btn) {
+  if (!btn || btn.dataset.lgab) return;
+  btn.dataset.lgab = "1";
+  btn.classList.add("lgab");
+  btn.type = "button";
+  btn.innerHTML = `
+    <span class="lgab-goo"><i class="lgab-blob"></i><i class="lgab-drop"></i></span>
+    <span class="lgab-skin"></span><span class="lgab-drop-skin"></span><span class="lgab-flash"></span>
+    <span class="lgab-ui">
+      <span class="lgab-label">
+        <span class="lgab-l-idle">همگام‌سازی</span>
+        <span class="lgab-l-pending">در حال همگام‌سازی…</span>
+        <span class="lgab-l-success">همگام شد</span>
+        <span class="lgab-l-error">تلاش مجدد</span>
+      </span>
+      <span class="lgab-spin"></span>
+      <svg class="lgab-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.6L19 7.4"/></svg>
+    </span>
+    <span class="lgab-sr" role="status" aria-live="polite"></span>`;
+  btn.addEventListener("keydown", (e) => {
+    if (btn.getAttribute("aria-busy") === "true" && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+  lgabState(btn, "idle");
+}
+function lgabState(btn, st) {
+  btn.dataset.state = st;
+  btn.setAttribute("aria-busy", st === "pending" ? "true" : "false");
+  btn.setAttribute("aria-disabled", st === "pending" ? "true" : "false");
+  const sr = btn.querySelector(".lgab-sr");
+  if (sr) sr.textContent = { idle: "آماده", pending: "در حال همگام‌سازی", success: "همگام‌سازی انجام شد", error: "همگام‌سازی ناموفق — تلاش مجدد" }[st];
+  if (st === "success") { btn.classList.remove("is-swell"); void btn.offsetWidth; btn.classList.add("is-swell"); }
+}
+function lgabResult(ok) {
+  const btn = document.getElementById("btn-sync"); if (!btn) return;
+  lgabEnsure(btn); btn._lgLock = 1;
+  lgabState(btn, ok ? "success" : "error");
+}
+const _setSyncButton = setSyncButton;
+setSyncButton = function (running) {
+  const btn = document.getElementById("btn-sync");
+  if (!btn) return;
+  lgxDefs(); lgabEnsure(btn);
+  document.body.classList.toggle("is-syncing", !!running);
+  if (running) { btn._lgLock = 0; lgabState(btn, "pending"); }
+  else if (!btn._lgLock) lgabState(btn, "idle");
+};
+const _listenSyncEvents = listenSyncEvents;
+listenSyncEvents = function () {
+  _listenSyncEvents();
+  const es = eventSource; if (!es) return;
+  es.addEventListener("result", (e) => {
+    try { lgabResult(!!(JSON.parse(e.data).data || {}).ok); } catch (_) { lgabResult(false); }
+  });
+  es.addEventListener("error", () => lgabResult(false));
+};
+lgxDefs();
+lgabEnsure(document.getElementById("btn-sync"));
+
+/* ================= Select: گردن، رویش، پلکان، type-ahead ================= */
+function lgxNeck(state) {
+  if (!state.neck) {
+    state.neck = document.createElement("div");
+    state.neck.className = "lgx-neck";
+    document.body.appendChild(state.neck);
+  }
+  return state.neck;
+}
+function lgxNeckPlace(state) {
+  const n = lgxNeck(state), r = state.btn.getBoundingClientRect();
+  const left = Math.max(8, Math.min(window.innerWidth - 38, r.left + r.width / 2 - 15));
+  n.style.left = left + "px";
+  n.classList.toggle("is-up", !!state._up);
+  if (state._up) { n.style.top = (r.top - 18) + "px"; }
+  else { n.style.top = (r.bottom - 4) + "px"; }
+}
+function lgxNeckHide(state) { if (state.neck) { state.neck.remove(); state.neck = null; } }
+function lgxCancelClose(state) {
+  if (state._ct) { clearTimeout(state._ct); state._ct = null; }
+  state._closing = false;
+  state.list.classList.remove("is-closing");
+  state.wrap.classList.remove("is-closing");
+  if (state.neck) state.neck.classList.remove("is-closing");
+}
+
+const _build = lqSelBuildOptions;
+lqSelBuildOptions = function (state) {
+  _build(state);
+  const n = state.list.children.length;
+  state.list.style.setProperty("--glass-n", n);
+  [...state.list.children].forEach((o, i) => o.style.setProperty("--glass-i", i));
+};
+
+const _place = lqSelPlace;
+lqSelPlace = function (state) {
+  _place(state);
+  const r = state.btn.getBoundingClientRect();
+  const lh = parseFloat(state.list.style.maxHeight) || 200;
+  const up = (window.innerHeight - r.bottom) < lh + 18 && r.top > lh + 18;
+  state._up = up;
+  state.list.style.top = (up ? Math.max(8, r.top - lh - 12) : Math.min(r.bottom + 12, window.innerHeight - lh - 8)) + "px";
+  state.list.classList.toggle("is-up", up);
+  lgxNeckPlace(state);
+};
+
+const _open = lqSelOpen;
+lqSelOpen = function (state) {
+  lgxCancelClose(state);
+  _open(state);
+  state.list.classList.add("lgx");
+  if (!reduced()) {
+    const n = lgxNeck(state);
+    n.classList.remove("is-closing");
+    n.style.animation = "none"; void n.offsetWidth; n.style.animation = "";
+    lgxNeckPlace(state);
+  } else lgxNeckHide(state);
+};
+
+const _close = lqSelClose;
+lqSelClose = function () {
+  const s = LqSel.open;
+  if (!s) return;
+  if (reduced()) { lgxNeckHide(s); return _close(); }
+  if (s._closing) return;
+  s._closing = true;
+  LqSel.open = null;
+  s.btn.setAttribute("aria-expanded", "false");
+  s.list.classList.add("is-closing");
+  s.wrap.classList.add("is-closing");
+  if (s.neck) { s.neck.style.animation = "none"; void s.neck.offsetWidth; s.neck.style.animation = ""; s.neck.classList.add("is-closing"); }
+  s._ct = setTimeout(() => {
+    s._closing = false; s._ct = null;
+    s.list.classList.remove("is-open", "is-closing", "lgx");
+    s.wrap.classList.remove("is-open", "is-closing");
+    lgxNeckHide(s);
+  }, 210);
+};
+
+/* type-ahead: تایپ حرف = پرش به گزینهٔ هم‌آغاز */
+document.addEventListener("keydown", (e) => {
+  const s = LqSel.open;
+  if (!s || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  const ch = e.key.toLowerCase();
+  const opts = [...s.list.children];
+  const i = opts.findIndex((o) => (o.textContent || "").trim().toLowerCase().startsWith(ch));
+  if (i >= 0) { e.preventDefault(); lqSelHighlight(s, i); opts[i].scrollIntoView({ block: "nearest" }); }
+});
+})();
+/* =========================================================================
+Liquid Glass Kit — Switch (lens + drag) + Input (droplet + shake + pill)
+========================================================================= */
+(function () {
+"use strict";
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rtl = () => (document.documentElement.dir || document.dir) === "rtl";
+const FIELD_SEL = "[data-af],[data-f],[data-sf],[data-qf],[data-lf],[data-cf],[data-mf]";
+const ERR_SEL = '[class*="-err"]';
+const CLEAR_TYPES = new Set(["text", "email", "url", "tel", "number", "search"]);
+
+/* ================= Switch ================= */
+function swCross(sw, ms = 460) {
+  if (reduced()) return;
+  sw.classList.add("is-crossing");
+  clearTimeout(sw._swT);
+  sw._swT = setTimeout(() => sw.classList.remove("is-crossing"), ms);
+}
+function swSyncAria(inp) { inp.setAttribute("aria-checked", inp.checked ? "true" : "false"); }
+function swEnhance(root) {
+  (root || document).querySelectorAll(".switch input[type=checkbox]").forEach((inp) => {
+    if (inp.dataset.swDone) return;
+    inp.dataset.swDone = "1";
+    inp.setAttribute("role", "switch");
+    swSyncAria(inp);
+    const sw = inp.closest(".switch"), slider = sw.querySelector(".slider");
+    if (!slider) return;
+    let drag = null;
+    slider.addEventListener("pointerdown", (e) => {
+      if (inp.disabled) return;
+      const r = slider.getBoundingClientRect();
+      const knob = parseFloat(getComputedStyle(sw).getPropertyValue("--sw-knob")) || 22;
+      const pad = parseFloat(getComputedStyle(sw).getPropertyValue("--sw-pad")) || 3;
+      const travel = r.width - knob - pad * 2;
+      drag = { x0: e.clientX, t0: performance.now(), travel, knob, pad, r, moved: false, f: inp.checked ? 1 : 0 };
+      slider.setPointerCapture(e.pointerId);
+    });
+    slider.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x0;
+      if (!drag.moved && Math.abs(dx) < 4) return;
+      drag.moved = true;
+      const dir = rtl() ? -1 : 1;
+      const start = rtl() ? drag.r.right - drag.pad - drag.knob / 2 : drag.r.left + drag.pad + drag.knob / 2;
+      let f = ((e.clientX - start) * dir) / drag.travel;
+      f = Math.max(0, Math.min(1, f));
+      drag.f = f; drag.v = dx / Math.max(1, performance.now() - drag.t0);
+      slider.style.setProperty("--sw-tx", (dir * f * drag.travel) + "px");
+      swCross(sw, 600);
+    });
+    const up = (e) => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      slider.style.removeProperty("--sw-tx");
+      if (!d.moved) { swCross(sw); return; }        // tap → native label click toggles
+      const on = Math.abs(d.v || 0) > 0.4 ? (d.v > 0) !== rtl() : d.f > 0.5;
+      if (on !== inp.checked) { inp.checked = on; swSyncAria(inp); inp.dispatchEvent(new Event("change", { bubbles: true })); }
+      swCross(sw);
+      const kill = (ev) => { ev.preventDefault(); ev.stopPropagation(); slider.removeEventListener("click", kill, true); };
+      slider.addEventListener("click", kill, true);
+      setTimeout(() => slider.removeEventListener("click", kill, true), 350);
+    };
+    slider.addEventListener("pointerup", up);
+    slider.addEventListener("pointercancel", () => { drag = null; slider.style.removeProperty("--sw-tx"); });
+  });
+}
+document.addEventListener("change", (e) => {
+  const inp = e.target.closest?.(".switch input[type=checkbox]");
+  if (!inp) return;
+  swSyncAria(inp); swCross(inp.closest(".switch"));
+});
+
+/* ================= Input: wrapper + droplet + press-light ================= */
+function inEnhance(root) {
+  (root || document).querySelectorAll("input.input").forEach((inp) => {
+    if (inp.dataset.lgxDone) return;
+    const type = (inp.type || "text").toLowerCase();
+    if (!CLEAR_TYPES.has(type) || type === "search") return;
+    if (inp.closest(".search-box") || inp.closest(".lgx-field")) return;
+    inp.dataset.lgxDone = "1";
+    const wrap = document.createElement("span");
+    wrap.className = "lgx-field";
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "lgx-clear";
+    clear.tabIndex = -1;
+    clear.setAttribute("aria-label", "پاک کردن");
+    clear.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    wrap.appendChild(clear);
+    const sync = () => {
+      const has = !!inp.value;
+      wrap.classList.toggle("has-value", has);
+      clear.tabIndex = has ? 0 : -1;
+    };
+    inp.addEventListener("input", sync);
+    inp.addEventListener("change", sync);
+    clear.addEventListener("click", () => {
+      inp.value = "";
+      sync();
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+      inp.focus();
+    });
+    wrap.addEventListener("pointerdown", (e) => {
+      const r = wrap.getBoundingClientRect();
+      wrap.style.setProperty("--ix", ((e.clientX - r.left) / r.width * 100) + "%");
+      wrap.style.setProperty("--iy", ((e.clientY - r.top) / r.height * 100) + "%");
+      wrap.classList.add("is-press");
+      clearTimeout(wrap._pT);
+      wrap._pT = setTimeout(() => wrap.classList.remove("is-press"), 420);
+    });
+    sync();
+  });
+}
+
+/* ================= خطا: لرزش + pill شناور ================= */
+function pillShow(field, msg) {
+  const inp = field.querySelector("input.input, input");
+  const err = field.querySelector(ERR_SEL);
+  if (err) err.classList.add("lgx-err-sr");
+  if (inp) { inp.setAttribute("aria-invalid", "true"); }
+  field.classList.remove("lgx-shake"); void field.offsetWidth; field.classList.add("lgx-shake");
+  let pill = field.querySelector(":scope > .lgx-pill");
+  if (pill) pill.remove();
+  pill = document.createElement("span");
+  pill.className = "lgx-pill";
+  pill.setAttribute("aria-hidden", "true");
+  pill.textContent = msg || "مقدار نامعتبر";
+  field.appendChild(pill);
+  clearTimeout(field._lgxT);
+  field._lgxT = setTimeout(() => {
+    pill.classList.add("out");
+    setTimeout(() => pill.remove(), 320);
+  }, 2000);
+  if (inp) inp.focus({ preventScroll: true });
+}
+function pillHide(field) {
+  clearTimeout(field._lgxT);
+  field.querySelector(":scope > .lgx-pill")?.remove();
+  field.querySelector(ERR_SEL)?.classList.remove("lgx-err-sr");
+  field.querySelector("input")?.removeAttribute("aria-invalid");
+}
+function checkField(field) {
+  const bad = field.classList.contains("bad");
+  const was = field.dataset.lgxBad === "1";
+  if (bad && !was) {
+    field.dataset.lgxBad = "1";
+    const msg = field.querySelector(ERR_SEL)?.textContent?.trim();
+    pillShow(field, msg);
+  } else if (!bad && was) {
+    field.dataset.lgxBad = "0";
+    pillHide(field);
+  }
+}
+document.addEventListener("invalid", (e) => {
+  const field = e.target.closest?.(FIELD_SEL);
+  if (field) pillShow(field, e.target.validationMessage);
+}, true);
+
+/* ================= observer + boot ================= */
+let t = null;
+const mo = new MutationObserver((recs) => {
+  for (const r of recs) {
+    if (r.type === "attributes" && r.target.matches?.(FIELD_SEL)) checkField(r.target);
+  }
+  clearTimeout(t);
+  t = setTimeout(() => { swEnhance(document); inEnhance(document); }, 60);
+});
+mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+swEnhance(document);
+inEnhance(document);
+})();
+/* =========================================================================
+Seasonal Themes — انتخاب‌گر فصل در بخش ظاهر تنظیمات
+========================================================================= */
+(function () {
+"use strict";
+
+const SEASONS = [
+  {
+    id: "spring",
+    label: "بهار",
+    sub: "صورتی و بنفش",
+    ico: "🌸",
+    swatchA: "linear-gradient(135deg, #c026d3, #f0abfc)",
+    swatchB: "#8b5cf6",
+  },
+  {
+    id: "summer",
+    label: "تابستان",
+    sub: "سبز و فیروزه‌ای",
+    ico: "☀️",
+    swatchA: "linear-gradient(135deg, #16a34a, #86efac)",
+    swatchB: "#0d9488",
+  },
+  {
+    id: "autumn",
+    label: "پاییز",
+    sub: "نارنجی و قرمز",
+    ico: "🍂",
+    swatchA: "linear-gradient(135deg, #ea580c, #fdba74)",
+    swatchB: "#dc2626",
+  },
+  {
+    id: "winter",
+    label: "زمستان",
+    sub: "آبی یخی",
+    ico: "❄️",
+    swatchA: "linear-gradient(135deg, #1b4f8a, #7fb6e8)",
+    swatchB: "#0e9aa8",
+  },
+];
+
+function seasonGet() {
+  return localStorage.getItem("lms-season") || "winter";
+}
+
+function seasonApply(id) {
+  const valid = SEASONS.find((s) => s.id === id) ? id : "winter";
+  document.body.dataset.season = valid;
+  localStorage.setItem("lms-season", valid);
+  // به‌روزرسانی رنگ نوار مرورگر
+  if (typeof uimateChrome === "function") uimateChrome();
+  // repaint انتخاب‌گر اگر وجود دارد
+  document.querySelectorAll(".stg-season").forEach((b) => {
+    b.classList.toggle("is-on", b.dataset.season === valid);
+    b.setAttribute("aria-pressed", b.dataset.season === valid ? "true" : "false");
+  });
+  // repaint قهرمان تنظیمات (رنگ آمار)
+  if (typeof stgPaintHero === "function") stgPaintHero();
+}
+
+function seasonPickerHTML() {
+  const current = seasonGet();
+  return `
+    <div class="stg-seasons" role="group" aria-label="تم فصلی">
+      ${SEASONS.map((s) => `
+        <button type="button" class="stg-season ${s.id === current ? "is-on" : ""}"
+          data-season="${s.id}" aria-pressed="${s.id === current}"
+          style="--sw-a:${s.swatchA};--sw-b:${s.swatchB}">
+          <span class="stg-season-swatch"></span>
+          <b>${s.ico} ${s.label}</b>
+          <small>${s.sub}</small>
+          <span class="stg-season-ico">✓</span>
+        </button>
+      `).join("")}
+    </div>`;
+}
+
+// ۱) بوت: تم ذخیره‌شده را در اولین فرصت اعمال کن
+seasonApply(seasonGet());
+
+// ۲) وصل کردن به بخش ظاهر تنظیمات
+const _origPaintLook = typeof stgPaintLook === "function" ? stgPaintLook : null;
+if (_origPaintLook) {
+  stgPaintLook = function (p) {
+    _origPaintLook(p);
+    // پیدا کردن کارت «پوسته» و تزریق انتخاب‌گر فصل بعد از آن
+    const themeCard = p.querySelector(".card");
+    if (!themeCard) return;
+    // جلوگیری از تزریق تکراری
+    if (themeCard.querySelector("[data-season-picker]")) return;
+    const wrap = document.createElement("div");
+    wrap.setAttribute("data-season-picker", "");
+    wrap.innerHTML = `
+      <div class="stg-line" style="border-top:1px solid var(--glass-border);margin-top:.4rem;padding-top:.8rem">
+        <div class="stg-line-txt">
+          <b>تم فصلی</b>
+          <small>پالت رنگ کل برنامه را با فصل عوض می‌کند — نور و تیرهٔ هر فصل جداست</small>
+        </div>
+      </div>
+      ${seasonPickerHTML()}
+    `;
+    // قبل از اسلایدر اندازهٔ متن قرار بده
+    const slider = themeCard.querySelector(".stg-slider");
+    if (slider) themeCard.insertBefore(wrap, slider);
+    else themeCard.appendChild(wrap);
+  };
+}
+
+// ۳) delegation سراسری برای کلیک روی دکمه‌های فصل
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-season]");
+  if (!btn || !btn.closest(".stg-seasons")) return;
+  seasonApply(btn.dataset.season);
+  if (typeof stgToast === "function") {
+    const s = SEASONS.find((x) => x.id === btn.dataset.season);
+    stgToast(`${s.ico} تم «${s.label}» اعمال شد`);
+  }
+});
+
+// ۴) هماهنگی با سیستم «حالت سیستم» — وقتی theme عوض شد، season هم دوباره اعمال شود
+const _origApplyTheme = typeof stgApplyTheme === "function" ? stgApplyTheme : null;
+if (_origApplyTheme) {
+  stgApplyTheme = function (mode) {
+    _origApplyTheme(mode);
+    // season را دوباره بگذار تا متغیرهای فصلی روی تم جدید بنشینند
+    requestAnimationFrame(() => seasonApply(seasonGet()));
+  };
+}
+
+// ۵) اکسپورت برای استفادهٔ احتمالی از کنسول
+window.SeasonTheme = { apply: seasonApply, get: seasonGet, list: SEASONS };
+
+})();
+/* =========================================================================
+Dashboard v5 — بخش رویدادهای پیش رو + هم‌ترازی دقیق ارتفاع ستون‌ها
+========================================================================= */
+(function () {
+"use strict";
+
+const H_KEY = "dsh:liveHours";
+const D5 = { hours: parseInt(localStorage.getItem(H_KEY)) || 6, ro: null, tick: null, sig: "" };
+const H_OPTS = [[3, "۳ ساعت"], [6, "۶ ساعت"], [12, "۱۲ ساعت"]];
+const EVI5 = { exam: "file-text", live_session: "video", announcement: "megaphone", deadline: "alarm" };
+
+function d5Hue(ms, live) {
+  if (live) return "var(--accent)";
+  const h = (ms - Date.now()) / 3600e3;
+  if (h <= 0.5) return "var(--danger)";
+  if (h <= 2) return "var(--warning)";
+  return "var(--info)";
+}
+function d5Left(ms) {
+  const s = Math.max(0, Math.round((ms - Date.now()) / 1000));
+  if (s < 60) return "کمتر از ۱ دقیقه";
+  const m = Math.floor(s / 60), h = Math.floor(m / 60);
+  return h > 0 ? `${bfa(h)} ساعت و ${bfa(m % 60)} دقیقه` : `${bfa(m)} دقیقه`;
+}
+function d5Clock(p) {
+  if (!p.hasTime) return { t: "—", s: "تمام‌روز" };
+  const [H, M] = p.time.split(":").map(Number);
+  return { t: bfa(`${String(H % 12 || 12).padStart(2, "0")}:${String(M).padStart(2, "0")}`), s: H < 12 ? "ق.ظ" : "ب.ظ" };
+}
+
+function d5Items() {
+  const now = Date.now(), horizon = now + D5.hours * 3600e3;
+  const rows = [];
+  for (const e of (Dboard.events || [])) {
+    const p = bdParse(e.start_at); if (!p) continue;
+    const pe = bdParse(e.end_at);
+    const endMs = pe?.ms ?? (p.ms + 90 * 60000);
+    if (endMs < now || p.ms > horizon) continue;
+    const live = p.hasTime && p.ms <= now && endMs >= now;
+    rows.push({ e, p, pe, live, endMs, sort: live ? 0 : 1 });
+  }
+  rows.sort((a, b) => a.sort - b.sort || a.p.ms - b.p.ms);
+  return rows;
+}
+
+function d5Row({ e, p, pe, live, endMs }) {
+  const hue = d5Hue(p.ms, live);
+  const c = d5Clock(p);
+  const online = e.event_type === "live_session" || !!e.url;
+  const span = Math.max(1, D5.hours * 3600e3);
+  const pct = live ? 100 : Math.max(3, Math.min(100, Math.round((1 - (p.ms - Date.now()) / span) * 100)));
+  const kind = live ? ["در جریان", "var(--accent)", true]
+    : online ? ["آنلاین", hue, false]
+    : [e.event_type === "exam" ? "آزمون" : "کلاس", hue, false];
+  const act = live && e.url
+    ? `<a class="dsh5-ev-join" href="${besc(proxyUrl(e.url))}" target="_blank" rel="noopener noreferrer">ورود ↗</a>`
+    : e.url
+      ? `<a class="dsh5-ev-join" href="${besc(proxyUrl(e.url))}" target="_blank" rel="noopener noreferrer">لینک ↗</a>`
+      : `<button class="dsh5-ev-join" data-bd4="cal">تقویم</button>`;
+  const cd = live
+    ? `<span class="dsh5-ev-cd" data-d5end="${endMs}">تا ${bfa(p.time || "")}</span>`
+    : `<span class="dsh5-ev-cd" data-d5ms="${p.ms}">${d5Left(p.ms)} مانده</span>`;
+  return `<article class="dsh5-ev ${live ? "is-live" : ""}" style="--hue:${hue}">
+    <div class="dsh5-ev-time"><b>${c.t}</b><small>${c.s}</small></div>
+    <div class="dsh5-ev-main">
+      <div class="dsh5-ev-title">${mci(EVI5[e.event_type] || "calendar")}
+        <span class="t">${besc(e.title)}</span>
+        <span class="dsh5-ev-tag ${kind[2] ? "is-live" : ""}" style="--dot:${kind[1]}"><i></i>${kind[0]}</span>
+      </div>
+      <div class="dsh5-ev-meta">
+        <span>${besc(e.course_name || eventMeta(e.event_type).label)}</span>
+        ${pe ? `<span>${mci("clock")} تا ${bfa(pe.time)}</span>` : ""}
+        ${bdWhen(p) !== "امروز" ? `<span>${bdJal(p)}</span>` : ""}
+      </div>
+    </div>
+    <div class="dsh5-ev-act">${cd}${act}</div>
+    <div class="dsh5-ev-bar"><i style="width:${pct}%"></i></div>
+  </article>`;
+}
+
+function bdPaintLive() {
+  const box = document.getElementById("bd-live"); if (!box) return;
+  const rows = d5Items();
+  const onlineN = rows.filter(r => r.e.event_type === "live_session" || r.e.url).length;
+  const seg = H_OPTS.map(([h, l]) =>
+    `<button type="button" class="${D5.hours === h ? "on" : ""}" data-bd5="hours" data-v="${h}" aria-pressed="${D5.hours === h}">${l}</button>`).join("");
+  const body = rows.length
+    ? rows.slice(0, 12).map(d5Row).join("")
+    : `<div class="dsh5-live-empty"><span>${mci("cloud-sun")}</span>
+        <b>کلاسی در ${bfa(D5.hours)} ساعت آینده نیست</b>
+        <small>می‌توانی بازه را بزرگ‌تر کنی یا از این فرصت برای جلو افتادن استفاده کنی.</small></div>`;
+  box.innerHTML = `
+    <div class="dsh5-live-head">
+      <h3 class="dsh5-live-title">${mci("video")} رویدادهای پیش رو</h3>
+      <div class="dsh5-live-tools">
+        <div class="dsh5-hseg" role="group" aria-label="بازهٔ زمانی">${seg}</div>
+        <button class="dsh4-jump" data-bd4="cal" title="تقویم کامل">↗</button>
+      </div>
+    </div>
+    <div class="dsh5-live-sub"><i></i>${rows.length
+      ? `${bfa(rows.length)} رویداد · ${bfa(onlineN)} کلاس آنلاین با لینک ورود`
+      : `بازهٔ ${bfa(D5.hours)} ساعت آینده خالی است`}</div>
+    <div class="dsh5-live-body">${body}</div>
+    ${rows.length ? `<div class="dsh5-live-foot"><button class="lq-link" data-bd4="cal">همهٔ رویدادها در تقویم<span class="lq-arw">‹</span></button></div>` : ""}`;
+  D5.sig = rows.map(r => r.e.id + (r.live ? ":L" : "")).join("|");
+}
+window.bdPaintLive = bdPaintLive;
+
+/* ---------- هم‌ترازی ارتفاع: رویدادها ↔ بریف، ستون چپ ↔ کارها ---------- */
+function d5Sync() {
+  const brief = document.getElementById("bd-brief");
+  const live = document.getElementById("bd-live");
+  const tasks = document.getElementById("bd-tasks");
+  const side = document.querySelector(".dsh5-side");
+  if (!brief || !live || !tasks || !side) return;
+  if (window.matchMedia("(max-width: 1180px)").matches) {
+    live.style.maxHeight = ""; side.style.maxHeight = ""; return;
+  }
+  live.style.maxHeight = brief.offsetHeight + "px";
+  side.style.maxHeight = tasks.offsetHeight + "px";
+}
+function d5Observe() {
+  if (!("ResizeObserver" in window)) return;
+  if (D5.ro) { try { D5.ro.disconnect(); } catch (_) {} }
+  const brief = document.getElementById("bd-brief");
+  const tasks = document.getElementById("bd-tasks");
+  if (!brief || !tasks) return;
+  D5.ro = new ResizeObserver(() => requestAnimationFrame(d5Sync));
+  D5.ro.observe(brief); D5.ro.observe(tasks);
+}
+
+/* ---------- تیک زنده: فقط متن و نوار، بدون repaint ---------- */
+function d5Tick() {
+  const box = document.getElementById("bd-live"); if (!box) return;
+  const rows = d5Items();
+  const sig = rows.map(r => r.e.id + (r.live ? ":L" : "")).join("|");
+  if (sig !== D5.sig) { bdPaintLive(); d5Sync(); return; }
+  const span = Math.max(1, D5.hours * 3600e3);
+  box.querySelectorAll("[data-d5ms]").forEach(el => {
+    const ms = +el.dataset.d5ms;
+    el.textContent = d5Left(ms) + " مانده";
+    const row = el.closest(".dsh5-ev");
+    const bar = row?.querySelector(".dsh5-ev-bar i");
+    if (bar) bar.style.width = Math.max(3, Math.min(100, Math.round((1 - (ms - Date.now()) / span) * 100))) + "%";
+    if (row) row.style.setProperty("--hue", d5Hue(ms, false));
+  });
+}
+
+/* ---------- پوسته: گرید چهارناحیه‌ای ---------- */
+bdRenderShell = function () {
+  contentEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:1rem">
+    <div id="bd-alerts"></div>
+    <div class="dsh4 dsh5">
+      <section class="card dsh4-brief" id="bd-brief"></section>
+      <section class="card dsh5-live" id="bd-live"></section>
+      <section class="card dsh4-tasks" id="bd-tasks"></section>
+      <div class="dsh5-side">
+        <section class="card" id="bd-posts" style="padding:1.05rem 1.15rem;display:flex;flex-direction:column;gap:.7rem"></section>
+        <section class="card dsh4-prog" id="bd-term"></section>
+      </div>
+    </div></div>`;
+  bdPaintAll();
+  d5Sync(); d5Observe();
+};
+
+const _all5 = bdPaintAll;
+bdPaintAll = function () { _all5(); bdPaintLive(); requestAnimationFrame(d5Sync); };
+
+const _day5 = bdPaintDay;
+bdPaintDay = function () { _day5(); requestAnimationFrame(d5Sync); };
+
+const _brief5 = bdPaintBrief;
+bdPaintBrief = function () { _brief5(); requestAnimationFrame(d5Sync); };
+
+/* ---------- کنترل بازه + رفرش ---------- */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest('[data-bd5="hours"]'); if (!b) return;
+  D5.hours = +b.dataset.v;
+  localStorage.setItem(H_KEY, String(D5.hours));
+  bdPaintLive(); d5Sync();
+});
+
+if (D5.tick) clearInterval(D5.tick);
+D5.tick = setInterval(() => {
+  if (document.getElementById("bd-live")) d5Tick();
+}, 20000);
+
+window.addEventListener("resize", () => requestAnimationFrame(d5Sync), { passive: true });
+
+const _td5 = window.__dashTeardown;
+window.__dashTeardown = function () {
+  if (typeof _td5 === "function") _td5();
+  if (D5.ro) { try { D5.ro.disconnect(); } catch (_) {} D5.ro = null; }
+};
+
+if (document.getElementById("bd-brief")) { bdRenderShell(); }
+})();/* =========================================================================
+Dashboard Promo v4.3 — بنر تبلیغات/اطلاع‌رسانی (بالای پیام‌های وال)
+========================================================================= */
+(function () {
+"use strict";
+const reduced = () => document.body.dataset.motion === "reduced"
+  || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DUR = 7000;
+const esc = (s) => (typeof besc === "function" ? besc(s) : String(s ?? ""));
+const fa = (n) => (typeof bfa === "function" ? bfa(n) : String(n));
+const ico = (n) => (typeof mci === "function" ? mci(n) : "");
+
+const Promo = {
+  items: [], i: 0, timer: null, loaded: false, server: false,
+  paused: false, wired: false, local: [],
+};
+try { Promo.local = JSON.parse(localStorage.getItem("dsh:banners") || "[]"); } catch (_) { Promo.local = []; }
+
+const DEFAULTS = [
+  { id: "d1", kind: "announce", hue: "var(--info)", icon: "refresh",
+    title: "همگام‌سازی خودکار را روشن کن",
+    text: "داده‌ها آینهٔ آخرین همگام‌سازی‌اند؛ با اجرای خودکار، هیچ مهلت یا فایل تازه‌ای از قلم نمی‌افتد.",
+    cta: "تنظیمات", url: "#/settings" },
+  { id: "d2", kind: "announce", hue: "var(--accent)", icon: "book",
+    title: "کتابخانهٔ منابع درسی",
+    text: "جزوه، حل‌التمرین و نمونه‌سؤال تأییدشده — با امتیاز هم‌کلاسی‌ها، بدون گشتن در گروه‌ها.",
+    cta: "کاوش کتابخانه", url: "#/library" },
+  { id: "d3", kind: "announce", hue: "var(--primary)", icon: "navigation",
+    title: "نقشه، اتوبوس و مترو",
+    text: "مکان کلاس‌ها، شمارش معکوس سرویس و جدول رسمی خط ۱ مترو — همه در یک نقشه.",
+    cta: "باز کردن نقشه", url: "#/map" },
+  { id: "d4", kind: "ad", hue: "var(--warning)", icon: "megaphone",
+    title: "این جایگاه برای تبلیغ شماست",
+    text: "کسب‌وکار یا رویداد دانشجویی داری؟ این بنر را رزرو کن تا هر روز دیده شود.",
+    cta: "رزرو جایگاه", url: "#/support" },
+];
+
+const KIND = {
+  announce: { label: "اطلاع‌رسانی", icon: "megaphone", hue: "var(--info)" },
+  ad: { label: "تبلیغات", icon: "spark", hue: "var(--warning)" },
+};
+
+function promoNorm(x, i) {
+  const kind = String(x.kind || x.type || "announce").toLowerCase() === "ad" ? "ad" : "announce";
+  const k = KIND[kind];
+  return {
+    id: String(x.id ?? "p" + i),
+    kind,
+    title: String(x.title || "").trim(),
+    text: String(x.text || x.body || x.description || "").trim(),
+    image: x.image || x.image_url || x.src || "",
+    url: x.url || x.link || x.href || "",
+    cta: x.cta || x.cta_label || x.button || (kind === "ad" ? "بیشتر" : "مشاهده"),
+    hue: x.hue || k.hue,
+    icon: x.icon || k.icon,
+    from: x.starts_at || x.from || null,
+    to: x.ends_at || x.to || null,
+  };
+}
+function promoActive(list) {
+  const now = Date.now();
+  return list.filter((x) => {
+    const a = x.from ? Date.parse(String(x.from).replace(" ", "T")) : NaN;
+    const b = x.to ? Date.parse(String(x.to).replace(" ", "T")) : NaN;
+    if (!Number.isNaN(a) && now < a) return false;
+    if (!Number.isNaN(b) && now > b) return false;
+    return true;
+  });
+}
+async function promoFetch(force) {
+  if (Promo.loaded && !force) return;
+  let server = null;
+  for (const path of ["/banners", "/promos"]) {
+    try {
+      const r = await api(path);
+      server = Array.isArray(r) ? r : (r.items || r.banners || []);
+      Promo.server = true;
+      break;
+    } catch (_) {}
+  }
+  const base = server && server.length ? server : (Promo.local.length ? Promo.local : DEFAULTS);
+  Promo.items = promoActive(base.map(promoNorm)).filter((x) => x.title);
+  if (!Promo.items.length) Promo.items = promoActive(DEFAULTS.map(promoNorm));
+  Promo.i = 0;
+  Promo.loaded = true;
+}
+
+/* ---------- رندر ---------- */
+function promoSlide(x, on) {
+  const k = KIND[x.kind];
+  const ext = /^https?:/i.test(x.url || "");
+  const href = x.url ? (ext ? x.url : x.url) : "";
+  const tag = href ? "a" : "button";
+  const attrs = href
+    ? `href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ""}`
+    : 'type="button" data-dshp="noop"';
+  return `<article class="dshp-slide${on ? " is-on" : ""}" style="--hue:${x.hue}" aria-hidden="${!on}">
+    <div class="dshp-art">
+      ${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" decoding="async" data-dshp-img>`
+        : `<span class="dshp-mark">${ico(x.icon)}</span>`}
+    </div>
+    <i class="dshp-scrim"></i>
+    <div class="dshp-in">
+      <span class="dshp-kind">${ico(k.icon)} ${k.label}</span>
+      <b class="dshp-title">${esc(x.title)}</b>
+      ${x.text ? `<p class="dshp-text">${esc(x.text)}</p>` : ""}
+      <${tag} class="dshp-cta" ${attrs}>${esc(x.cta)}${ext ? " ↗" : " ‹"}</${tag}>
+    </div>
+  </article>`;
+}
+function promoPaint() {
+  const box = document.getElementById("bd-promo");
+  if (!box) return;
+  promoStop();
+  const list = Promo.items;
+  if (!list.length) {
+    box.innerHTML = `<div class="dshp-empty">${ico("megaphone")}<b>بنری برای نمایش نیست</b>
+      <small>بنرهای اطلاع‌رسانی و تبلیغات اینجا نمایش داده می‌شوند</small></div>`;
+    return;
+  }
+  const admin = typeof authRole !== "undefined" && authRole === "admin";
+  box.style.setProperty("--dshp-dur", DUR + "ms");
+  box.innerHTML = `
+    <div class="dshp-stage">${list.map((x, i) => promoSlide(x, i === Promo.i)).join("")}</div>
+    <div class="dshp-chrome">
+      <span class="dshp-count" id="dshp-count">${fa(Promo.i + 1)}/${fa(list.length)}</span>
+      <span style="flex:1"></span>
+      ${admin ? `<button class="dshp-btn" data-dshp="admin" aria-label="مدیریت بنرها" title="مدیریت بنرها">${ico("sliders")}</button>` : ""}
+    </div>
+    <div class="dshp-foot">
+      <button class="dshp-nav" data-dshp="prev" aria-label="بنر قبلی">›</button>
+      <div class="dshp-dots" role="tablist" aria-label="انتخاب بنر">
+        ${list.map((x, i) => `<button role="tab" class="${i === Promo.i ? "on" : ""}" data-dshp="dot" data-i="${i}"
+          aria-label="بنر ${fa(i + 1)}" aria-selected="${i === Promo.i}"></button>`).join("")}
+      </div>
+      <button class="dshp-nav" data-dshp="next" aria-label="بنر بعدی">‹</button>
+    </div>
+    ${list.length > 1 ? '<i class="dshp-bar" id="dshp-bar"></i>' : ""}`;
+  box.querySelectorAll("[data-dshp-img]").forEach((img) => {
+    img.addEventListener("error", () => {
+      const art = img.closest(".dshp-art");
+      const x = list[+img.closest(".dshp-slide").dataset.i || 0] || list[Promo.i];
+      img.remove();
+      if (art) art.insertAdjacentHTML("beforeend", `<span class="dshp-mark">${ico(x.icon || "megaphone")}</span>`);
+    }, { once: true });
+  });
+  box.querySelectorAll(".dshp-slide").forEach((s, i) => { s.dataset.i = i; });
+  promoRun();
+}
+function promoShow(i) {
+  const box = document.getElementById("bd-promo");
+  if (!box || !Promo.items.length) return;
+  const n = Promo.items.length;
+  Promo.i = ((i % n) + n) % n;
+  box.querySelectorAll(".dshp-slide").forEach((s, k) => {
+    const on = k === Promo.i;
+    s.classList.toggle("is-on", on);
+    s.setAttribute("aria-hidden", String(!on));
+  });
+  box.querySelectorAll(".dshp-dots button").forEach((b, k) => {
+    b.classList.toggle("on", k === Promo.i);
+    b.setAttribute("aria-selected", String(k === Promo.i));
+  });
+  const c = box.querySelector("#dshp-count");
+  if (c) c.textContent = `${fa(Promo.i + 1)}/${fa(n)}`;
+  const cur = Promo.items[Promo.i];
+  if (cur) box.style.setProperty("--hue", cur.hue);
+  promoRun();
+}
+function promoRun() {
+  promoStop();
+  if (reduced() || Promo.paused || Promo.items.length < 2) return;
+  const bar = document.getElementById("dshp-bar");
+  if (bar) { bar.classList.remove("is-run"); void bar.offsetWidth; bar.classList.add("is-run"); }
+  Promo.timer = setTimeout(() => promoShow(Promo.i + 1), DUR);
+}
+function promoStop() {
+  if (Promo.timer) { clearTimeout(Promo.timer); Promo.timer = null; }
+  const bar = document.getElementById("dshp-bar");
+  if (bar) bar.classList.remove("is-run");
+}
+function promoPause(on) {
+  Promo.paused = on;
+  if (on) promoStop(); else promoRun();
+}
+
+/* ---------- مدیریت بنرها (ادمین) ---------- */
+function promoSaveLocal() {
+  localStorage.setItem("dsh:banners", JSON.stringify(Promo.local));
+}
+function promoAdmin() {
+  const rows = () => {
+    const list = Promo.server ? Promo.items : (Promo.local.length ? Promo.local : DEFAULTS);
+    return list.length ? list.map((x, i) => `<div class="dshp-row" style="--hue:${x.hue || KIND[x.kind || "announce"].hue}">
+      <span class="dshp-thumb">${x.image ? `<img src="${esc(x.image)}" alt="">` : ""}</span>
+      <div class="dshp-row-main"><b>${esc(x.title)}</b>
+        <small>${KIND[x.kind || "announce"].label}${x.url ? " · " + esc(String(x.url).slice(0, 34)) : ""}</small></div>
+      <button class="lq-btn lq-sm" data-dshp="edit" data-i="${i}">ویرایش</button>
+      <button class="lq-icon lq-sm" data-dshp="del" data-i="${i}" aria-label="حذف">✕</button>
+    </div>`).join("") : `<div class="dsh-empty"><b>بنری ثبت نشده</b></div>`;
+  };
+  const L = bdLayer({
+    type: "drawer", title: "مدیریت بنرها",
+    html: `<div class="glass-form">
+      <div class="lib-note"><p>${Promo.server
+        ? "بنرها از سرور خوانده می‌شوند؛ تغییرات روی سرور ذخیره می‌شود."
+        : "بک‌اند بنر ندارد؛ تغییرات فقط در همین مرورگر ذخیره می‌شود. برای نمایش همگانی، endpoint ‎/banners‎ را اضافه کن."}</p></div>
+      <div class="item-list" id="dshp-list">${rows()}</div>
+      <div class="lib-modal-actions">
+        <button class="btn btn-ghost" data-lib-close>بستن</button>
+        <button class="btn btn-primary" data-dshp="new">+ بنر جدید</button>
+      </div></div>`,
+    onMount: (w) => {
+      w.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-dshp]"); if (!b) return;
+        const act = b.dataset.dshp, i = +b.dataset.i;
+        const list = Promo.server ? Promo.items : (Promo.local.length ? Promo.local : DEFAULTS.slice());
+        if (act === "new") { promoForm(null, L); return; }
+        if (act === "edit") { promoForm(list[i], L); return; }
+        if (act === "del") {
+          const it = list[i]; if (!it) return;
+          let ok = false;
+          if (Promo.server) { try { await api(`/banners/${encodeURIComponent(it.id)}`, { method: "DELETE" }); ok = true; } catch (_) {} }
+          if (!ok) {
+            if (!Promo.local.length) Promo.local = DEFAULTS.slice();
+            Promo.local = Promo.local.filter((x) => String(x.id) !== String(it.id));
+            promoSaveLocal();
+          }
+          await promoFetch(true); promoPaint();
+          const box = w.querySelector("#dshp-list"); if (box) box.innerHTML = rows();
+          bdToast("🗑 بنر حذف شد");
+        }
+      });
+    },
+  });
+  return L;
+}
+function promoForm(item, parent) {
+  const x = item || { kind: "announce", title: "", text: "", image: "", url: "", cta: "" };
+  bdLayer({
+    title: item ? "ویرایش بنر" : "بنر جدید",
+    html: `<div class="glass-form">
+      <div><label class="field-label">نوع</label>
+        <select id="dshp-f-kind" class="input">
+          <option value="announce" ${x.kind !== "ad" ? "selected" : ""}>اطلاع‌رسانی</option>
+          <option value="ad" ${x.kind === "ad" ? "selected" : ""}>تبلیغات</option>
+        </select></div>
+      <div><label class="field-label">عنوان *</label>
+        <input id="dshp-f-title" class="input" value="${esc(x.title)}" data-autofocus maxlength="90"></div>
+      <div><label class="field-label">توضیح کوتاه</label>
+        <textarea id="dshp-f-text" class="input" rows="2" maxlength="180">${esc(x.text)}</textarea></div>
+      <div><label class="field-label">آدرس تصویر (اختیاری)</label>
+        <input id="dshp-f-img" class="input" dir="ltr" value="${esc(x.image || "")}" placeholder="https://…/banner.jpg"></div>
+      <div class="glass-form-row">
+        <div><label class="field-label">لینک مقصد</label>
+          <input id="dshp-f-url" class="input" dir="ltr" value="${esc(x.url || "")}" placeholder="#/library یا https://…"></div>
+        <div><label class="field-label">متن دکمه</label>
+          <input id="dshp-f-cta" class="input" value="${esc(x.cta || "")}" placeholder="مشاهده"></div>
+      </div>
+      <div class="lib-modal-actions">
+        <button class="btn btn-ghost" data-lib-close>انصراف</button>
+        <button class="btn btn-primary" id="dshp-f-ok">${item ? "ذخیره" : "افزودن"}</button>
+      </div></div>`,
+    onMount: (w, L) => {
+      w.querySelector("#dshp-f-ok").addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const body = {
+          kind: w.querySelector("#dshp-f-kind").value,
+          title: w.querySelector("#dshp-f-title").value.trim(),
+          text: w.querySelector("#dshp-f-text").value.trim(),
+          image: w.querySelector("#dshp-f-img").value.trim(),
+          url: w.querySelector("#dshp-f-url").value.trim(),
+          cta: w.querySelector("#dshp-f-cta").value.trim() || "مشاهده",
+        };
+        if (!body.title) { bdToast("عنوان الزامی است"); return; }
+        btn.disabled = true; btn.textContent = "در حال ذخیره…";
+        let ok = false;
+        if (Promo.server) {
+          try {
+            if (item) await api(`/banners/${encodeURIComponent(item.id)}`, { method: "PATCH", body: JSON.stringify(body) });
+            else await api("/banners", { method: "POST", body: JSON.stringify(body) });
+            ok = true;
+          } catch (_) {}
+        }
+        if (!ok) {
+          if (!Promo.local.length) Promo.local = DEFAULTS.slice();
+          if (item) {
+            const k = Promo.local.findIndex((y) => String(y.id) === String(item.id));
+            if (k >= 0) Promo.local[k] = { ...Promo.local[k], ...body };
+            else Promo.local.push({ id: "l" + Date.now(), ...body });
+          } else Promo.local.push({ id: "l" + Date.now(), ...body });
+          promoSaveLocal();
+        }
+        await promoFetch(true); promoPaint();
+        L.close();
+        if (parent) parent.close();
+        bdToast("✅ بنر ذخیره شد");
+      });
+    },
+  });
+}
+
+/* ---------- پوسته: بنر بالای پیام‌های وال ---------- */
+bdRenderShell = function () {
+  contentEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:1rem">
+    <div id="bd-alerts"></div>
+    <div class="dsh4 dsh42">
+      <div class="dsh4-col">
+        <section class="card dsh4-brief" id="bd-brief"></section>
+        <section class="card dsh4-tasks" id="bd-tasks"></section>
+      </div>
+      <div class="dsh4-col">
+        <section class="card" id="bd-promo" tabindex="0" role="region"
+          aria-roledescription="carousel" aria-label="بنرهای اطلاع‌رسانی و تبلیغات"></section>
+        <section class="card" id="bd-posts" style="padding:1.05rem 1.15rem;display:flex;flex-direction:column;gap:.7rem"></section>
+        <section class="card dsh4-prog" id="bd-term"></section>
+      </div>
+    </div></div>`;
+  bdPaintAll();
+};
+const _all43 = bdPaintAll;
+bdPaintAll = function () { _all43(); promoPaint(); };
+
+const _td43 = typeof bdTeardown === "function" ? bdTeardown : null;
+if (_td43) {
+  bdTeardown = function () { promoStop(); _td43(); };
+  window.__dashTeardown = bdTeardown;
+}
+
+/* ---------- ورود اولیه ---------- */
+(async () => { await promoFetch(); promoPaint(); })();
+
+/* ---------- تعامل ---------- */
+if (!Promo.wired) {
+  Promo.wired = true;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-dshp]"); if (!b) return;
+    const act = b.dataset.dshp;
+    if (act === "prev") { promoShow(Promo.i - 1); }
+    else if (act === "next") { promoShow(Promo.i + 1); }
+    else if (act === "dot") { promoShow(+b.dataset.i); }
+    else if (act === "admin") { promoAdmin(); }
+  });
+  document.addEventListener("pointerover", (e) => {
+    if (e.target.closest && e.target.closest("#bd-promo")) promoPause(true);
+  });
+  document.addEventListener("pointerout", (e) => {
+    const box = e.target.closest && e.target.closest("#bd-promo");
+    if (box && !box.contains(e.relatedTarget)) promoPause(false);
+  });
+  document.addEventListener("focusin", (e) => {
+    if (e.target.closest && e.target.closest("#bd-promo")) promoPause(true);
+  });
+  document.addEventListener("focusout", (e) => {
+    const box = e.target.closest && e.target.closest("#bd-promo");
+    if (box && !box.contains(e.relatedTarget)) promoPause(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    const box = document.getElementById("bd-promo");
+    if (!box || !box.contains(document.activeElement)) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); promoShow(Promo.i + 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); promoShow(Promo.i - 1); }
+  });
+  document.addEventListener("visibilitychange", () => promoPause(document.hidden));
+  let sx = 0, st = 0;
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest || !e.target.closest("#bd-promo")) return;
+    sx = e.clientX; st = Date.now();
+  });
+  document.addEventListener("pointerup", (e) => {
+    if (!st) return;
+    const dx = e.clientX - sx, dt = Date.now() - st; st = 0;
+    if (Math.abs(dx) > 45 && dt < 700) promoShow(Promo.i + (dx < 0 ? 1 : -1));
+  });
+}
+window.DashPromo = { reload: async () => { await promoFetch(true); promoPaint(); }, state: Promo };
+})();
+/* =========================================================================
+UImate Logo v2 — تبدیل لوگو به SVG برداری + اسلاید برند در بنر + اصلاح فلش‌ها
+========================================================================= */
+(function () {
+"use strict";
+const NAVY1 = "#1d4e79", NAVY2 = "#0b2444";
+const TEAL1 = "#3fd6e4", TEAL2 = "#0e9aa8";
+const PAP1 = "#eaf9fd", PAP2 = "#a8dfe9", MID = "#7ecfc6";
+
+/* ---------- بدنهٔ برداری نشان (سپر U + کلاه + قطره/کره + مدار + کتاب) ---------- */
+function markInner(u) {
+  return `
+<defs>
+<linearGradient id="n${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${NAVY1}"/><stop offset="1" stop-color="${NAVY2}"/></linearGradient>
+<linearGradient id="t${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${TEAL1}"/><stop offset="1" stop-color="${TEAL2}"/></linearGradient>
+<linearGradient id="p${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PAP1}"/><stop offset="1" stop-color="${PAP2}"/></linearGradient>
+</defs>
+<path d="M84 300C150 246 362 246 428 300" stroke="url(#t${u})" stroke-width="15" fill="none" stroke-linecap="round" opacity=".85"/>
+<path d="M256 46 404 108 256 170 108 108Z" fill="url(#n${u})"/>
+<path d="M196 136v42c0 20 27 34 60 34s60-14 60-34v-42l-60 26z" fill="${NAVY2}"/>
+<path d="M404 110v70" stroke="${NAVY2}" stroke-width="10" stroke-linecap="round"/>
+<path d="M404 176c12 0 18 10 18 20s-6 20-18 20-18-10-18-20 6-20 18-20z" fill="url(#n${u})"/>
+<path d="M148 176h64v150c0 42 20 66 44 66s44-24 44-66V176h64v150c0 82-48 130-108 130s-108-48-108-130z" fill="url(#n${u})"/>
+<path d="M212 176h88v148c0 34-19 52-44 52s-44-18-44-52z" fill="url(#p${u})"/>
+<path d="M256 190c16 0 27 11 27 25v12h-54v-12c0-14 11-25 27-25z" fill="${MID}"/>
+<path d="M256 236c30 34 46 60 46 86 0 30-20 48-46 48s-46-18-46-48c0-26 16-52 46-86z" fill="url(#t${u})"/>
+<circle cx="256" cy="322" r="20" fill="url(#p${u})"/>
+<path d="M236 322h40M256 302v40M244 308c8 10 8 24 0 34M268 308c-8 10-8 24 0 34" stroke="${TEAL2}" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M248 314c6-4 14-4 18 2-6 2-12 2-18-2z" fill="${TEAL2}"/>
+<path d="M256 252c-15 19-25 36-25 52" stroke="${PAP1}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".75"/>
+<path d="M96 316c74 56 246 56 320 0" stroke="url(#t${u})" stroke-width="15" fill="none" stroke-linecap="round"/>
+<path d="M118 428c62-20 104-18 138 8v46c-34-26-76-28-138-8z" fill="url(#n${u})"/>
+<path d="M118 428c62-20 104-18 138 8v12c-34-26-76-28-138-8z" fill="url(#t${u})"/>
+<path d="M394 428c-62-20-104-18-138 8v46c34-26 76-28 138-8z" fill="url(#n${u})"/>
+<path d="M394 428c-62-20-104-18-138 8v12c34-26 76-28 138-8z" fill="url(#t${u})"/>
+<path d="M256 436v46" stroke="${NAVY2}" stroke-width="6" stroke-linecap="round"/>`;
+}
+let _uid = 0;
+function markSVG(cls) {
+  const u = "m" + (++_uid);
+  return `<svg class="um-logo2 ${cls || ""}" viewBox="0 0 512 512" role="img" aria-label="Uimate — دانشگاه اصفهان">${markInner(u)}</svg>`;
+}
+function bannerSVG() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+<defs><radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".38"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="600" cy="315" r="300" fill="url(#gl)"/>
+<ellipse cx="600" cy="315" rx="470" ry="160" fill="none" stroke="${TEAL1}" stroke-opacity=".28" stroke-width="3" transform="rotate(-8 600 315)"/>
+<ellipse cx="600" cy="315" rx="430" ry="130" fill="none" stroke="${TEAL2}" stroke-opacity=".2" stroke-width="2" transform="rotate(7 600 315)"/>
+<circle cx="150" cy="120" r="5" fill="${TEAL1}" opacity=".5"/><circle cx="1050" cy="500" r="6" fill="${TEAL1}" opacity=".4"/><circle cx="1010" cy="110" r="4" fill="#fff" opacity=".5"/>
+<g transform="translate(600 330) scale(1.05) translate(-256 -256)">${markInner("b")}</g></svg>`;
+}
+const MARK_STRING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${markInner("f")}</svg>`;
+const BANNER_URI = "data:image/svg+xml," + encodeURIComponent(bannerSVG());
+const SLOGAN = "همهٔ دانشگاه، یک صفحه، صفر استرس.";
+window.UImateLogoV2 = { mark: markSVG, markString: MARK_STRING, banner: BANNER_URI, slogan: SLOGAN };
+
+/* ---------- اسلاید برند به‌عنوان اولین بنر داشبورد ---------- */
+const BRAND = {
+  id: "brand", kind: "announce", hue: "var(--um-teal, var(--accent))", icon: "spark",
+  title: "Uimate", text: SLOGAN, cta: "دربارهٔ سامانه", url: "#/about", image: BANNER_URI,
+};
+function applyBrandStyle() {
+  document.querySelectorAll("#bd-promo .dshp-slide").forEach((s) => {
+    const t = s.querySelector(".dshp-title");
+    if (t && t.textContent.trim() === "Uimate") s.classList.add("is-brand");
+  });
+}
+try {
+  const P = window.DashPromo && DashPromo.state;
+  if (P) {
+    let _items = P.items || [];
+    Object.defineProperty(P, "items", {
+      configurable: true,
+      get: () => _items,
+      set: (v) => { _items = (v && v.length && v[0].id !== "brand") ? [BRAND, ...v] : (v || []); },
+    });
+    if (Array.isArray(_items) && _items.length && _items[0].id !== "brand") _items.unshift(BRAND);
+  }
+} catch (_) {}
+if (typeof bdPaintAll === "function") {
+  const _all = bdPaintAll;
+  bdPaintAll = function () { const r = _all.apply(this, arguments); applyBrandStyle(); return r; };
+}
+if ("MutationObserver" in window) {
+  new MutationObserver(() => requestAnimationFrame(applyBrandStyle))
+    .observe(document.body, { childList: true, subtree: true });
+}
+
+/* ---------- اصلاح جهت فلش‌ها برای RTL ----------
+   در چیدمان راست‌به‌چپ: «قبلی» باید به راست (›) و «بعدی» به چپ (‹) اشاره کند.
+   قبلاً در ناوبری تقویم/بنر/مینی‌ماه برعکس بود. */
+function fixArrows(root) {
+  (root || document).querySelectorAll('[data-cal="prev"],[data-dshp="prev"],[data-bd4="cm"][data-v="-1"]')
+    .forEach((b) => { b.textContent = "›"; });
+  (root || document).querySelectorAll('[data-cal="next"],[data-dshp="next"],[data-bd4="cm"][data-v="1"]')
+    .forEach((b) => { b.textContent = "‹"; });
+}
+window.fixRTLArrows = fixArrows;
+if (typeof calPaintAll === "function") {
+  const _ca = calPaintAll;
+  calPaintAll = function () { const r = _ca.apply(this, arguments); fixArrows(document); return r; };
+}
+if (typeof renderPage === "function") {
+  const _rp = renderPage;
+  renderPage = async function () { const r = await _rp.apply(this, arguments); fixArrows(document); return r; };
+}
+fixArrows(document);
+})();
+/* =========================================================================
+Promo — اسلاید کانال تلگرام UImate
+========================================================================= */
+(function () {
+"use strict";
+
+/* ۱. آیکون تلگرام را به کاتالوگ سراسری اضافه کن */
+if (typeof UI_ICONS !== "undefined") {
+  UI_ICONS.telegram =
+    '<path d="M21.5 4.5 2.6 11.8c-1 .4-1 1.8.1 2.1l4.6 1.4 1.8 5.6c.2.7 1.1.9 1.6.3l2.6-2.7 4.8 3.5c.7.5 1.7.1 1.9-.8l3.3-15c.2-1-.9-1.8-1.8-1.4Z"/>'
+    + '<path d="M9.3 15.3 18 8.6c.3-.2.6.2.4.5l-7.2 7.4-.4 3.3-1.5-4.5Z" fill="currentColor" opacity=".35"/>';
+}
+if (typeof GLYPH2KEY !== "undefined") {
+  GLYPH2KEY["✈️"] = "telegram";
+  GLYPH2KEY["📣"] = "telegram";
+}
+
+/* ۲. اسلاید کانال */
+const TG_SLIDE = {
+  id: "telegram",
+  kind: "announce",
+  hue: "#229ED9",
+  icon: "telegram",
+  title: "کانال تلگرام UImate",
+  text: "اطلاع‌رسانی نسخه‌های جدید، نکات کاربردی و خبرهای سامانه — مستقیم در تلگرام شما.",
+  cta: "عضویت در کانال",
+  url: "https://t.me/Uimate",
+};
+
+function injectTelegramSlide() {
+  const P = window.DashPromo && DashPromo.state;
+  if (!P || !Array.isArray(P.items)) return;
+  const has = P.items.some((x) => x.id === "telegram");
+  if (has) return;
+  // بعد از اسلاید برند (اگر بود)، قرار بگیرد
+  const i = P.items.findIndex((x) => x.id === "brand");
+  if (i >= 0) P.items.splice(i + 1, 0, TG_SLIDE);
+  else P.items.unshift(TG_SLIDE);
+  // شمارنده و نقطه‌ها را بازسازی کن
+  const box = document.getElementById("bd-promo");
+  if (box && typeof window.DashPromo.reload === "function") {
+    // فقط repaint داخلی بدون fetch مجدد
+    const paint = document.querySelector("#bd-promo .dshp-stage");
+    if (paint) {
+      const count = box.querySelector("#dshp-count");
+      const dots = box.querySelector(".dshp-dots");
+      if (count && dots) {
+        count.textContent = `${bfa(1)}/${bfa(P.items.length)}`;
+        dots.innerHTML = P.items.map((x, k) =>
+          `<button role="tab" class="${k === 0 ? "on" : ""}" data-dshp="dot" data-i="${k}" aria-label="بنر ${bfa(k + 1)}" aria-selected="${k === 0}"></button>`
+        ).join("");
+      }
+    }
+  }
+}
+
+/* ۳. هر اسلاید را با data-promo علامت بزن تا CSS اختصاصی بگیرد */
+const _tgObs = new MutationObserver(() => {
+  document.querySelectorAll("#bd-promo .dshp-slide").forEach((s) => {
+    const title = s.querySelector(".dshp-title");
+    if (title && title.textContent.trim() === TG_SLIDE.title) {
+      s.setAttribute("data-promo", "telegram");
+    }
+  });
+  injectTelegramSlide();
+});
+_tgObs.observe(document.body, { childList: true, subtree: true });
+
+/* ۴. تلاش اولیه بعد از لود داشبورد */
+window.addEventListener("hashchange", () => setTimeout(injectTelegramSlide, 400));
+setTimeout(injectTelegramSlide, 800);
+setTimeout(injectTelegramSlide, 2000);
+
+})();
+/* =========================================================================
+Promo Sync Fix — آشتی دائمی state بنر با DOM (رفع کارت سفید)
+========================================================================= */
+(function () {
+"use strict";
+const P = window.DashPromo && DashPromo.state;
+if (!P) return;
+const BRAND_ID = "brand", TG_ID = "telegram";
+
+/* هر بار که لیست ست شود، برند اول و تلگرام دوم؛ بدون تکراری */
+function norm(list) {
+  list = Array.isArray(list) ? list.slice() : [];
+  const brand = list.find((x) => x.id === BRAND_ID) || null;
+  const tg = list.find((x) => x.id === TG_ID) || null;
+  let out = list.filter((x) => x.id !== BRAND_ID && x.id !== TG_ID);
+  if (brand) out.unshift(brand);
+  if (tg) out.splice(brand ? 1 : 0, 0, tg);
+  return out;
+}
+let _items = norm(P.items || []);
+try {
+  Object.defineProperty(P, "items", {
+    configurable: true,
+    get: () => _items,
+    set: (v) => { _items = norm(v); },
+  });
+} catch (_) {}
+
+/* اگر ایندکس از تعداد جلو زد، برگرد به اول تا کارت هرگز خالی نماند */
+function safeIndex() {
+  if (!Number.isFinite(P.i) || P.i < 0 || P.i >= _items.length) P.i = 0;
+}
+function desync() {
+  const stage = document.querySelector("#bd-promo .dshp-stage");
+  if (!stage) return false;
+  return stage.children.length !== _items.length;
+}
+function repaint() {
+  safeIndex();
+  if (typeof bdPaintAll === "function") { try { bdPaintAll(); } catch (_) {} }
+}
+
+/* فقط وقتی واقعاً ناهماهنگ است repaint کن → بدون حلقهٔ بی‌پایان */
+let t = null;
+const sync = () => { clearTimeout(t); t = setTimeout(() => { if (desync()) repaint(); }, 90); };
+new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
+window.addEventListener("hashchange", sync);
+sync();
+})();
+/* =========================================================================
+Course Board — بازطراحی «نمای کلی» هر درس (Patch روی crsTabOverview)
+========================================================================= */
+(function () {
+"use strict";
+const cut = (s, n = 34) => { const t = String(s || ""); return t.length > n ? t.slice(0, n) + "…" : t; };
+const norm = (s) => String(s || "").replace(/[\u200c\s]/g, "");
+const today = () => { const n = new Date(); return g2d(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
+const WD_S = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+
+function kind(c) {
+  const raw = String(c.filename || c.title || c.url || "");
+  const path = raw.split("?")[0].split("#")[0];
+  const m = path.match(/\.([a-z0-9]+)$/i);
+  const ext = m ? m[1].toLowerCase() : "";
+  const ct = String(c.content_type || "").toLowerCase();
+  const is = (...list) => list.indexOf(ext) !== -1;
+
+  if (is("pdf") || ct.includes("pdf"))
+    return { ico: "file-text", hue: "var(--danger)", label: "PDF" };
+
+  if (is("mp4", "mkv", "avi", "mov", "webm", "m4v") || ct.includes("video"))
+    return { ico: "video", hue: "var(--info)", label: "ویدیو" };
+
+  if (is("mp3", "wav", "ogg", "m4a", "aac", "flac") || ct.includes("audio"))
+    return { ico: "volume", hue: "var(--accent)", label: "صوت" };
+
+  if (is("zip", "rar", "7z", "tar", "gz"))
+    return { ico: "archive", hue: "var(--warning)", label: "آرشیو" };
+
+  if (is("ppt", "pptx", "doc", "docx", "xls", "xlsx"))
+    return { ico: "book", hue: "var(--primary)", label: "سند" };
+
+  if (is("png", "jpg", "jpeg", "gif", "webp", "svg") || ct.includes("image"))
+    return { ico: "file-text", hue: "var(--accent)", label: "تصویر" };
+
+  if (!c.filename && /^https?:/i.test(String(c.url || "")))
+    return { ico: "ext", hue: "var(--info)", label: "لینک" };
+
+  return { ico: "file-text", hue: "var(--muted)", label: c.content_type || "فایل" };
+}
+function insight(d) {
+  const now = Date.now();
+  const open = (d.assignments || []).filter(a => !a.is_done).map(a => ({ a, p: crsParse(a.deadline) }))
+    .filter(x => x.p).sort((x, y) => x.p.ms - y.p.ms);
+  const over = open.filter(x => x.p.ms < now), next = open[0];
+  const unread = (d.posts || []).filter(p => p.is_new).length;
+  const wd = CAL_WD[jWeekday(today())];
+  const sess = (d.locations || []).filter(s => norm(s.weekday) === norm(wd));
+  if (next && next.p.ms > now && next.p.ms - now < 24 * 3600e3)
+    return { tone: "danger", icon: "flame", text: `«${cut(next.a.title)}» ${crsLeft(next.p.ms)} دیگر بسته می‌شود — همین حالا سراغش برو.`, label: next.a.submit_url ? "ارسال تکلیف" : "تکالیف", href: next.a.submit_url ? proxyUrl(next.a.submit_url) : null, go: "assignments" };
+  if (over.length)
+    return { tone: "danger", icon: "alarm", text: `${cfa(over.length)} تکلیف این درس از مهلت گذشته — از کوچک‌ترینش شروع کن، راه می‌افتی.`, label: "رسیدگی", go: "assignments" };
+  if (sess.length)
+    return { tone: "info", icon: "video", text: `امروز کلاس این درس ساعت ${cfa(sess[0].start_time || "")} است${sess[0].room ? ` در ${sess[0].room}` : ""}.`, label: "مکان و برنامه", go: "location" };
+  if (unread)
+    return { tone: "accent", icon: "message-circle", text: `${cfa(unread)} پیام خوانده‌نشده روی وال این درس داری — ممکن است مهلت یا تغییری در آن باشد.`, label: "پیام‌ها", go: "posts" };
+  if (next)
+    return { tone: "primary", icon: "target", text: `نزدیک‌ترین مهلت «${cut(next.a.title)}» ${crsLeft(next.p.ms)} دیگر است — اگر امروز شروع کنی، استرس نمی‌گیری.`, label: "تکالیف", go: "assignments" };
+  return { tone: "accent", icon: "cloud-sun", text: "این درس فعلاً تکلیف باز و پیام تازه‌ای ندارد — وقت خوبی برای مرور محتواهاست.", label: "محتواها", go: "contents" };
+}
+function timeChip(p) {
+  if (!p) return `<div class="crsb-time"><b>—</b><small>بدون مهلت</small></div>`;
+  if (p.time) { const [H, M] = p.time.split(":").map(Number); const h = H % 12 || 12;
+    return `<div class="crsb-time"><b>${cfa(`${String(h).padStart(2, "0")}:${String(M).padStart(2, "0")}`)}</b><small>${H < 12 ? "ق.ظ" : "ب.ظ"}</small></div>`; }
+  const j = d2j(p.jdn);
+  return `<div class="crsb-time"><b>${cfa(j.jd)}</b><small>${J_MONTHS[j.jm - 1]}</small></div>`;
+}
+function deadRow(a, p) {
+  const now = Date.now(), over = p && p.ms < now;
+  const hue = over ? "var(--danger)" : p ? (p.ms - now < 48 * 3600e3 ? "var(--warning)" : "var(--primary)") : "var(--muted)";
+  const pct = !p ? 0 : over ? 100 : Math.max(5, Math.min(100, Math.round((1 - Math.max(0, p.ms - now) / (7 * 864e5)) * 100)));
+  const bar = over ? "var(--danger)" : "linear-gradient(90deg,var(--primary),var(--accent))";
+  return `<div class="crsb-task" style="--hue:${hue}">${timeChip(p)}
+    <div class="crsb-tbody">
+      <div class="crsb-ttitle">${mci(over ? "alarm" : "list-checks")} ${cesc(a.title)}
+        <span class="crsb-pill" style="--dot:${over ? "var(--danger)" : "var(--info)"}"><i></i>${over ? "عقب‌افتاده" : "باز"}</span></div>
+      <div class="crsb-tmeta"><span>${p ? crsJal(p) : "بدون مهلت"}</span>${p ? `<span class="${over ? "is-over" : ""}">${crsLeft(p.ms)}</span>` : ""}</div>
+      ${p ? `<div class="crsb-track" style="--bar:${bar}"><i style="width:${pct}%"></i></div>` : ""}
+    </div>
+    <div class="crsb-tacts">
+      ${a.submit_url ? `<a class="crsb-jump" href="${cesc(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer" title="ارسال">↗</a>` : ""}
+      <button class="lq-icon lq-sm" data-crs="toggle" data-id="${cesc(a.id)}" data-v="1" aria-label="انجام شد">✓</button>
+    </div></div>`;
+}
+
+crsTabOverview = function (d) {
+  const as = (d.assignments || []);
+  const open = as.filter(a => !a.is_done);
+  const done = as.filter(a => a.is_done).length;
+  const total = as.length, pct = total ? Math.round(done / total * 100) : 0;
+  const over = open.filter(a => { const p = crsParse(a.deadline); return a.is_expired || (p && p.ms < Date.now()); }).length;
+  const t = today();
+  const week = open.filter(a => { const p = crsParse(a.deadline); return p && p.jdn >= t && p && p.jdn <= t + 6; }).length;
+  const ins = insight(d);
+  const hue = `var(--${ins.tone})`;
+  const insAct = ins.href
+    ? `<a class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" href="${cesc(ins.href)}" target="_blank" rel="noopener noreferrer">${cesc(ins.label)} ↗</a>`
+    : `<button class="lq-btn lq-sm is-on" style="--lq-hue:${hue}" data-crs="tab" data-v="${ins.go}">${cesc(ins.label)}</button>`;
+  const unread = (d.posts || []).filter(p => p.is_new).length;
+  const contN = (d.contents || []).length;
+  const memN = (d.members || []).length;
+
+  const brief = `<section class="card crsb-brief">
+    <div class="crsb-bhead"><b>${mci("spark")} بریف درس</b>
+      <span class="badge badge-domain">${cesc(d.course?.term ? "ترم " + d.course.term : "این ترم")}</span></div>
+    <div class="crsb-ins" style="--tone:${hue}"><span class="crsb-ins-ico">${mci(ins.icon)}</span><p>${cesc(ins.text)}</p>${insAct}</div>
+    <div class="crsb-stats">
+      <div class="crsb-stat is-mint"><h4>پیشرفت تکالیف<button class="crsb-jump" data-crs="tab" data-v="assignments">↗</button></h4>
+        <div class="crsb-stat-main"><div class="crsb-ring" style="--p:${pct}"><i>${cfa(pct)}٪</i></div>
+          <div style="min-width:0"><span class="crsb-pill" style="--dot:${over ? "var(--danger)" : "var(--accent)"}"><i></i>${over ? cfa(over) + " عقب‌افتاده" : cfa(done) + " انجام‌شده"}</span>
+            <div class="crsb-cap" style="margin-top:.4rem">${cfa(done)} از ${cfa(total)} تکلیف بسته شده</div></div></div></div>
+      <div class="crsb-stat is-cream"><h4>تکلیف باز<button class="crsb-jump" data-crs="tab" data-v="assignments">↗</button></h4>
+        <div class="crsb-stat-main"><div class="crsb-big">${cfa(open.length)}</div>
+          <span class="crsb-pill" style="--dot:${over ? "var(--danger)" : "var(--accent)"}"><i></i>${over ? "نیاز به رسیدگی" : "به‌روز"}</span></div>
+        <div class="crsb-cap">${cfa(week)} مورد در ۷ روز آینده</div></div>
+    </div>
+    <div class="crsb-foot">
+      <button class="crsb-chip" style="--hue:var(--accent)" data-crs="tab" data-v="posts">${mci("message-circle")}<b>${cfa(unread)}</b> پیام تازه</button>
+      <button class="crsb-chip" style="--hue:var(--info)" data-crs="tab" data-v="contents">${mci("folder")}<b>${cfa(contN)}</b> محتوا</button>
+      <button class="crsb-chip" style="--hue:var(--warning)" data-crs="tab" data-v="members">${mci("users")}<b>${cfa(memN)}</b> عضو</button>
+    </div>
+  </section>`;
+
+  const start = t - jWeekday(t);
+  const weekRail = `<section class="card crsb-week">
+    <div class="crsb-head"><h3 class="crsb-title">${mci("calendar")} برنامهٔ این هفته</h3>
+      <button class="lq-link" data-crs="tab" data-v="location">نقشه<span class="lq-arw">‹</span></button></div>
+    <div class="crsb-wrail">${Array.from({ length: 7 }, (_, i) => {
+      const jdn = start + i, j = d2j(jdn);
+      const sess = (d.locations || []).filter(s => norm(s.weekday) === norm(CAL_WD[i]));
+      const cls = ["crsb-wday"]; if (jdn === t) cls.push("is-today"); if (i === 6) cls.push("is-fri"); if (sess.length) cls.push("has");
+      return `<button class="${cls.join(" ")}" data-crs="tab" data-v="location" title="${CAL_WD[i]}${sess.length ? " · " + sess.map(s => s.start_time).join("، ") : " · بدون کلاس"}">
+        <small>${WD_S[i]}</small><b>${cfa(j.jd)}</b><em>${sess.length ? cfa(sess[0].start_time || "") : ""}</em></button>`;
+    }).join("")}</div>
+  </section>`;
+
+  const deadList = open.slice().sort((a, b) => (crsParse(a.deadline)?.ms ?? Infinity) - (crsParse(b.deadline)?.ms ?? Infinity)).slice(0, 5);
+  const dead = `<section class="card" style="padding:1.05rem 1.15rem">
+    <div class="crsb-head"><h3 class="crsb-title">${mci("alarm")} نزدیک‌ترین مهلت‌ها</h3>
+      <button class="lq-link" data-crs="tab" data-v="assignments">همه<span class="lq-arw">‹</span></button></div>
+    ${deadList.length ? `<div class="crsb-list">${deadList.map(a => deadRow(a, crsParse(a.deadline))).join("")}</div>`
+      : `<div class="crsb-empty">${mci("party")}<b>تکلیف بازی نیست</b><div style="font-size:.78rem;margin-top:.2rem">همهٔ تکالیف این درس بسته شده‌اند 🎉</div></div>`}
+  </section>`;
+
+  const posts = (d.posts || []).slice(0, 4);
+  const postsCard = `<section class="card" style="padding:1.05rem 1.15rem">
+    <div class="crsb-head"><h3 class="crsb-title">${mci("message-circle")} آخرین پیام‌ها</h3>
+      <button class="lq-link" data-crs="tab" data-v="posts">همه<span class="lq-arw">‹</span></button></div>
+    ${posts.length ? `<div class="crsb-fb">${posts.map((p, i) => `
+      <article class="crsb-fbi" style="--hue:${p.is_new ? "var(--accent)" : "#f0b429"}">
+        <button class="crsb-jump" data-crs="post" data-i="${i}" aria-label="متن کامل">↗</button>
+        <div class="crsb-fbi-head"><span class="crsb-ava">${cesc((p.author || "؟").trim().charAt(0))}</span>
+          <div style="min-width:0"><b>${cesc(p.author || "—")}</b><small>${cesc(p.posted_at_jalali || crsAgo(p.posted_at) || "")}</small></div></div>
+        <p>${cesc(p.text || "")}</p>
+        <span class="crsb-pill" style="--dot:${p.is_new ? "var(--accent)" : "var(--warning)"}"><i></i>${p.is_new ? "جدید" : "خوانده‌شده"}</span>
+      </article>`).join("")}</div>`
+      : `<div class="crsb-empty">${mci("message-circle")}پیامی نیست</div>`}
+  </section>`;
+
+  const conts = (d.contents || []).slice(0, 4);
+  const contCard = `<section class="card" style="padding:1.05rem 1.15rem">
+    <div class="crsb-head"><h3 class="crsb-title">${mci("folder")} آخرین محتواها</h3>
+      <button class="lq-link" data-crs="tab" data-v="contents">همه<span class="lq-arw">‹</span></button></div>
+    ${conts.length ? `<div class="crsb-list">${conts.map(c => { const k = kind(c); return `
+      <div class="crsb-file" style="--hue:${k.hue}">
+        <span class="crsb-file-ico">${mci(k.ico)}</span>
+        <div class="crsb-file-body"><b>${cesc(c.title)}</b><small>${cesc(k.label)}${c.filename ? " · " + cesc(c.filename) : ""}</small></div>
+        <a class="crsb-jump" href="${cesc(proxyUrl(c.url))}" target="_blank" rel="noopener noreferrer" title="باز کردن">↗</a>
+      </div>`; }).join("")}</div>`
+      : `<div class="crsb-empty">${mci("folder")}محتوایی نیست</div>`}
+  </section>`;
+
+  return `<div class="crsb">
+    <div class="crsb-col">${brief}${dead}</div>
+    <div class="crsb-col">${weekRail}${postsCard}${contCard}</div>
+  </div>`;
+};
+})();
+/* =========================================================================
+Mobile Header v2 — نوار فرمان زنده (فقط ≤900px)
+========================================================================= */
+(function () {
+"use strict";
+const MQ = window.matchMedia("(max-width: 900px)");
+const MHX = {
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  inbox: '<path d="M3 12h5l2 3h4l2-3h5"/><path d="M5 5h14l2 7v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7z"/>',
+  chev: '<polyline points="9 18 15 12 9 6"/>',
+  wifi: '<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><line x1="12" y1="19.5" x2="12.01" y2="19.5"/><path d="M2 9a15 15 0 0 1 20 0"/>',
+};
+const mi = (n) => MHX[n]
+  ? `<svg class="mci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MHX[n]}</svg>`
+  : (typeof mci === "function" ? mci(n) : "");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fa = (n) => (typeof faDigits === "function" ? faDigits(String(n)) : String(n));
+const norm = (s) => String(s ?? "").toLowerCase()
+  .replace(/[\u200c\u00a0]/g, " ").replace(/[يى]/g, "ی").replace(/ك/g, "ک")
+  .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+  .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s+/g, " ").trim();
+const utc = (v) => { const s = String(v ?? "").trim().replace(" ", "T"); if (!s) return NaN; return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s) ? s : s + "Z"); };
+const dt = (v) => { const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); if (!m) return null;
+  return { ms: new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime(), time: m[4] ? `${m[4]}:${m[5]}` : "", hasTime: !!m[4] }; };
+const reduced = () => document.body.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function ago(v) { const t = utc(v); if (Number.isNaN(t)) return ""; const s = Math.floor((Date.now() - t) / 1000);
+  if (s < 45) return "همین الان"; if (s < 3600) return `${fa(Math.max(1, Math.floor(s / 60)))} دقیقه پیش`;
+  if (s < 86400) return `${fa(Math.floor(s / 3600))} ساعت پیش`; return `${fa(Math.floor(s / 86400))} روز پیش`; }
+function leftTxt(ms) { if (ms == null) return ""; const d = ms - Date.now(), s = Math.abs(d) / 1000;
+  const dd = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), mm = Math.floor((s % 3600) / 60);
+  const t = dd > 0 ? `${fa(dd)} روز` : hh > 0 ? `${fa(hh)} ساعت` : `${fa(Math.max(1, mm))} دقیقه`;
+  return d < 0 ? `${t} پیش` : `${t} مانده`; }
+function shortLeft(ms) { const s = Math.abs(ms - Date.now()) / 1000; const dd = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), mm = Math.floor((s % 3600) / 60);
+  return dd > 0 ? `${fa(dd)} روز` : hh > 0 ? `${fa(hh)} ساعت` : `${fa(Math.max(1, mm))} دقیقه`; }
+function jal(ms) { try { const d = new Date(ms), j = d2j(g2d(d.getFullYear(), d.getMonth() + 1, d.getDate()));
+  return `${fa(j.jd)} ${J_MONTHS[j.jm - 1]}`; } catch (_) { return ""; } }
+function hi(text, q) { const t = String(text ?? ""); if (!q) return esc(t);
+  const lt = t.toLowerCase(), lq = q.toLowerCase(); let out = "", i = 0, k;
+  while ((k = lt.indexOf(lq, i)) !== -1) { out += esc(t.slice(i, k)) + `<mark class="mhs-mark">${esc(t.slice(k, k + q.length))}</mark>`; i = k + q.length; }
+  return out + esc(t.slice(i)); }
+
+const ROUTES = {
+  dashboard: ["داشبورد", "grid", "--primary"], courses: ["درس‌ها", "book", "--info"],
+  course: ["جزئیات درس", "book", "--info"], assignments: ["تکالیف", "list-checks", "--danger"],
+  calendar: ["تقویم", "calendar", "--accent"], map: ["نقشه", "navigation", "--info"],
+  library: ["کتابخانه", "book", "--warning"], posts: ["پیام‌های وال", "message-circle", "--accent"],
+  contents: ["محتواها", "folder", "--primary"], changes: ["تغییرات", "refresh", "--info"],
+  quera: ["کوئرا", "target", "--primary"], "quera-courses": ["دروس کوئرا", "target", "--primary"],
+  settings: ["تنظیمات", "sliders", "--primary"], admin: ["پنل ادمین", "shield", "--warning"],
+  support: ["پشتیبانی", "headset", "--accent"], more: ["سایر", "grid", "--muted"],
+  help: ["راهنما", "help", "--info"], about: ["درباره", "spark", "--accent"], welcome: ["خوش آمدید", "spark", "--primary"],
+};
+const ACTIONS = {
+  assignments: { label: "تکلیف دستی", icon: "plus", run: () => typeof asgOpenForm === "function" ? asgOpenForm(null) : (location.hash = "#/assignments") },
+  calendar: { label: "رویداد", icon: "plus", run: () => typeof calOpenForm === "function" ? calOpenForm({}) : (location.hash = "#/calendar") },
+  library: { label: "ارسال منبع", icon: "plus", run: async () => { if (typeof ensureLibraryTermsAccepted === "function" && !(await ensureLibraryTermsAccepted())) return;
+    if (typeof openLibrarySubmitModal === "function") openLibrarySubmitModal(typeof Lib !== "undefined" ? (Lib.course || "") : ""); else location.hash = "#/library"; } },
+  support: { label: "تیکت جدید", icon: "plus", run: () => typeof supNewTicket === "function" ? supNewTicket() : (location.hash = "#/support") },
+  map: { label: "نزدیک من", icon: "navigation", run: () => typeof mxLocate === "function" ? mxLocate() : null },
+};
+
+const M = {
+  on: false, built: false, condensed: false, route: "dashboard",
+  d: { assigns: [], events: [], posts: [], contents: [], courses: [], changes: [], places: [], dash: null, sync: {}, me: null },
+  loaded: 0, extra: false, busy: false, sheet: null, q: "", filter: "all", hi: -1,
+  t: { poll: 0, tick: 0, search: 0 }, scrollY: 0, raf: 0, pad: 0,
+  recent: JSON.parse(localStorage.getItem("mh:recent") || "[]"),
+};
+
+/* ---------------- داده ---------------- */
+async function mhLoad(force) {
+  if (!force && Date.now() - M.loaded < 45000) return;
+  M.busy = true;
+  const [dash, a, e, p, s, me] = await Promise.all([
+    api("/dashboard").catch(() => null), api("/assignments").catch(() => []),
+    api("/events").catch(() => []), api("/posts?new_only=true").catch(() => []),
+    api("/sync/status").catch(() => ({})), api("/auth/status").catch(() => null),
+  ]);
+  M.d.dash = dash; M.d.assigns = Array.isArray(a) ? a : []; M.d.events = Array.isArray(e) ? e : [];
+  M.d.posts = Array.isArray(p) ? p : []; M.d.sync = s || {}; M.d.me = me;
+  M.loaded = Date.now(); M.busy = false;
+  mhPaintAll();
+}
+async function mhExtra() {
+  if (M.extra) return; M.extra = true;
+  const [c, ct, ch, pl] = await Promise.all([
+    api("/courses").catch(() => []), api("/contents").catch(() => []),
+    api("/changes?limit=60").catch(() => []), api("/map/places").catch(() => ({ places: [] })),
+  ]);
+  M.d.courses = Array.isArray(c) ? c : []; M.d.contents = Array.isArray(ct) ? ct : [];
+  M.d.changes = Array.isArray(ch) ? ch : []; M.d.places = (pl && pl.places) || [];
+  mhPaintAll();
+}
+const overdue = (a) => !a.is_done && (a.is_expired || (dt(a.deadline)?.ms ?? Infinity) < Date.now());
+function mhCounts() {
+  const un = M.d.posts.length, ov = M.d.assigns.filter(overdue).length;
+  const nc = M.d.contents.filter((c) => c.is_new).length;
+  return { un, ov, nc, total: un + ov + nc };
+}
+function mhNow() {
+  const now = Date.now(), nmin = new Date().getHours() * 60 + new Date().getMinutes();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const evs = M.d.events.map((e) => ({ e, p: dt(e.start_at), pe: dt(e.end_at) })).filter((x) => x.p);
+  const live = evs.find((x) => x.p.hasTime && x.p.ms >= today.getTime() && x.p.ms < today.getTime() + 864e5 &&
+    (x.p.ms - today.getTime()) / 60000 <= nmin && ((x.pe?.ms ?? x.p.ms + 90 * 60000) - today.getTime()) / 60000 >= nmin);
+  if (live) return { hue: "var(--accent)", icon: "video", text: live.e.title, em: "در جریان", live: true, go: () => mhOpenEvent(live.e) };
+  const soon = evs.filter((x) => x.p.ms > now && x.p.ms - now < 90 * 60000).sort((a, b) => a.p.ms - b.p.ms)[0];
+  if (soon) return { hue: "var(--info)", icon: "navigation", text: soon.e.title, em: shortLeft(soon.p.ms), go: () => mhOpenEvent(soon.e) };
+  const dead = M.d.assigns.filter((a) => !a.is_done).map((a) => ({ a, p: dt(a.deadline) })).filter((x) => x.p).sort((x, y) => x.p.ms - y.p.ms);
+  const near = dead.find((x) => x.p.ms > now && x.p.ms - now < 24 * 3600e3);
+  if (near) return { hue: "var(--danger)", icon: "flame", text: near.a.title, em: shortLeft(near.p.ms), go: () => mhOpenAssign(near.a) };
+  const ov = M.d.assigns.filter(overdue);
+  if (ov.length) return { hue: "var(--danger)", icon: "alarm", text: `${fa(ov.length)} تکلیف عقب‌افتاده`, em: "رسیدگی", go: () => (location.hash = "#/assignments") };
+  const nx = dead.find((x) => x.p.ms > now);
+  if (nx) return { hue: "var(--primary)", icon: "target", text: nx.a.title, em: shortLeft(nx.p.ms), go: () => mhOpenAssign(nx.a) };
+  const ne = evs.filter((x) => x.p.ms > now).sort((a, b) => a.p.ms - b.p.ms)[0];
+  if (ne) return { hue: "var(--info)", icon: "calendar", text: ne.e.title, em: jal(ne.p.ms), go: () => mhOpenEvent(ne.e) };
+  const act = ACTIONS[M.route];
+  if (act) return { hue: "var(--primary)", icon: act.icon, text: act.label, em: "", go: act.run };
+  return { hue: "var(--accent)", icon: "cloud-sun", text: "امروز روز آزادی است", em: "", go: () => (location.hash = "#/library") };
+}
+function mhOpenAssign(a) { if (typeof asgOpenDetail === "function" && typeof asgFind === "function" && asgFind(a.id)) return asgOpenDetail(a.id);
+  if (a.submit_url) return window.open(proxyUrl(a.submit_url), "_blank", "noopener"); location.hash = "#/assignments"; }
+function mhOpenEvent(e) { if (e.url) return window.open(proxyUrl(e.url), "_blank", "noopener"); location.hash = "#/calendar"; }
+
+/* ---------------- ساخت ---------------- */
+function mhBuild() {
+  if (M.built) return; const bar = document.querySelector(".topbar"); if (!bar) return;
+  M.built = true;
+  const el = document.createElement("div");
+  el.className = "mhdr"; el.id = "mhdr";
+  el.innerHTML = `
+    <div class="mhdr-bar">
+      <button type="button" class="mhdr-id" data-mh="top" aria-label="بازگشت به بالای صفحه">
+        <span class="mhdr-id-ico" id="mh-ico"></span>
+        <span class="mhdr-id-txt"><b id="mh-title">داشبورد</b><small id="mh-sub"></small></span>
+      </button>
+      <div class="mhdr-acts">
+        <button type="button" class="mhdr-btn" data-mh="search" aria-label="جستجو">${mi("search")}</button>
+        <button type="button" class="mhdr-btn" data-mh="bell" aria-label="اعلان‌ها">${mi("bell")}<i class="mhdr-dot hidden" id="mh-badge">۰</i></button>
+        <button type="button" class="mhdr-btn" data-mh="theme" id="mh-theme" aria-label="تغییر پوسته"></button>
+        <button type="button" class="mhdr-btn" data-mh="me" aria-label="حساب کاربری"><span class="mhdr-ava" id="mh-ava">؟</span></button>
+      </div>
+    </div>
+    <div class="mhdr-live">
+      <button type="button" class="mhdr-now" id="mh-now" data-mh="now"></button>
+      <button type="button" class="mhdr-sync" id="mh-sync" data-mh="sync"></button>
+    </div>
+    <i class="mhdr-prog" id="mh-prog"></i>`;
+  bar.appendChild(el);
+  mhMeasure();
+}
+function mhMeasure() {
+  const bar = document.querySelector(".topbar"); if (!bar || !M.on) return;
+  const wasC = bar.classList.contains("is-condensed");
+  if (wasC) bar.classList.remove("is-condensed");
+  const r = bar.getBoundingClientRect();
+  M.pad = Math.round(r.height + parseFloat(getComputedStyle(bar).top || "0") + 12);
+  document.documentElement.style.setProperty("--mhdr-pad", M.pad + "px");
+  if (wasC) bar.classList.add("is-condensed");
+  mhSyncVar();
+}
+function mhSyncVar() {
+  const bar = document.querySelector(".topbar"); if (!bar || !M.on) return;
+  const r = bar.getBoundingClientRect();
+  document.documentElement.style.setProperty("--mhdr-h", Math.round(r.bottom) + "px");
+}
+function mhCondense(on) {
+  const bar = document.querySelector(".topbar"); if (!bar || M.condensed === on) return;
+  M.condensed = on; bar.classList.toggle("is-condensed", on);
+  setTimeout(mhSyncVar, reduced() ? 0 : 360);
+}
+
+/* ---------------- نقاشی ---------------- */
+function mhPaintId() {
+  const t = document.getElementById("mh-title"); if (!t) return;
+  let r = M.route, meta = "";
+  if (r.startsWith("course/")) r = "course"; else if (r.startsWith("library/")) r = "library";
+  if (r === "quera-courses") r = "quera";
+  const [label, icon, hue] = ROUTES[r] || ROUTES.dashboard;
+  const c = mhCounts();
+  if (r === "course" && typeof Crs !== "undefined" && Crs.detail?.course) {
+    const co = Crs.detail.course, as = (Crs.detail.assignments || []).filter((a) => !a.is_done).length;
+    t.textContent = co.name || label; meta = `${fa(as)} تکلیف باز · ${esc(co.teacher || "—")}`;
+  } else if (r === "library" && typeof Lib !== "undefined" && Lib.course) {
+    t.textContent = Lib.course; meta = `${fa((Lib.items || []).length)} منبع`;
+  } else {
+    t.textContent = label;
+    meta = r === "assignments" ? `${fa(M.d.assigns.filter((a) => !a.is_done).length)} باز${c.ov ? ` · <b>${fa(c.ov)}</b> عقب‌افتاده` : ""}`
+      : r === "posts" ? (c.un ? `<b>${fa(c.un)}</b> خوانده‌نشده` : "همه خوانده شده")
+      : r === "contents" ? (c.nc ? `<b>${fa(c.nc)}</b> ندیده` : `${fa(M.d.contents.length)} فایل`)
+      : c.ov ? `<b>${fa(c.ov)}</b> عقب‌افتاده · ${fa(c.un)} پیام تازه`
+      : c.un ? `<b>${fa(c.un)}</b> پیام خوانده‌نشده` : "همه‌چیز مرتب است";
+  }
+  document.getElementById("mh-sub").innerHTML = meta;
+  const ico = document.getElementById("mh-ico");
+  ico.innerHTML = mi(icon); ico.style.setProperty("--mh", `var(${hue})`);
+  document.getElementById("mh-now").style.setProperty("--nh", `var(${hue})`);
+}
+function mhPaintNow() {
+  const el = document.getElementById("mh-now"); if (!el) return;
+  const n = mhNow(); M._now = n;
+  el.style.setProperty("--nh", n.hue);
+  el.classList.toggle("is-live", !!n.live);
+  el.innerHTML = `${mi(n.icon)}<span>${esc(n.text)}</span>${n.em ? `<em>${esc(n.em)}</em>` : ""}`;
+}
+function mhPaintSync() {
+  const el = document.getElementById("mh-sync"); if (!el) return;
+  const s = M.d.sync || {}, pr = document.getElementById("mh-prog");
+  if (!navigator.onLine) { el.className = "mhdr-sync is-off"; el.innerHTML = `<i></i>آفلاین`; pr.classList.remove("is-on"); return; }
+  if (s.running) { const p = Math.max(2, Math.min(100, s.progress?.percent ?? 4));
+    el.className = "mhdr-sync is-run"; el.innerHTML = `<i></i>${fa(p)}٪`;
+    pr.classList.add("is-on"); pr.style.transform = `scaleX(${p / 100})`; return; }
+  pr.classList.remove("is-on"); pr.style.transform = "scaleX(0)";
+  const ls = s.last_sync || M.d.dash?.last_sync;
+  if (!ls || ls.status === "never") { el.className = "mhdr-sync is-warn"; el.innerHTML = `<i></i>همگام نشده`; return; }
+  const t = utc(ls.at), h = Number.isNaN(t) ? 999 : (Date.now() - t) / 3600e3;
+  const bad = ls.status === "error" || h > 24, warn = h > 6;
+  el.className = "mhdr-sync " + (bad ? "is-bad" : warn ? "is-warn" : "is-ok");
+  el.innerHTML = `<i></i>${esc(bad && ls.status === "error" ? "ناموفق" : ago(ls.at))}`;
+}
+function mhPaintBadge() {
+  const b = document.getElementById("mh-badge"); if (!b) return;
+  const n = mhCounts().total;
+  b.classList.toggle("hidden", n <= 0);
+  b.classList.toggle("is-pulse", n > 0);
+  b.textContent = n > 9 ? "۹+" : fa(n);
+}
+function mhPaintTheme() {
+  const b = document.getElementById("mh-theme"); if (!b) return;
+  b.innerHTML = mi(document.body.dataset.theme === "dark" ? "sun" : "moon");
+}
+function mhPaintMe() {
+  const a = document.getElementById("mh-ava"); if (!a) return;
+  const n = (M.d.me && (M.d.me.full_name || M.d.me.username)) || "؟";
+  a.textContent = String(n).trim().charAt(0) || "؟";
+}
+function mhPaintAll() { mhPaintId(); mhPaintNow(); mhPaintSync(); mhPaintBadge(); mhPaintTheme(); mhPaintMe(); }
+
+/* ---------------- شیت ---------------- */
+function mhClose() {
+  const S = M.sheet; if (!S) return; M.sheet = null;
+  S.layer.classList.add("is-leaving");
+  setTimeout(() => S.layer.remove(), reduced() ? 0 : 340);
+  document.body.classList.remove("mhs-locked");
+  if (S.prev && S.prev.focus) try { S.prev.focus(); } catch (_) {}
+}
+function mhSheet(title, bodyHtml, opts = {}) {
+  mhClose();
+  const prev = document.activeElement;
+  const layer = document.createElement("div");
+  layer.className = "mhs-layer"; layer.setAttribute("role", "dialog");
+  layer.setAttribute("aria-modal", "true"); layer.setAttribute("aria-label", title);
+  layer.innerHTML = `<div class="mhs-scrim"></div>
+    <div class="mhs-sheet"><i class="mhs-grip"></i>
+      <div class="mhs-head"><b>${esc(title)}</b>${opts.badge || ""}
+        <button type="button" class="mhs-x" data-mhs="close" aria-label="بستن">${mi("x")}</button></div>
+      ${opts.top || ""}<div class="mhs-body" id="mhs-body">${bodyHtml}</div>${opts.foot || ""}</div>`;
+  document.body.appendChild(layer); document.body.classList.add("mhs-locked");
+  const sheet = layer.querySelector(".mhs-sheet");
+  M.sheet = { layer, sheet, prev, kind: opts.kind || "" };
+  layer.querySelector(".mhs-scrim").addEventListener("click", mhClose);
+  layer.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); mhClose(); return; }
+    if (e.key !== "Tab") return;
+    const f = [...sheet.querySelectorAll('a[href],button:not(:disabled),input,select,textarea')].filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+  });
+  let sy = 0, dy = 0, drag = false;
+  const grip = layer.querySelector(".mhs-grip"), head = layer.querySelector(".mhs-head");
+  [grip, head].forEach((h) => {
+    h.addEventListener("pointerdown", (e) => { drag = true; sy = e.clientY; dy = 0; h.setPointerCapture(e.pointerId); sheet.style.transition = "none"; });
+    h.addEventListener("pointermove", (e) => { if (!drag) return; dy = Math.max(0, e.clientY - sy); sheet.style.transform = `translateY(${dy}px)`; });
+    const up = () => { if (!drag) return; drag = false; sheet.style.transition = ""; sheet.style.transform = ""; if (dy > 90) mhClose(); };
+    h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+  requestAnimationFrame(() => { layer.classList.add("is-open"); if (opts.focus) opts.focus(layer); });
+  if (opts.mount) opts.mount(layer);
+  return layer;
+}
+const mhsBody = () => document.getElementById("mhs-body");
+
+/* ---------------- جستجو ---------------- */
+function mhIndex() {
+  const out = [];
+  M.d.courses.forEach((c) => out.push({ t: "درس", hue: "var(--info)", icon: "book", title: c.name,
+    sub: [c.teacher, c.code, c.term ? "ترم " + c.term : ""].filter(Boolean).join(" · "),
+    go: () => (location.hash = c.source === "quera" ? "#/quera-courses" : "#/course/" + encodeURIComponent(c.id)) }));
+  M.d.assigns.forEach((a) => { const p = dt(a.deadline);
+    out.push({ t: "تکلیف", hue: a.is_done ? "var(--accent)" : overdue(a) ? "var(--danger)" : "var(--warning)",
+      icon: a.is_done ? "check-circle" : overdue(a) ? "alarm" : "list-checks", title: a.title,
+      sub: [a.course_name, p ? jal(p.ms) : "بدون مهلت", a.is_done ? "انجام شده" : ""].filter(Boolean).join(" · "),
+      em: p && !a.is_done ? shortLeft(p.ms) : "", go: () => mhOpenAssign(a) }); });
+  M.d.contents.forEach((c) => out.push({ t: "محتوا", hue: "var(--primary)", icon: "file-text", title: c.title,
+    sub: [c.course_name, c.content_type, c.filename].filter(Boolean).join(" · "),
+    go: () => window.open(proxyUrl(c.url), "_blank", "noopener") }));
+  M.d.events.forEach((e) => { const p = dt(e.start_at);
+    out.push({ t: "رویداد", hue: e.event_type === "exam" ? "var(--warning)" : "var(--info)", icon: "calendar",
+      title: e.title, sub: [e.course_name, p ? jal(p.ms) + (p.time ? " · " + fa(p.time) : "") : ""].filter(Boolean).join(" · "),
+      go: () => mhOpenEvent(e) }); });
+  M.d.places.slice(0, 220).forEach((p) => out.push({ t: "مکان", hue: "var(--accent)", icon: "navigation",
+    title: p.name, sub: p.desc || "نقشهٔ دانشگاه", go: () => { location.hash = "#/map/" + encodeURIComponent(p.id); } }));
+  (M.d.dash?.recent_posts || []).forEach((p) => out.push({ t: "پیام", hue: "var(--accent)", icon: "message-circle",
+    title: (p.text || "").slice(0, 70) || "پیام وال", sub: p.author || "", go: () => (location.hash = "#/posts") }));
+  return out;
+}
+function mhSearchPaint() {
+  const body = mhsBody(); if (!body) return;
+  const q = M.q.trim(), nq = norm(q);
+  if (!nq) {
+    const acts = [["همگام‌سازی", "refresh", () => mhSync()], ["تقویم", "calendar", () => (location.hash = "#/calendar")],
+      ["تکالیف", "list-checks", () => (location.hash = "#/assignments")], ["کتابخانه", "book", () => (location.hash = "#/library")],
+      ["نقشه", "navigation", () => (location.hash = "#/map")], ["تنظیمات", "sliders", () => (location.hash = "#/settings")]];
+    body.innerHTML = `${M.recent.length ? `<div class="mhs-group">جستجوهای اخیر</div>${M.recent.slice(0, 5).map((r) =>
+      `<button type="button" class="mhs-row" data-mhs="recent" data-q="${esc(r)}" style="--rh:var(--muted)">
+        <span class="mhs-row-ico">${mi("clock")}</span><span class="mhs-row-b"><b>${esc(r)}</b></span>${mi("chev")}</button>`).join("")}` : ""}
+      <div class="mhs-group">اقدام سریع</div>
+      ${acts.map(([l, i], k) => `<button type="button" class="mhs-row" data-mhs="act" data-i="${k}">
+        <span class="mhs-row-ico">${mi(i)}</span><span class="mhs-row-b"><b>${l}</b></span>${mi("chev")}</button>`).join("")}`;
+    M._acts = acts; M._hits = []; M.hi = -1; return;
+  }
+  const hits = mhIndex().map((it) => {
+    const t = norm(it.title), s = norm(it.sub);
+    const a = t.indexOf(nq), b = s.indexOf(nq);
+    return { it, score: a === 0 ? 0 : a > 0 ? 1 : b >= 0 ? 2 : 9 };
+  }).filter((x) => x.score < 9).sort((a, b) => a.score - b.score).slice(0, 40).map((x) => x.it);
+  M._hits = hits; M.hi = hits.length ? 0 : -1;
+  if (!hits.length) { body.innerHTML = `<div class="mhs-empty">${mi("search")}<b>چیزی پیدا نشد</b><small>عبارت کوتاه‌تری امتحان کن یا نام درس را بنویس</small></div>`; return; }
+  const groups = new Map();
+  hits.forEach((h, i) => { if (!groups.has(h.t)) groups.set(h.t, []); groups.get(h.t).push([h, i]); });
+  body.innerHTML = [...groups.entries()].map(([t, rows]) =>
+    `<div class="mhs-group">${esc(t)} <b>${fa(rows.length)}</b></div>` + rows.map(([h, i]) =>
+      `<button type="button" class="mhs-row ${i === M.hi ? "is-hi" : ""}" data-mhs="hit" data-i="${i}" style="--rh:${h.hue}">
+        <span class="mhs-row-ico">${mi(h.icon)}</span>
+        <span class="mhs-row-b"><b>${hi(h.title, q)}</b><small>${hi(h.sub, q)}</small></span>
+        ${h.em ? `<span class="mhs-row-em">${esc(h.em)}</span>` : ""}</button>`).join("")).join("");
+}
+function mhOpenSearch() {
+  M.q = "";
+  mhSheet("جستجو", "", { kind: "search",
+    top: `<div class="mhs-search">${mi("search")}
+      <input id="mhs-q" type="search" placeholder="درس، تکلیف، فایل، مکان…" autocomplete="off" aria-label="جستجو">
+      <button type="button" class="mhs-clear hidden" id="mhs-clr" aria-label="پاک کردن">${mi("x")}</button></div>`,
+    focus: (l) => setTimeout(() => l.querySelector("#mhs-q")?.focus(), 240),
+    mount: (l) => {
+      mhExtra().then(mhSearchPaint); mhSearchPaint();
+      const inp = l.querySelector("#mhs-q"), clr = l.querySelector("#mhs-clr");
+      inp.addEventListener("input", () => { M.q = inp.value; clr.classList.toggle("hidden", !M.q);
+        clearTimeout(M.t.search); M.t.search = setTimeout(mhSearchPaint, 110); });
+      clr.addEventListener("click", () => { inp.value = ""; M.q = ""; clr.classList.add("hidden"); mhSearchPaint(); inp.focus(); });
+      inp.addEventListener("keydown", (e) => {
+        const hits = M._hits || [];
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          if (!hits.length) return; e.preventDefault();
+          M.hi = (M.hi + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
+          mhsBody().querySelectorAll(".mhs-row").forEach((r) => r.classList.toggle("is-hi", +r.dataset.i === M.hi));
+          mhsBody().querySelector(".mhs-row.is-hi")?.scrollIntoView({ block: "nearest" });
+        } else if (e.key === "Enter") {
+          e.preventDefault(); const h = hits[M.hi] || hits[0]; if (!h) return;
+          if (M.q.trim()) { M.recent = [M.q.trim(), ...M.recent.filter((x) => x !== M.q.trim())].slice(0, 8);
+            localStorage.setItem("mh:recent", JSON.stringify(M.recent)); }
+          mhClose(); h.go();
+        }
+      });
+    } });
+}
+
+/* ---------------- اعلان‌ها ---------------- */
+function mhNotifs() {
+  const out = [], now = Date.now();
+  M.d.assigns.filter(overdue).forEach((a) => out.push({ k: "task", hue: "var(--danger)", icon: "alarm",
+    title: a.title, sub: `${a.course_name || "تکلیف"} · ${leftTxt(dt(a.deadline)?.ms)}`, em: "عقب‌افتاده",
+    go: () => mhOpenAssign(a) }));
+  M.d.assigns.filter((a) => { const p = dt(a.deadline); return !a.is_done && p && p.ms > now && p.ms - now < 48 * 3600e3; })
+    .forEach((a) => out.push({ k: "task", hue: "var(--warning)", icon: "flame", title: a.title,
+      sub: `${a.course_name || "تکلیف"} · ${jal(dt(a.deadline).ms)}`, em: shortLeft(dt(a.deadline).ms), go: () => mhOpenAssign(a) }));
+  M.d.posts.forEach((p) => out.push({ k: "post", hue: "var(--accent)", icon: "message-circle",
+    title: p.author || "پیام وال", sub: (p.text || "").slice(0, 80), em: "جدید", id: p.id, go: () => (location.hash = "#/posts") }));
+  M.d.contents.filter((c) => c.is_new).forEach((c) => out.push({ k: "content", hue: "var(--info)", icon: "file-text",
+    title: c.title, sub: c.course_name || "محتوا", em: "ندیده", id: c.id, go: () => window.open(proxyUrl(c.url), "_blank", "noopener") }));
+  M.d.changes.slice(0, 12).forEach((c) => out.push({ k: "change", hue: "var(--primary)", icon: "refresh",
+    title: c.title, sub: `${c.course_name || "سامانه"} · ${ago(c.detected_at)}`, em: "", go: () => (location.hash = "#/changes") }));
+  return out;
+}
+function mhBellPaint() {
+  const body = mhsBody(); if (!body) return;
+  const all = mhNotifs(), f = M.filter;
+  const list = f === "all" ? all : all.filter((x) => x.k === f);
+  body.innerHTML = list.length ? list.map((n, i) =>
+    `<button type="button" class="mhs-row" data-mhs="notif" data-i="${i}" style="--rh:${n.hue}">
+      <span class="mhs-row-ico">${mi(n.icon)}</span>
+      <span class="mhs-row-b"><b>${esc(n.title)}</b><small>${esc(n.sub)}</small></span>
+      ${n.em ? `<span class="mhs-row-em">${esc(n.em)}</span>` : ""}</button>`).join("")
+    : `<div class="mhs-empty">${mi("check-circle")}<b>خبری نیست</b><small>همهٔ پیام‌ها خوانده شده و هیچ مهلتی نزدیک نیست</small></div>`;
+  M._notifs = list;
+}
+function mhOpenBell() {
+  M.filter = "all";
+  const tabs = [["all", "همه"], ["task", "تکلیف"], ["post", "پیام"], ["content", "محتوا"], ["change", "تغییرات"]];
+  mhSheet("اعلان‌ها", "", { kind: "bell",
+    badge: `<span class="badge badge-domain" id="mhs-n">${fa(mhCounts().total)}</span>`,
+    top: `<div class="mhs-chips" id="mhs-tabs">${tabs.map(([k, l]) =>
+      `<button type="button" class="mhs-chip ${k === "all" ? "on" : ""}" data-mhs="tab" data-v="${k}">${l}</button>`).join("")}</div>`,
+    foot: `<div class="mhs-foot">
+      <button type="button" class="lq-btn lq-sm" data-mhs="read-posts">${mi("check-circle")} پیام‌ها را خواندم</button>
+      <button type="button" class="lq-btn lq-sm" data-mhs="read-contents">${mi("folder")} محتواها را دیدم</button></div>`,
+    mount: () => { mhExtra().then(mhBellPaint); mhBellPaint(); } });
+}
+
+/* ---------------- حساب ---------------- */
+function mhOpenMe() {
+  const me = M.d.me || {}, name = me.full_name || me.username || "کاربر مهمان";
+  const mode = localStorage.getItem("lms-theme-mode") || "manual";
+  const resolved = document.body.dataset.theme === "dark" ? "dark" : "light";
+  const seasons = [["spring", "بهار", "linear-gradient(135deg,#c026d3,#f0abfc)"], ["summer", "تابستان", "linear-gradient(135deg,#16a34a,#86efac)"],
+    ["autumn", "پاییز", "linear-gradient(135deg,#ea580c,#fdba74)"], ["winter", "زمستان", "linear-gradient(135deg,#1b4f8a,#7fb6e8)"]];
+  const cur = localStorage.getItem("lms-season") || "winter";
+  const links = [["تنظیمات", "sliders", "#/settings", "--primary"], ["پشتیبانی", "headset", "#/support", "--accent"],
+    ["راهنما", "help", "#/help", "--info"], ["درباره", "spark", "#/about", "--warning"]];
+  mhSheet("حساب کاربری", `
+    <div class="mhs-me"><span class="mhs-me-ava">${esc(String(name).trim().charAt(0) || "؟")}</span>
+      <span class="mhs-me-b"><b>${esc(name)}</b>
+        <small>${me.role === "admin" ? "ادمین" : "دانشجو"} · ${me.lms_logged_in ? "متصل به LMS" : "وارد نشده"}${me.quera_logged_in ? " · کوئرا فعال" : ""}</small></span></div>
+    <div class="mhs-sec">پوسته</div>
+    <div class="mhs-seg" id="mhs-theme">
+      ${[["light", "sun", "روشن"], ["dark", "moon", "تیره"], ["system", "monitor", "سیستم"]].map(([v, i, l]) =>
+        `<button type="button" class="${(mode === v || (mode === "manual" && resolved === v)) ? "on" : ""}" data-mhs="theme" data-v="${v}">${mi(i)}${l}</button>`).join("")}
+    </div>
+    ${typeof window.SeasonTheme !== "undefined" ? `<div class="mhs-sec">تم فصلی</div>
+    <div class="mhs-seasons">${seasons.map(([k, l, g]) =>
+      `<button type="button" class="mhs-season ${k === cur ? "on" : ""}" data-mhs="season" data-v="${k}" style="--sw:${g}"><i></i>${l}</button>`).join("")}</div>` : ""}
+    <div class="mhs-sec">دسترسی سریع</div>
+    <div class="mhs-links">${links.map(([l, i, h, c]) =>
+      `<a class="mhs-link" href="${h}" data-mhs="nav" style="--lh:var(${c})">${mi(i)}${l}</a>`).join("")}
+      <a class="mhs-link" href="/api/calendar.ics" download="uimate.ics" style="--lh:var(--info)">${mi("download")}خروجی تقویم</a>
+      <button type="button" class="mhs-link" data-mhs="sync" style="--lh:var(--primary)">${mi("refresh")}همگام‌سازی</button>
+    </div>
+    <div class="mhs-sec">نشست</div>
+    <button type="button" class="mhs-link is-danger" data-mhs="logout" style="width:100%">${mi("logout")}خروج از حساب</button>`,
+    { kind: "me" });
+}
+
+/* ---------------- اکشن ---------------- */
+function mhSync() {
+  const b = document.getElementById("btn-sync");
+  if (b && !b.disabled) { b.click(); return; }
+  api("/sync/start", { method: "POST" }).then((r) => {
+    if (r && r.ok === false) return;
+    M.d.sync = { ...M.d.sync, running: true, progress: { percent: 3 } }; mhPaintSync();
+    if (typeof listenSyncEvents === "function") listenSyncEvents();
+  }).catch(() => {});
+}
+function mhToggleTheme() {
+  const next = document.body.dataset.theme === "dark" ? "light" : "dark";
+  if (typeof stgApplyTheme === "function") stgApplyTheme(next); else if (typeof setTheme === "function") setTheme(next);
+  else document.body.dataset.theme = next;
+  mhPaintTheme();
+}
+async function mhLogout() {
+  try { await api("/auth/logout", { method: "POST" }); } catch (_) {}
+  mhClose();
+  if (typeof refreshUserBox === "function") await refreshUserBox();
+  location.hash = "#/welcome"; location.reload();
+}
+
+/* ---------------- سیم‌کشی ---------------- */
+function mhWire() {
+  document.addEventListener("click", async (e) => {
+    if (!M.on) return;
+    const b = e.target.closest("[data-mh]");
+    if (b) {
+      const k = b.dataset.mh;
+      if (k === "top") { window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" }); mhCondense(false); }
+      else if (k === "search") mhOpenSearch();
+      else if (k === "bell") { await mhLoad(true); mhOpenBell(); }
+      else if (k === "theme") mhToggleTheme();
+      else if (k === "me") { await mhLoad(); mhOpenMe(); }
+      else if (k === "now") { const n = M._now || mhNow(); mhCondense(false); n.go && n.go(); }
+      else if (k === "sync") mhSync();
+      return;
+    }
+    const s = e.target.closest("[data-mhs]"); if (!s) return;
+    const k = s.dataset.mhs, v = s.dataset.v;
+    if (k === "close") return mhClose();
+    if (k === "tab") { M.filter = v; document.querySelectorAll("#mhs-tabs .mhs-chip").forEach((c) => c.classList.toggle("on", c.dataset.v === v)); return mhBellPaint(); }
+    if (k === "notif") { const n = (M._notifs || [])[+s.dataset.i]; mhClose(); return n && n.go(); }
+    if (k === "hit") { const h = (M._hits || [])[+s.dataset.i]; if (!h) return;
+      if (M.q.trim()) { M.recent = [M.q.trim(), ...M.recent.filter((x) => x !== M.q.trim())].slice(0, 8); localStorage.setItem("mh:recent", JSON.stringify(M.recent)); }
+      mhClose(); return h.go(); }
+    if (k === "recent") { const inp = document.getElementById("mhs-q"); if (inp) { inp.value = s.dataset.q; M.q = s.dataset.q; mhSearchPaint(); inp.focus(); } return; }
+    if (k === "act") { const a = (M._acts || [])[+s.dataset.i]; mhClose(); return a && a[2](); }
+    if (k === "theme") { if (typeof stgApplyTheme === "function") stgApplyTheme(v); else if (typeof setTheme === "function") setTheme(v);
+      document.querySelectorAll("#mhs-theme button").forEach((x) => x.classList.toggle("on", x.dataset.v === v)); mhPaintTheme(); return; }
+    if (k === "season") { if (typeof window.SeasonTheme !== "undefined") window.SeasonTheme.apply(v);
+      document.querySelectorAll(".mhs-season").forEach((x) => x.classList.toggle("on", x.dataset.v === v)); return; }
+    if (k === "nav") return mhClose();
+    if (k === "sync") { mhClose(); return mhSync(); }
+    if (k === "logout") return mhLogout();
+    if (k === "read-posts") {
+      try { await api("/posts/read", { method: "POST", body: "{}" }); M.d.posts = [];
+        if (typeof refreshNavBadge === "function") refreshNavBadge(); mhPaintAll(); mhBellPaint();
+        const n = document.getElementById("mhs-n"); if (n) n.textContent = fa(mhCounts().total); } catch (_) {}
+      return;
+    }
+    if (k === "read-contents") {
+      const ids = M.d.contents.filter((c) => c.is_new).map((c) => String(c.id));
+      if (!ids.length) return;
+      try { await api("/contents/read-bulk", { method: "POST", body: JSON.stringify({ ids, read: true }) });
+        M.d.contents.forEach((c) => { c.is_new = false; }); mhPaintAll(); mhBellPaint();
+        const n = document.getElementById("mhs-n"); if (n) n.textContent = fa(mhCounts().total); } catch (_) {}
+      return;
+    }
+  });
+
+  let last = 0;
+  window.addEventListener("scroll", () => {
+    if (!M.on || M.raf) return;
+    M.raf = requestAnimationFrame(() => {
+      M.raf = 0; const y = window.scrollY, d = y - last; last = y;
+      if (y < 60) mhCondense(false);
+      else if (d > 5) mhCondense(true);
+      else if (d < -5) mhCondense(false);
+    });
+  }, { passive: true });
+
+  window.addEventListener("online", () => { mhPaintSync(); mhLoad(true); });
+  window.addEventListener("offline", mhPaintSync);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && M.on) mhLoad(); });
+  window.addEventListener("hashchange", () => { mhClose(); mhCondense(false); });
+  window.addEventListener("resize", () => { if (M.on) mhMeasure(); }, { passive: true });
+
+  const obs = new MutationObserver(() => { if (M.on) { mhPaintTheme(); mhSyncVar(); } });
+  obs.observe(document.body, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
+}
+
+function mhStart() {
+  if (M.on) return; M.on = true;
+  mhBuild(); mhMeasure(); mhPaintAll(); mhLoad(true); mhExtra();
+  clearInterval(M.t.poll); clearInterval(M.t.tick);
+  M.t.poll = setInterval(async () => {
+    if (!M.on || document.hidden) return;
+    const was = !!M.d.sync.running;
+    try { const st = await api("/sync/status"); M.d.sync = st; mhPaintSync();
+      if (was && !st.running) await mhLoad(true); } catch (_) {}
+  }, 22000);
+  M.t.tick = setInterval(() => { if (M.on && !document.hidden) { mhPaintNow(); mhPaintSync(); } }, 30000);
+}
+function mhStop() {
+  if (!M.on) return; M.on = false;
+  clearInterval(M.t.poll); clearInterval(M.t.tick); mhClose();
+  document.documentElement.style.removeProperty("--mhdr-pad");
+  document.documentElement.style.removeProperty("--mhdr-h");
+}
+
+/* ---------------- قلاب‌ها ---------------- */
+if (typeof setPageTitle === "function") {
+  const _sp = setPageTitle;
+  setPageTitle = function (route) { _sp(route); M.route = route; if (M.on) { mhPaintId(); mhPaintNow(); } };
+}
+if (typeof renderPage === "function") {
+  const _rp = renderPage;
+  renderPage = async function () { const r = await _rp.apply(this, arguments);
+    if (M.on) { M.route = typeof currentRoute === "function" ? currentRoute() : M.route; mhCondense(false); mhPaintAll(); mhMeasure(); }
+    return r; };
+}
+if (typeof setSyncUI === "function") {
+  const _su = setSyncUI;
+  setSyncUI = function (visible, percent = 0, label = "") { _su(visible, percent, label);
+    if (!M.on) return;
+    M.d.sync = { ...M.d.sync, running: !!visible, progress: { percent } }; mhPaintSync(); };
+}
+if (typeof setSyncButton === "function") {
+  const _sb = setSyncButton;
+  setSyncButton = function (running) { _sb(running); if (!M.on) return;
+    M.d.sync = { ...M.d.sync, running: !!running }; mhPaintSync();
+    if (!running) setTimeout(() => mhLoad(true), 700); };
+}
+
+mhWire();
+MQ.addEventListener?.("change", (e) => (e.matches ? mhStart() : mhStop()));
+if (MQ.matches) mhStart();
+window.MobileHeader = { refresh: () => mhLoad(true), state: M, open: { search: mhOpenSearch, bell: mhOpenBell, me: mhOpenMe } };
+})();

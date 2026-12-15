@@ -1,5 +1,6 @@
 """Parser برای wall درس (Post + Assignment) — نسخهٔ سخت‌جان و قابل تشخیص."""
 import re
+import hashlib
 from datetime import datetime
 
 import jdatetime
@@ -12,19 +13,8 @@ from src.parsers.base import BaseParser
 
 
 class WallParser(BaseParser):
-    """استخراج Post و Assignment از wall درس.
+    """استخراج Post و Assignment از wall درس."""
 
-    بهبودها:
-    - تکلیف با هر لینک assignment ساخته می‌شود (sendreplay / viewresponse / …)
-    - فال‌بک‌های متعدد برای عنوان تکلیف
-    - فال‌بک متنی برای تاریخ مهلت وقتی کلاس‌های معروف نیستند
-    - پشتیبانی «بعدازظهر» و ساعت ۱۲ صبح
-    - نرمال‌سازی ارقام/ماه‌ها (نیم‌فاصله، ی/ک عربی، nbsp)
-    - هشدار «attachment بدون لینک» فقط وقتی متن شبه‌تکلیف دارد (کاهش نویز)
-    - لاگ تشخیصی (diag) برای دیدن دلیل صفر بودن تکلیف‌ها
-    """
-
-    # «15 شهریور 1404 - 23:59» یا «۱۵ شهريور ۱۴۰۴ ، ۲۳:۵۹»
     ASSIGNMENT_DATE_PATTERN = re.compile(
         r"(\d{1,2})\s+(\S+)\s+(\d{4})\s*[-–—,،]?\s*(\d{1,2}):(\d{2})"
     )
@@ -51,12 +41,8 @@ class WallParser(BaseParser):
         self.course_id = course_id
         self.base_url = base_url.rstrip("/")
 
-    # =============================================================
-    # helpers
-    # =============================================================
     @staticmethod
     def _fa(text: str) -> str:
-        """نرمال‌سازی متن: نیم‌فاصله، nbsp، ی/ک عربی."""
         return (
             str(text or "")
             .replace("\xa0", " ")
@@ -78,7 +64,7 @@ class WallParser(BaseParser):
             return None
         try:
             return jdatetime.datetime(year, month, day, hour, minute).togregorian()
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             logger.warning(f"خطا در ساخت تاریخ جلالی {m.group(0)}: {e}")
             return None
 
@@ -90,16 +76,15 @@ class WallParser(BaseParser):
         m = self.ASSIGNMENT_DATE_PATTERN.search(self._fa(text))
         return m.group(0).strip() if m else None
 
-    # =============================================================
-    # ورودی اصلی
-    # =============================================================
     def parse(self, html: str) -> tuple[list[Post], list[Assignment]]:
         soup = BeautifulSoup(html, "lxml")
         posts: list[Post] = []
         assignments: list[Assignment] = []
         seen_ids: set[str] = set()
-        diag = {"bodies": 0, "attach": 0, "links": 0, "titles": 0, "dates": 0, "sus": 0}
+        known_titles: set[str] = set()  # 🆕 برای جلوگیری از تکرار تکالیف جدولی
+        diag = {"bodies": 0, "attach": 0, "links": 0, "titles": 0, "dates": 0, "sus": 0, "tables": 0}
 
+        # مسیر اول: پست‌های wall (کامل‌تر، دارای مهلت)
         for body in soup.find_all("div", class_="feed_item_body"):
             diag["bodies"] += 1
             post = self._parse_post(body)
@@ -108,20 +93,17 @@ class WallParser(BaseParser):
             assignment = self._parse_assignment(body, post, diag, seen_ids)
             if assignment:
                 assignments.append(assignment)
+                known_titles.add(assignment.title.strip())  # 🆕 ثبت عنوان
+
+        # مسیر دوم: جدول تکالیف (بدون مهلت) — فقط اگر قبلاً در پست‌ها نبوده باشد
+        for a in self._parse_assignment_tables(soup, diag, seen_ids, known_titles):
+            assignments.append(a)
 
         logger.info(
             f"{len(posts)} پست و {len(assignments)} تکلیف در درس {self.course_id} | diag={diag}"
         )
-        if diag["sus"] and not diag["links"]:
-            logger.warning(
-                f"درس {self.course_id}: attachment با متن شبه‌تکلیف ولی بدون لینک — "
-                "markup سامانه را بررسی کن"
-            )
         return posts, assignments
 
-    # =============================================================
-    # Post
-    # =============================================================
     def _parse_post(self, body: Tag) -> Post | None:
         posted = body.find("span", class_="feed_item_posted")
         if not posted:
@@ -187,19 +169,12 @@ class WallParser(BaseParser):
             return None
         try:
             return jdatetime.datetime(year, month, day, hour, minute).togregorian()
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             logger.warning(f"خطا در parse تاریخ پست '{text}': {e}")
             return None
 
-    # =============================================================
-    # Assignment
-    # =============================================================
     def _parse_assignment(
-        self,
-        body: Tag,
-        post: Post | None,
-        diag: dict,
-        seen: set[str],
+        self, body: Tag, post: Post | None, diag: dict, seen: set[str]
     ) -> Assignment | None:
         attachments = body.find("div", class_="feed_item_attachments")
         if not attachments:
@@ -219,7 +194,6 @@ class WallParser(BaseParser):
                 any_link = href
         link = submit_link or view_link or any_link
         if not link:
-            # فقط وقتی واقعاً بوی تکلیف می‌دهد شمارش کن تا هشدار بی‌مورد ندهیم
             if self.ASSIGN_HINT.search(attachments.get_text(" ", strip=True)):
                 diag["sus"] += 1
             return None
@@ -238,7 +212,6 @@ class WallParser(BaseParser):
             return None
         diag["titles"] += 1
 
-        # --- تاریخ‌ها: اول کلاس‌های معروف، بعد فال‌بک متنی ---
         start_at = start_jalali = None
         deadline = deadline_jalali = None
         start_el = attachments.find("span", class_="ass_st_time")
@@ -285,9 +258,54 @@ class WallParser(BaseParser):
             response_count=response_count,
         )
 
+    # 🆕 متد اصلاح‌شده برای جلوگیری از تکرار
+    def _parse_assignment_tables(
+        self, soup: BeautifulSoup, diag: dict, seen: set[str], known_titles: set[str]
+    ) -> list[Assignment]:
+        container = soup.select_one(".layout_exam_assignment_list")
+        if container is None:
+            return []
+
+        results: list[Assignment] = []
+        for table in container.find_all("table"):
+            cells = table.find_all("td")
+            if len(cells) < 2:
+                continue
+            title = self._fa(cells[-1].get_text(" ", strip=True))
+            if not title or title in ("عنوان", "تعداد پاسخ"):
+                continue
+
+            # 🛑 اگر این تکلیف از قبل از طریق پست‌ها (با مهلت) پیدا شده، نادیده بگیر
+            if title in known_titles:
+                continue
+
+            response_text = self._fa(cells[0].get_text(" ", strip=True))
+            try:
+                response_count = int(response_text)
+            except ValueError:
+                response_count = 0
+
+            digest = hashlib.sha256(
+                f"{self.course_id}|{title}".encode("utf-8")
+            ).hexdigest()[:16]
+            assignment_id = f"tbl_{digest}"
+            if assignment_id in seen:
+                continue
+            seen.add(assignment_id)
+            known_titles.add(title)  # ثبت برای جلوگیری از تکرارهای بعدی
+            diag["tables"] += 1
+
+            results.append(
+                Assignment(
+                    id=assignment_id,
+                    course_id=self.course_id,
+                    title=title,
+                    response_count=response_count,
+                )
+            )
+        return results
+
     def _extract_full_title(self, attachments: Tag, post: Post | None) -> str:
-        """عنوان تکلیف با چند فال‌بک، تا هیچ تکلیفی به‌خاطر markup جا نماند."""
-        # ۱) span «عنوان» و <b>/<strong> داخلش
         for span in attachments.find_all("span"):
             txt = self._fa(span.get_text(" ", strip=True))
             if "عنوان" not in txt:
@@ -297,20 +315,17 @@ class WallParser(BaseParser):
             raw = re.sub(r"^عنوان\s*[:：]?\s*", "", raw).strip()
             if len(raw) > 3:
                 return re.sub(r"\s+", " ", raw)
-        # ۲) کلاس‌های رایج عنوان
         for cls in ("ass_title", "ass-title", "assignment_title", "feed_item_title"):
             el = attachments.find(class_=re.compile(cls))
             if el:
                 raw = self._fa(el.get_text(" ", strip=True))
                 if len(raw) > 3:
                     return re.sub(r"\s+", " ", raw)
-        # ۳) اولین <b>/<strong> داخل attachments
         b = attachments.find("b") or attachments.find("strong")
         if b:
             raw = self._fa(b.get_text(" ", strip=True))
             if len(raw) > 3:
                 return re.sub(r"\s+", " ", raw)
-        # ۴) جملهٔ اول متن پست
         if post and post.text:
             raw = re.split(r"[.\n!؟?]", self._fa(post.text).strip())[0].strip()
             if len(raw) > 3:
