@@ -1,127 +1,497 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>دستیار LMS — نسخهٔ نمایشی</title>
-<meta name="description" content="نسخهٔ نمایشی دستیار LMS دانشگاه اصفهان — همهٔ امکانات با دادهٔ ساختگی">
-<meta name="theme-color" content="#0e1118">
-<link rel="icon" href="./img/ui-logo.png">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<!-- 👇 style.css اصلی خودت (کامل، با همهٔ پچ‌ها) -->
-<link rel="stylesheet" href="./style.css">
-<!-- فونت وزیرمتن از CDN (چون پوشهٔ fonts در github.io نیست) -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap">
-<style>
-  /* ===== افزوده‌های فقط-دمو ===== */
-  body, button, input, select, textarea { font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif !important; }
-  .demo-ribbon {
-    position: fixed; top: .55rem; inset-inline-start: .55rem; z-index: 120;
-    display: inline-flex; align-items: center; gap: .4rem;
-    padding: .3rem .8rem; border-radius: 999px; text-decoration: none;
-    font-size: .7rem; font-weight: 700; color: #fff;
-    background: linear-gradient(135deg, #f59e0b, #d97706);
-    box-shadow: 0 6px 18px rgba(217, 119, 6, .4);
-  }
-  .demo-ribbon:hover { filter: brightness(1.08); }
-  body.is-public .demo-ribbon { top: .8rem; }
-  @media (max-width: 900px) { .demo-ribbon { font-size: .62rem; padding: .25rem .6rem; } }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3f6fb" />
+  <meta name="description" content="نسخهٔ نمایشی دستیار شخصی دروس، تکالیف و رویدادهای LMS دانشگاه اصفهان — داده‌ها ساختگی‌اند" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="دستیار LMS (دمو)" />
+  <meta name="application-name" content="UImate Demo" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>دستیار LMS — نسخهٔ نمایشی</title>
+  <link rel="icon" href="./img/ui-logo.png" />
+  <link rel="apple-touch-icon" href="./img/ui-logo.png" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
-<body data-theme="dark">
-<a class="demo-ribbon" href="https://github.com/Asadix85" target="_blank" rel="noopener noreferrer">⭐ نسخهٔ نمایشی · داده‌ها ساختگی‌اند</a>
+<body data-theme="light">
 
-<aside class="sidebar" id="sidebar">
-  <div class="brand">
-    <span class="brand-mark"><img src="./img/ui-logo.png" alt="لوگو دانشگاه اصفهان"></span>
-    <div class="brand-text"><h1>دستیار LMS</h1><small>دانشگاه اصفهان · دمو</small></div>
-    <button id="btn-close-sidebar" class="btn btn-ghost btn-icon" aria-label="بستن منو">✕</button>
+  <!-- ===== بنر دمو ===== -->
+  <a class="demo-banner" href="https://github.com/Asadix85" target="_blank" rel="noopener noreferrer">⭐ نسخهٔ نمایشی · داده‌ها ساختگی‌اند</a>
+
+  <!-- ===== Backdrop موبایل ===== -->
+  <div id="backdrop" class="backdrop hidden"></div>
+
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <a class="brand-hit" href="#/" aria-label="UImate — داشبورد">
+        <span class="um-tile um-brand" id="brand-mark"></span>
+        <span class="um-lockup-txt">
+          <span class="um-word" role="img" aria-label="UImate">U<span class="um-i">ı<i aria-hidden="true"></i></span>mate</span>
+          <small>دانشگاه اصفهان · دمو</small>
+        </span>
+      </a>
+      <button class="btn btn-ghost btn-icon" id="btn-close-sidebar" aria-label="بستن منو">✕</button>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-group">
+        <a href="#/" class="nav-item" data-page="dashboard">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+              <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+            </svg>
+          </span>
+          <span class="nav-text">داشبورد</span>
+        </a>
+        <a href="#/courses" class="nav-item" data-page="courses">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+          </span>
+          <span class="nav-text">درس‌ها</span>
+        </a>
+        <a href="#/assignments" class="nav-item" data-page="assignments">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+          </span>
+          <span class="nav-text">تکالیف</span>
+          <span class="nav-badge hidden" data-badge="pending">۰</span>
+        </a>
+        <a href="#/calendar" class="nav-item" data-page="calendar">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y="2" x2="8" y="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </span>
+          <span class="nav-text">تقویم</span>
+        </a>
+        <a href="#/map" class="nav-item" data-page="map">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </span>
+          <span class="nav-text">نقشه</span>
+        </a>
+        <a href="#/library" class="nav-item" data-page="library">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              <line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/>
+            </svg>
+          </span>
+          <span class="nav-text">کتابخانه</span>
+        </a>
+        <a href="#/quera" class="nav-item" data-page="quera">
+          <span class="nav-icon">
+            <svg class="ico-quera" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <circle cx="24" cy="24" r="23" fill="var(--info)"/>
+              <circle cx="24" cy="24" r="22.4" fill="none" stroke="var(--glass-hi)" stroke-opacity=".45"/>
+              <rect x="12" y="12" width="24" height="24" rx="8.5" fill="var(--surface)"/>
+              <path d="M29 29 L36.5 36.5" stroke="var(--surface)" stroke-width="7.5" stroke-linecap="round"/>
+              <path d="M24 24 L31.5 31.5" stroke="var(--info)" stroke-width="6"/>
+            </svg>
+          </span>
+          <span class="nav-text">کوئرا</span>
+        </a>
+      </div>
+
+      <div class="nav-group" style="margin-top:auto">
+        <a href="#/settings" class="nav-item" data-page="settings">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83l.06-.06a2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </span>
+          <span class="nav-text">تنظیمات</span>
+        </a>
+        <a href="#/admin" class="nav-item hidden" data-page="admin" id="nav-admin">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </span>
+          <span class="nav-text">پنل ادمین</span>
+        </a>
+        <a href="#/more" class="nav-item" data-page="more">
+          <span class="nav-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
+            </svg>
+          </span>
+          <span class="nav-text">سایر صفحات</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button id="btn-sync" class="btn btn-primary btn-block btn-sync">
+        <span class="sync-spinner hidden"></span>
+        <span class="btn-sync-label">همگام‌سازی</span>
+      </button>
+      <div id="sync-progress" class="sync-progress hidden">
+        <div class="progress-track"><div id="sync-bar" class="progress-bar"></div></div>
+        <small id="sync-label">در حال آماده‌سازی…</small>
+      </div>
+      <div class="user-box" id="user-box">
+        <span class="avatar" id="user-avatar">؟</span>
+        <div class="user-meta">
+          <span id="user-name">کاربر مهمان</span>
+          <small id="user-status">وارد نشده</small>
+        </div>
+        <button id="btn-logout" class="btn btn-ghost btn-icon" title="خروج" aria-label="خروج">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <main class="main">
+    <header class="topbar">
+      <button id="btn-menu" class="btn btn-ghost btn-icon" title="منو" aria-label="منو">☰</button>
+      <div class="topbar-title">
+        <h2 id="page-title">داشبورد</h2>
+        <span id="page-subtitle" class="muted"></span>
+      </div>
+      <span class="spacer"></span>
+      <div class="sync-status-pill hidden" id="sync-status-pill" title="همگام‌سازی در حال اجرا">
+        <span class="pulse-dot"></span><span>در حال همگام‌سازی</span>
+      </div>
+      <button id="btn-sync-m" class="btn btn-ghost btn-icon mobile-only" title="همگام‌سازی" aria-label="همگام‌سازی">🔄</button>
+      <button id="btn-logout-m" class="btn btn-ghost btn-icon mobile-only" title="خروج" aria-label="خروج">⏻</button>
+      <button id="btn-theme" class="btn btn-ghost btn-icon" title="تغییر تم" aria-label="تغییر تم">🌙</button>
+    </header>
+
+    <!-- ===== Mobile "More" page (فقط موبایل، فقط #/more) ===== -->
+    <section class="mobile-more" id="mobile-more" aria-label="سایر امکانات">
+      <h1 class="mm-sr">سایر امکانات</h1>
+
+      <div class="mm-user">
+        <span class="mm-ava" id="mm-ava">؟</span>
+        <span class="mm-user-txt">
+          <b id="mm-name">کاربر مهمان</b>
+          <small id="mm-status">وارد نشده</small>
+        </span>
+        <button class="mm-sync" id="mm-sync" type="button">
+          <svg class="mm-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+          <span id="mm-sync-label">همگام‌سازی</span>
+        </button>
+      </div>
+
+      <div class="mm-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16.5 20.5 21"/></svg>
+        <input id="mm-q" type="search" placeholder="جستجو در بخش‌ها…" aria-label="جستجو در بخش‌ها" autocomplete="off">
+      </div>
+
+      <nav class="mm-groups" id="mm-groups">
+
+        <section class="mm-group">
+          <h2 class="mm-group-t">درس و تکلیف</h2>
+          <div class="mm-list">
+            <a class="mm-item" href="#/courses" style="--c:var(--info)" data-mm-s="درس‌ها لیست درس‌های ترم">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+              <span class="mm-txt"><b>درس‌ها</b><small>لیست درس‌های ترم</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/assignments" style="--c:var(--danger)" data-mm-s="تکالیف مهلت‌ها وضعیت">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><line x1="13" y1="6" x2="21" y2="6"/><line x1="13" y1="12" x2="21" y2="12"/><line x1="13" y1="18" x2="21" y2="18"/></svg></span>
+              <span class="mm-txt"><b>تکالیف</b><small>مهلت‌ها و وضعیت</small></span>
+              <span class="mm-badge hidden" data-mm-badge="pending">۰</span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/posts" style="--c:var(--accent)" data-mm-s="پیام‌های وال گفتگو اطلاعیه‌ها">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>
+              <span class="mm-txt"><b>پیام‌های وال</b><small>گفتگو و اطلاعیه‌ها</small></span>
+              <span class="mm-badge hidden" data-mm-badge="posts">۰</span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/contents" style="--c:var(--warning)" data-mm-s="محتواها جزوه‌ها فایل‌ها">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>
+              <span class="mm-txt"><b>محتواها</b><small>جزوه‌ها و فایل‌ها</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/changes" style="--c:var(--primary)" data-mm-s="تغییرات آخرین به‌روزرسانی‌ها">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg></span>
+              <span class="mm-txt"><b>تغییرات</b><small>آخرین به‌روزرسانی‌ها</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/library" style="--c:var(--mx-dorm,#a855f7)" data-mm-s="کتابخانه جزوه لینک‌های مفید">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span>
+              <span class="mm-txt"><b>کتابخانه</b><small>جزوه و لینک‌های مفید</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/quera" style="--c:var(--info)" data-mm-s="کوئرا تمرین‌ها کلاس‌ها">
+              <span class="mm-ico mm-ico-q"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="currentColor"/><rect x="12" y="12" width="24" height="24" rx="8.5" fill="var(--surface)"/><path d="M29 29 L36.5 36.5" stroke="var(--surface)" stroke-width="7.5" stroke-linecap="round"/><path d="M24 24 L31.5 31.5" stroke="currentColor" stroke-width="6"/></svg></span>
+              <span class="mm-txt"><b>کوئرا</b><small>تمرین‌ها و کلاس‌ها</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+          </div>
+        </section>
+
+        <section class="mm-group">
+          <h2 class="mm-group-t">حساب و پشتیبانی</h2>
+          <div class="mm-list">
+            <a class="mm-item" href="#/settings" style="--c:var(--primary)" data-mm-s="تنظیمات همگام‌سازی حساب ظاهر">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="15" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></svg></span>
+              <span class="mm-txt"><b>تنظیمات</b><small>همگام‌سازی، ظاهر و حساب</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/support" style="--c:var(--accent)" data-mm-s="پشتیبانی گزارش باگ تیکت">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/><path d="M19 19.5v.5a2 2 0 0 1-2 2h-3"/></svg></span>
+              <span class="mm-txt"><b>پشتیبانی</b><small>گزارش باگ و پیگیری تیکت</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/help" style="--c:var(--info)" data-mm-s="راهنما حریم خصوصی شروع">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+              <span class="mm-txt"><b>راهنما</b><small>حریم خصوصی و شروع کار</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="#/about" style="--c:var(--mx-metro,#7c3aed)" data-mm-s="درباره ما پروژه سازنده">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span>
+              <span class="mm-txt"><b>درباره ما</b><small>پروژه و سازنده</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item hidden" id="mm-admin" href="#/admin" style="--c:var(--warning)" data-mm-s="پنل ادمین مدیریت کاربران">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <span class="mm-txt"><b>پنل ادمین</b><small>کاربران، کتابخانه و سیستم</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+          </div>
+        </section>
+
+        <section class="mm-group">
+          <h2 class="mm-group-t">خروجی و پیوندها</h2>
+          <div class="mm-list">
+            <a class="mm-item" href="#/changes" style="--c:var(--accent)" data-mm-s="خروجی تقویم ICS گوشی گوگل">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+              <span class="mm-txt"><b>خروجی تقویم (ICS)</b><small>از صفحهٔ تقویم / تکالیف</small></span>
+              <span class="mm-chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+            </a>
+            <a class="mm-item" href="https://lms4.ui.ac.ir/pages/nodemain" target="_blank" rel="noopener noreferrer" style="--c:var(--primary)" data-mm-s="پنل اصلی LMS سامانه دانشگاه">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></span>
+              <span class="mm-txt"><b>پنل اصلی LMS</b><small>ورود به سامانهٔ دانشگاه</small></span>
+              <span class="mm-ext">↗</span>
+            </a>
+            <a class="mm-item" href="https://t.me/Uimate" target="_blank" rel="noopener noreferrer" style="--c:var(--info)" data-mm-s="کانال تلگرام اطلاع‌رسانی نسخه‌ها">
+              <span class="mm-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></span>
+              <span class="mm-txt"><b>کانال تلگرام</b><small>اطلاع‌رسانی و نسخه‌های تازه</small></span>
+              <span class="mm-ext">↗</span>
+            </a>
+          </div>
+        </section>
+
+      </nav>
+
+      <p class="mm-empty hidden" id="mm-empty">بخشی با این عبارت پیدا نشد.</p>
+      <footer class="mm-foot">UImate · نسخهٔ دمو ۱٫۰ · <a href="#/about">دربارهٔ پروژه</a></footer>
+    </section>
+
+    <section id="content" class="content" aria-live="polite">
+      <div class="skeleton-grid" id="boot-loading">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== Login Modal (legacy — توسط Auth v2 جایگزین می‌شود) ===== -->
+  <div id="login-modal" class="modal-overlay hidden">
+    <div class="modal modal-auth" role="dialog" aria-modal="true" aria-labelledby="login-title">
+      <button class="modal-close" data-close="login-modal" aria-label="بستن">✕</button>
+      <div class="modal-head">
+        <h3 id="login-title">ورود به حساب کاربری</h3>
+        <p class="muted">🎭 نسخهٔ دمو: هر شماره دانشجویی و رمزی قبول است.</p>
+      </div>
+      <form id="login-form">
+        <div class="field">
+          <label for="lms-username">شماره دانشجویی (LMS)</label>
+          <div class="input-wrap">
+            <span class="input-icon">👤</span>
+            <input type="text" id="lms-username" required autocomplete="username" placeholder="مثلاً ۴۰۴۳۶۱۳۰۰۵" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="lms-password">رمز عبور (LMS)</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="lms-password" required autocomplete="current-password" placeholder="رمز دلخواه" />
+            <button type="button" class="input-eye" data-toggle="lms-password" aria-label="نمایش رمز">👁</button>
+          </div>
+        </div>
+        <div id="login-error" class="error-banner hidden"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-block" id="btn-login-submit">ورود</button>
+        </div>
+      </form>
+      <p class="modal-foot muted">ورود دانشجویان با حساب LMS است. · <a href="#/help" data-close="login-modal">راهنما و حریم خصوصی</a></p>
+    </div>
   </div>
-  <nav class="nav">
-    <div class="nav-group">
-      <span class="nav-label">اصلی</span>
-      <a class="nav-item" data-page="dashboard" href="#/"><span class="nav-icon">▦</span><span class="nav-text">داشبورد</span></a>
-      <a class="nav-item" data-page="courses" href="#/courses"><span class="nav-icon">▤</span><span class="nav-text">درس‌ها</span></a>
-      <a class="nav-item" data-page="assignments" href="#/assignments"><span class="nav-icon">✎</span><span class="nav-text">تکالیف</span><span class="nav-badge hidden" data-badge="pending">۰</span></a>
-      <a class="nav-item" data-page="calendar" href="#/calendar"><span class="nav-icon">▣</span><span class="nav-text">تقویم</span></a>
-      <a class="nav-item" data-page="map" href="#/map"><span class="nav-icon">🗺</span><span class="nav-text">نقشه</span></a>
-    </div>
-    <div class="nav-group">
-      <span class="nav-label">گفتگو و محتوا</span>
-      <a class="nav-item" data-page="posts" href="#/posts"><span class="nav-icon">◉</span><span class="nav-text">پیام‌های وال</span><span class="nav-badge hidden" data-badge="posts">۰</span></a>
-      <a class="nav-item" data-page="contents" href="#/contents"><span class="nav-icon">▧</span><span class="nav-text">محتواها</span></a>
-      <a class="nav-item" data-page="changes" href="#/changes"><span class="nav-icon">↻</span><span class="nav-text">تغییرات</span></a>
-      <a class="nav-item" data-page="library" href="#/library"><span class="nav-icon">📚</span><span class="nav-text">کتابخانه</span></a>
-      <a class="nav-item" data-page="quera" href="#/quera"><span class="nav-icon">⚙️</span><span class="nav-text">کوئرا</span></a>
-    </div>
-    <div class="nav-group">
-      <span class="nav-label">سایر</span>
-      <a class="nav-item" data-page="support" href="#/support"><span class="nav-icon">🎧</span><span class="nav-text">پشتیبانی</span></a>
-      <a class="nav-item" data-page="help" href="#/help"><span class="nav-icon">📘</span><span class="nav-text">راهنما</span></a>
-      <a class="nav-item" data-page="about" href="#/about"><span class="nav-icon">💡</span><span class="nav-text">درباره ما</span></a>
-      <a class="nav-item" data-page="more" href="#/more"><span class="nav-icon">☰</span><span class="nav-text">سایر صفحات</span></a>
-      <a class="nav-item" data-page="settings" href="#/settings"><span class="nav-icon">🔧</span><span class="nav-text">تنظیمات</span></a>
-      <a class="nav-item hidden" data-page="admin" id="nav-admin" href="#/admin"><span class="nav-icon">🛡</span><span class="nav-text">پنل ادمین</span></a>
-    </div>
+
+  <!-- ===== Bottom Nav (mobile) — بدون کلاس nav-item تا app.js تداخل نکند ===== -->
+  <nav class="bottom-nav" id="bottom-nav" aria-label="ناوبری اصلی">
+    <span class="bn-indicator" aria-hidden="true"></span>
+
+    <a href="#/" data-page="dashboard" class="bn-item active">
+      <span class="bn-ico">
+        <svg class="bn-svg outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+        <svg class="bn-svg solid" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.4"/><rect x="13" y="3" width="8" height="8" rx="2.4"/><rect x="3" y="13" width="8" height="8" rx="2.4"/><rect x="13" y="13" width="8" height="8" rx="2.4"/></svg>
+      </span>
+      <span class="bn-label" data-label="داشبورد">داشبورد</span>
+    </a>
+
+    <a href="#/calendar" data-page="calendar" class="bn-item">
+      <span class="bn-ico">
+        <svg class="bn-svg outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="4"/><path d="M8 3v4M16 3v4M3.5 10.5h17"/></svg>
+        <svg class="bn-svg solid" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M7.5 5h9a4 4 0 0 1 4 4v7.5a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4zM8 12.5a1.5 1.5 0 0 0-1.5 1.5v2A1.5 1.5 0 0 0 8 17.5h8a1.5 1.5 0 0 0 1.5-1.5v-2A1.5 1.5 0 0 0 16 12.5z"/><path d="M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" fill="none"/></svg>
+      </span>
+      <span class="bn-label" data-label="تقویم">تقویم</span>
+    </a>
+
+    <a href="#/map" data-page="map" class="bn-item">
+      <span class="bn-ico">
+        <svg class="bn-svg outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <svg class="bn-svg solid" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+      </span>
+      <span class="bn-label" data-label="نقشه">نقشه</span>
+    </a>
+
+    <a href="#/more" data-page="more" class="bn-item">
+      <span class="bn-ico">
+        <svg class="bn-svg outline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg>
+        <svg class="bn-svg solid" viewBox="0 0 24 24" fill="currentColor"><circle cx="5.2" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="18.8" cy="12" r="2.2"/></svg>
+      </span>
+      <span class="bn-label" data-label="سایر">سایر</span>
+    </a>
   </nav>
-  <div class="sidebar-footer">
-    <div id="sync-progress" class="sync-progress hidden">
-      <div class="progress-track"><div id="sync-bar" class="progress-bar"></div></div>
-      <small id="sync-label"></small>
-    </div>
-    <span id="sync-status-pill" class="sync-status-pill hidden"><span class="pulse-dot"></span></span>
-    <button id="btn-sync" class="btn btn-primary btn-sync btn-block">
-      <span class="sync-spinner hidden"></span><span class="btn-sync-label">همگام‌سازی</span>
-    </button>
-    <div class="user-box" id="user-box">
-      <span class="avatar" id="user-avatar">؟</span>
-      <div class="user-meta"><span id="user-name">کاربر مهمان</span><small id="user-status">وارد نشده</small></div>
-      <button id="btn-logout" class="btn btn-ghost btn-icon" title="خروج" aria-label="خروج">⏻</button>
-    </div>
-  </div>
-</aside>
-<div id="backdrop" class="backdrop hidden"></div>
 
-<main class="main">
-  <header class="topbar">
-    <button id="btn-menu" class="btn btn-ghost btn-icon" aria-label="منو">☰</button>
-    <div class="topbar-title"><h2 id="page-title">داشبورد</h2></div>
-    <span class="spacer"></span>
-    <button id="btn-theme" class="btn btn-ghost btn-icon" aria-label="پوسته">🌙</button>
-  </header>
-  <div class="content" id="content"></div>
-</main>
+  <!-- ===== Toast ===== -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-<nav class="bottom-nav" aria-label="ناوبری پایین">
-  <span class="bn-indicator"></span>
-  <a class="bn-item" href="#/"><span class="bn-ico">▦</span><span class="bn-label" data-label="داشبورد">داشبورد</span></a>
-  <a class="bn-item" href="#/calendar"><span class="bn-ico">▣</span><span class="bn-label" data-label="تقویم">تقویم</span></a>
-  <a class="bn-item" href="#/map"><span class="bn-ico">🗺</span><span class="bn-label" data-label="نقشه">نقشه</span></a>
-  <a class="bn-item" href="#/more"><span class="bn-ico">☰</span><span class="bn-label" data-label="سایر">سایر</span></a>
-</nav>
+  <!-- ===== ناوبری موبایل: سینک فعال، حباب لغزان، انیمیشن صفحه ===== -->
+  <script>
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const mq = window.matchMedia('(max-width: 900px)');
 
-<div id="toast" class="toast hidden" role="status"></div>
+    /* دکمه‌های کپسول بالای موبایل */
+    $('btn-sync-m')?.addEventListener('click', () => $('btn-sync')?.click());
+    $('btn-logout-m')?.addEventListener('click', () => $('btn-logout')?.click());
 
-<script src="./demo-data.js"></script>
-<script src="./demo-fetch.js"></script>
-<script src="./app.js"></script>
-<script>
-/* ===== بوت دمو: بعد از app.js ===== */
-// پروکسی در دمو معنی ندارد؛ لینک‌ها مستقیم شوند
-window.proxyUrl = (u) => (/^https?:/i.test(u || "") ? u : "#");
-// همگام‌سازی ناوبری پایین با مسیر
-(function () {
-  const items = [...document.querySelectorAll(".bottom-nav .bn-item")];
-  const routes = ["", "calendar", "map", "more"];
-  const sync = () => {
-    const r = location.hash.replace(/^#\/?/, "");
-    const idx = routes.indexOf(r);
-    items.forEach((b, i) => b.classList.toggle("active", i === idx));
-    document.querySelector(".bottom-nav")?.style.setProperty("--i", String(Math.max(0, idx)));
-  };
-  window.addEventListener("hashchange", sync); sync();
-})();
-</script>
+    /* ---------- نوار پایین: آیتم فعال + حباب لغزان ---------- */
+    const nav = $('bottom-nav');
+    const items = [...nav.querySelectorAll('.bn-item')];
+    const routes = ['/', '/calendar', '/map', '/more'];
+
+    const curPath = () => (location.hash || '#/').replace(/^#/, '') || '/';
+    const indexOfPath = (h) => {
+      if (h === '/welcome') return -1;                 // صفحهٔ فرود: بدون آیتم فعال
+      const i = routes.findIndex((p) => (p === '/' ? h === '/' : h === p || h.startsWith(p + '/')));
+      return i < 0 ? 3 : i;                            // هر صفحهٔ دیگر ← زیرمجموعهٔ «سایر»
+    };
+
+    let lastIdx = -2;
+    function syncActive(force) {
+      const idx = indexOfPath(curPath());
+      if (!force && idx === lastIdx) return;
+      lastIdx = idx;
+      items.forEach((a, i) => a.classList.toggle('active', i === idx));
+      if (nav) nav.style.setProperty('--i', idx < 0 ? 0 : idx);
+    }
+
+    /* ---------- انیمیشن تغییر صفحه ---------- */
+    const targets = [$('content'), $('mobile-more')];
+    const classes = ['pg-from-left', 'pg-from-right', 'pg-fade'];
+    let prev = indexOfPath(curPath());
+
+    function animatePage() {
+      const next = indexOfPath(curPath());
+      const cls = next > prev ? 'pg-from-left' : next < prev ? 'pg-from-right' : 'pg-fade';
+      prev = next;
+      if (!mq.matches) return;
+      targets.forEach((el) => {
+        if (!el) return;
+        el.classList.remove(...classes);
+        void el.offsetWidth;
+        el.classList.add(cls);
+      });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    targets.forEach((el) => el?.addEventListener('animationend', () => el.classList.remove(...classes)));
+
+    /* ---------- نمایش بخش «سایر» فقط در #/more ---------- */
+    function routeFlag() {
+      const h = curPath();
+      document.body.classList.toggle('route-more', h === '/more' || h.startsWith('/more/'));
+    }
+
+    window.addEventListener('hashchange', () => { syncActive(true); routeFlag(); animatePage(); });
+    /* همگام‌سازی برای ریدایرکت‌های بدون hashchange (مهمان←خوش‌آمد، ورود←خانه) */
+    setInterval(() => { syncActive(false); routeFlag(); }, 400);
+    syncActive(true);
+    routeFlag();
+
+    /* ---------- آینه‌کردن اطلاعات کاربر در صفحهٔ «سایر» ---------- */
+    const pairs = [['user-name', 'mm-name'], ['user-status', 'mm-status'], ['user-avatar', 'mm-ava']];
+    const mirror = () => pairs.forEach(([a, b]) => { const s = $(a), d = $(b); if (s && d) d.textContent = s.textContent; });
+    pairs.forEach(([a]) => {
+      const s = $(a);
+      if (s) new MutationObserver(mirror).observe(s, { childList: true, characterData: true, subtree: true });
+    });
+    mirror();
+
+    /* ---------- سینک آیتم ادمین و بج‌ها با صفحهٔ «سایر» ---------- */
+    const na = $('nav-admin'), ma = $('mm-admin');
+    if (na && ma) new MutationObserver(() => ma.classList.toggle('hidden', na.classList.contains('hidden')))
+      .observe(na, { attributes: true, attributeFilter: ['class'] });
+
+    const badgeMirror = () => {
+      document.querySelectorAll('[data-badge]').forEach((src) => {
+        const dst = document.querySelector('[data-mm-badge="' + src.dataset.badge + '"]');
+        if (dst) { dst.textContent = src.textContent; dst.classList.toggle('hidden', src.classList.contains('hidden')); }
+      });
+    };
+    setInterval(badgeMirror, 600);
+
+    /* ---------- جستجو در صفحهٔ «سایر» ---------- */
+    const q = $('mm-q');
+    q?.addEventListener('input', () => {
+      const s = q.value.trim().toLowerCase();
+      let any = false;
+      document.querySelectorAll('#mm-groups .mm-item').forEach((it) => {
+        const hay = ((it.dataset.mmS || '') + ' ' + it.textContent).toLowerCase();
+        const hit = !s || hay.includes(s);
+        it.classList.toggle('hidden', !hit);
+        if (hit) any = true;
+      });
+      document.querySelectorAll('#mm-groups .mm-group').forEach((g) => {
+        const vis = [...g.querySelectorAll('.mm-item')].some((i) => !i.classList.contains('hidden'));
+        g.classList.toggle('hidden', !vis);
+      });
+      $('mm-empty')?.classList.toggle('hidden', any);
+    });
+
+    $('mm-sync')?.addEventListener('click', (e) => { e.stopPropagation(); $('btn-sync')?.click(); });
+    $('mm-user')?.addEventListener('click', () => { location.hash = '#/settings'; });
+  })();
+  </script>
+
+  <!-- ===== اسکریپت‌های دمو (ترتیب مهم است) ===== -->
+  <script src="demo-data.js"></script>
+  <script src="demo-fetch.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
