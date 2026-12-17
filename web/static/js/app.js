@@ -1606,21 +1606,19 @@ async function renderCourses() {
   catch (_) { try { rows = await api("/courses"); } catch (e) {
     contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری درس‌ها<small>${cesc(e.message)}</small></div>`; return; } }
   Crs.items = rows.map((c) => ({ ...c, stats: c.stats || null }));
-  contentEl.innerHTML = `
-    ${pageHead("درس‌ها", "همه درس‌های LMS و کلاس‌های کوئرا")}
+  if (crsMOn()) { crsMShell(); return; }
+  contentEl.innerHTML = `${pageHead("درس‌ها", "همه درس‌های LMS و کلاس‌های کوئرا")}
     <div class="card crs-hero" id="crs-hero"></div>
     <div class="crs-toolbar">
       <div class="search-box crs-search"><span class="search-ico">${ICON_SEARCH}</span>
         <input id="crs-q" type="search" value="${cesc(Crs.q)}" placeholder="جستجوی نام درس، استاد یا کد…" aria-label="جستجوی درس"></div>
       <select id="crs-sort" class="input crs-sel" aria-label="مرتب‌سازی">
         <option value="name">الفبایی</option><option value="open">بیشترین تکلیف باز</option>
-        <option value="activity">جدیدترین فعالیت</option><option value="term">ترم (جدید اول)</option>
-      </select>
+        <option value="activity">جدیدترین فعالیت</option><option value="term">ترم (جدید اول)</option></select>
       <div class="crs-vt" role="group" aria-label="حالت نمایش">
         <button data-crs="view" data-v="grid" title="شبکه" aria-label="شبکه">▦</button>
         <button data-crs="view" data-v="list" title="لیست" aria-label="لیست">☰</button>
-        <button data-crs="view" data-v="compact" title="فشرده" aria-label="فشرده">≡</button>
-      </div>
+        <button data-crs="view" data-v="compact" title="فشرده" aria-label="فشرده">≡</button></div>
       <button class="btn btn-ghost btn-sm" data-crs="view-save" title="ذخیره نمای فعلی">${mci("download")}</button>
     </div>
     <div class="crs-pills" id="crs-pills"></div>
@@ -2146,7 +2144,233 @@ function crsWire() {
   }
 }
 crsWire();
+/* ================= Courses Mobile + باتم‌شیت مشترک ================= */
+const MobSheet = { layer: null, bodyFn: null };
+function mobSheetClose() {
+  const w = MobSheet.layer; if (!w) return;
+  MobSheet.layer = null; MobSheet.bodyFn = null;
+  w.classList.add("is-leaving");
+  setTimeout(() => w.remove(), 320);
+  document.body.classList.remove("msh-locked");
+}
+function mobSheetRefresh() {
+  const w = MobSheet.layer; if (!w || !MobSheet.bodyFn) return;
+  const body = w.querySelector(".msh-body");
+  const top = body.scrollTop;
+  body.innerHTML = MobSheet.bodyFn();
+  body.scrollTop = top;
+  if (typeof window.lqSelRefresh === "function") window.lqSelRefresh();
+}
+function mobSheetOpen(title, bodyFn, footHtml) {
+  mobSheetClose();
+  const w = document.createElement("div");
+  w.className = "msh-layer";
+  w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", title);
+  w.innerHTML = `<div class="msh-scrim"></div>
+    <div class="msh-sheet"><i class="msh-grip"></i>
+      <div class="msh-head"><b>${cesc(title)}</b>
+        <button type="button" class="msh-x" data-msh="close" aria-label="بستن">${mci("x")}</button></div>
+      <div class="msh-body"></div>${footHtml ? `<div class="msh-foot">${footHtml}</div>` : ""}</div>`;
+  document.body.appendChild(w);
+  document.body.classList.add("msh-locked");
+  MobSheet.layer = w; MobSheet.bodyFn = bodyFn;
+  mobSheetRefresh();
+  w.querySelector(".msh-scrim").addEventListener("click", mobSheetClose);
+  const sheet = w.querySelector(".msh-sheet");
+  let sy = 0, dy = 0, drag = false;
+  [w.querySelector(".msh-grip"), w.querySelector(".msh-head")].forEach((h) => {
+    h.addEventListener("pointerdown", (e) => { drag = true; sy = e.clientY; dy = 0; sheet.style.transition = "none"; try { h.setPointerCapture(e.pointerId); } catch (_) {} });
+    h.addEventListener("pointermove", (e) => { if (!drag) return; dy = Math.max(0, e.clientY - sy); sheet.style.transform = `translateY(${dy}px)`; });
+    const up = () => { if (!drag) return; drag = false; sheet.style.transition = ""; sheet.style.transform = ""; if (dy > 90) mobSheetClose(); };
+    h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+  requestAnimationFrame(() => w.classList.add("is-open"));
+  return w;
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-msh='close']")) mobSheetClose(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && MobSheet.layer) mobSheetClose(); });
 
+const CrsM = { searchOpen: false, wired: false };
+const crsMOn = () => window.matchMedia("(max-width: 900px)").matches;
+const CRSM_SORT = { name: "الفبایی", open: "بیشترین تکلیف", activity: "جدیدترین فعالیت", term: "ترم" };
+const CRSM_VIEW = { grid: "کارتی", list: "لیست", compact: "فشرده" };
+
+function crsMSub() {
+  const over = Crs.items.reduce((a, c) => a + (c.stats?.overdue || 0), 0);
+  return `${cfa(crsFiltered().length)} از ${cfa(Crs.items.length)} درس${over ? ` · <b>${cfa(over)}</b> عقب‌افتاده` : ""}`;
+}
+function crsMCtx() {
+  MHCtx.identity("درس‌ها", crsMSub(), "book", "--info");
+  MHCtx.set(`
+    <button type="button" class="mhx-btn ${CrsM.searchOpen ? "is-on" : ""}" data-crsm="search" aria-label="جستجو">${mci("search")}</button>
+    <button type="button" class="mhx-wide" data-crsm="filter">${mci("filter")}<span>فیلتر و مرتب‌سازی</span><b class="mhx-inline hidden" id="crsm-fn">۰</b></button>
+    <div class="mhx-seg" role="group" aria-label="حالت نمایش">
+      ${[["grid", "grid"], ["list", "menu"], ["compact", "list-checks"]].map(([v, i]) =>
+        `<button type="button" class="${Crs.view === v ? "is-on" : ""}" data-crs="view" data-v="${v}" aria-label="${CRSM_VIEW[v]}">${mci(i)}</button>`).join("")}
+    </div>`);
+}
+function crsMShell() {
+  contentEl.innerHTML = `<div class="crsm">
+    <div class="msearch ${CrsM.searchOpen ? "" : "hidden"}" id="crsm-search">
+      <span class="msearch-ico">${ICON_SEARCH}</span>
+      <input id="crs-q" type="search" value="${cesc(Crs.q)}" placeholder="نام درس، استاد یا کد…" aria-label="جستجوی درس" autocomplete="off">
+      <button type="button" class="msearch-x" data-crsm="search-clear" aria-label="پاک کردن">${mci("x")}</button>
+    </div>
+    <div class="mrail" id="crsm-rail"></div>
+    <div class="mactive hidden" id="crsm-active"></div>
+    <div class="crs-saved" id="crs-saved"></div>
+    <div id="crs-list"></div>
+  </div>`;
+  crsMCtx();
+  crsPaintAll();
+  crsMWire();
+}
+function crsMStats() {
+  const rail = document.getElementById("crsm-rail"); if (!rail) return;
+  const l = Crs.items, n = (f) => l.filter(f).length;
+  const open = l.reduce((a, c) => a + (c.stats?.open || 0), 0);
+  const tiles = [
+    ["all", "همه درس‌ها", l.length, "--primary", Crs.source === "all" && Crs.status === "all"],
+    ["lms", "LMS", n((c) => c.source !== "quera"), "--info", Crs.source === "lms"],
+    ["quera", "کوئرا", n((c) => c.source === "quera"), "--warning", Crs.source === "quera"],
+    ["active", "فعال", n((c) => c.status === "active"), "--accent", Crs.status === "active"],
+    ["finished", "پایان‌یافته", n((c) => c.status !== "active"), "--muted", Crs.status === "finished"],
+    ["open", "تکلیف باز", open, "--danger", Crs.sort === "open"],
+  ];
+  rail.innerHTML = tiles.map(([k, lbl, v, cv, on]) =>
+    `<button type="button" class="mrail-tile ${on ? "is-on" : ""}" style="--c:var(${cv})" data-crsm="tile" data-v="${k}" aria-pressed="${on}"><b>${cfa(v)}</b><span>${lbl}</span></button>`).join("");
+  MHCtx.identity("درس‌ها", crsMSub(), "book", "--info");
+}
+function crsMActive() {
+  const box = document.getElementById("crsm-active"); if (!box) return;
+  const chips = [];
+  if (Crs.source !== "all") chips.push(["source", Crs.source === "quera" ? "کوئرا" : "LMS"]);
+  if (Crs.status !== "all") chips.push(["status", Crs.status === "active" ? "فعال" : "پایان‌یافته"]);
+  if (Crs.q.trim()) chips.push(["q", "«" + Crs.q.trim() + "»"]);
+  if (Crs.sort !== "name") chips.push(["sort", CRSM_SORT[Crs.sort] || Crs.sort]);
+  box.innerHTML = chips.length
+    ? chips.map(([k, l]) => `<button type="button" class="mchip" data-crsm="clear" data-k="${k}">${cesc(l)}<i>✕</i></button>`).join("")
+      + `<button type="button" class="mchip is-clear" data-crsm="clear-all">پاک کردن همه</button>` : "";
+  box.classList.toggle("hidden", !chips.length);
+  const b = document.getElementById("crsm-fn");
+  if (b) { b.textContent = cfa(chips.length); b.classList.toggle("hidden", !chips.length); }
+  const fb = document.querySelector("#mh-ctx [data-crsm='filter']");
+  if (fb) fb.classList.toggle("is-on", chips.length > 0);
+}
+function crsMRow(c) {
+  const isQ = c.source === "quera", id = cesc(c.id), s = c.stats || {};
+  const hue = isQ ? "var(--warning)" : c.status === "active" ? "var(--info)" : "var(--muted)";
+  const href = isQ ? (csafe(c.url) || `https://quera.org/course/${cesc(c.group_id)}`) : `#/course/${encodeURIComponent(c.id)}`;
+  const stats = [
+    s.open ? ["list-checks", cfa(s.open) + " باز", "--danger", false] : ["check-circle", "بدون تکلیف", "--accent", true],
+    s.overdue ? ["alarm", cfa(s.overdue) + " عقب", "--warning", false] : null,
+    s.contents ? ["folder", cfa(s.contents), "--primary", false] : null,
+    s.posts ? ["message-circle", cfa(s.posts) + " جدید", "--accent", false] : null,
+  ].filter(Boolean);
+  return `<article class="crsm-row" style="--c:${hue}" data-crs-card="${id}">
+    <span class="crsm-ico">${isQ ? ICON_QUERA : mci("book")}</span>
+    <div class="crsm-body">
+      <div class="crsm-name">${cesc(c.name)}</div>
+      <div class="crsm-tags">
+        <span class="crsm-tag is-src">${isQ ? "کوئرا" : cesc(c.domain || "LMS")}</span>
+        <span class="crsm-tag ${c.status === "active" ? "is-live" : "is-dead"}">${c.status === "active" ? "فعال" : "پایان‌یافته"}</span>
+        ${c.term ? `<span class="crsm-tag">ترم ${cesc(c.term)}</span>` : ""}
+      </div>
+      <div class="crsm-meta">
+        ${c.teacher ? `<span>${mci("pen")} ${cesc(c.teacher)}</span>` : ""}
+        ${c.code ? `<span>${mci("code")} ${cesc(c.code)}</span>` : ""}
+        ${c.last_activity ? `<span>${mci("clock")} ${crsAgo(c.last_activity)}</span>` : ""}
+      </div>
+      <div class="crsm-stats">${stats.map(([i, t, cv, mute]) => `<span class="crsm-stat ${mute ? "is-mute" : ""}" style="--sc:var(${cv})">${mci(i)}${t}</span>`).join("")}</div>
+    </div>
+    <div class="crsm-acts">
+      <a class="crsm-act is-go" href="${href}" ${isQ ? 'target="_blank" rel="noopener noreferrer"' : ""} aria-label="باز کردن">${mci(isQ ? "ext" : "arrow")}</a>
+      ${isQ ? "" : `<button type="button" class="crsm-act" data-crs="peek" data-id="${id}" aria-label="پیش‌نمایش">${mci("eye")}</button>`}
+    </div>
+  </article>`;
+}
+function crsMList() {
+  const box = document.getElementById("crs-list"); if (!box) return;
+  document.querySelectorAll("#mh-ctx .mhx-seg button").forEach((b) => b.classList.toggle("is-on", b.dataset.v === Crs.view));
+  const l = crsFiltered();
+  box.innerHTML = l.length ? `<div class="crsm-list">${l.map(crsMRow).join("")}</div>`
+    : `<div class="mempty"><span class="mempty-ico">${mci(Crs.items.length ? "search" : "folder")}</span>
+       <b>${Crs.items.length ? "درسی با این فیلترها نیست" : "هنوز درسی همگام نشده"}</b>
+       <small>${Crs.items.length ? "فیلتر را ساده‌تر کن یا عبارت دیگری بنویس" : "با دکمهٔ همگام‌سازی، درس‌های ترم را بیاور"}</small>
+       <div class="mempty-acts">${Crs.items.length
+         ? `<button class="lq-btn lq-sm" data-crsm="clear-all">پاک کردن فیلترها</button>`
+         : `<button class="lq-btn lq-sm is-on" data-crsm="sync">${mci("refresh")} همگام‌سازی</button>`}</div></div>`;
+  MHCtx.identity("درس‌ها", crsMSub(), "book", "--info");
+}
+function crsMSheetBody() {
+  const l = Crs.items, n = (f) => l.filter(f).length;
+  const seg = (act, opts, cur) => `<div class="msh-seg">${opts.map(([v, lbl, cnt]) =>
+    `<button type="button" class="${cur === v ? "on" : ""}" data-crs="${act}" data-v="${v}">${lbl}${cnt != null ? ` <b>${cfa(cnt)}</b>` : ""}</button>`).join("")}</div>`;
+  return `
+    <div><div class="msh-lbl">منبع</div>${seg("source", [["all", "همه", l.length], ["lms", "LMS", n((c) => c.source !== "quera")], ["quera", "کوئرا", n((c) => c.source === "quera")]], Crs.source)}</div>
+    <div><div class="msh-lbl">وضعیت</div>${seg("status", [["all", "همه", l.length], ["active", "فعال", n((c) => c.status === "active")], ["finished", "پایان‌یافته", n((c) => c.status !== "active")]], Crs.status)}</div>
+    <div><div class="msh-lbl">مرتب‌سازی</div><div class="msh-grid">${Object.keys(CRSM_SORT).map((k) =>
+      `<button type="button" class="msh-opt ${Crs.sort === k ? "on" : ""}" data-crsm="sort" data-v="${k}">${CRSM_SORT[k]}</button>`).join("")}</div></div>
+    <div><div class="msh-lbl">حالت نمایش</div>${seg("view", Object.keys(CRSM_VIEW).map((k) => [k, CRSM_VIEW[k], null]), Crs.view)}</div>`;
+}
+function crsMSheet() {
+  mobSheetOpen("فیلترها و نمایش", crsMSheetBody,
+    `<button class="btn btn-ghost btn-sm" data-crsm="clear-all">پاک کردن</button>
+     <button class="btn btn-ghost btn-sm" data-crs="view-save">${mci("save")} ذخیره نما</button>
+     <button class="btn btn-primary btn-sm" data-msh="close">نمایش ${cfa(crsFiltered().length)} درس</button>`);
+}
+function crsMWire() {
+  if (CrsM.wired) return; CrsM.wired = true;
+  document.addEventListener("click", (e) => {
+    if (!crsMOn()) return;
+    const el = e.target.closest("[data-crsm]");
+    if (el) {
+      const act = el.dataset.crsm, v = el.dataset.v;
+      if (act === "search") {
+        CrsM.searchOpen = !CrsM.searchOpen;
+        document.getElementById("crsm-search")?.classList.toggle("hidden", !CrsM.searchOpen);
+        el.classList.toggle("is-on", CrsM.searchOpen);
+        if (CrsM.searchOpen) setTimeout(() => document.getElementById("crs-q")?.focus(), 60);
+        return;
+      }
+      if (act === "search-clear") { Crs.q = ""; const i = document.getElementById("crs-q"); if (i) { i.value = ""; i.focus(); } crsMStats(); crsMActive(); crsMList(); return; }
+      if (act === "filter") { crsMSheet(); return; }
+      if (act === "sync") { document.getElementById("btn-sync")?.click(); return; }
+      if (act === "tile") {
+        if (v === "all") { Crs.source = "all"; Crs.status = "all"; }
+        else if (v === "lms" || v === "quera") Crs.source = Crs.source === v ? "all" : v;
+        else if (v === "active" || v === "finished") Crs.status = Crs.status === v ? "all" : v;
+        else if (v === "open") { Crs.sort = Crs.sort === "open" ? "name" : "open"; localStorage.setItem("crs:sort", Crs.sort); }
+        crsMStats(); crsMActive(); crsMList(); mobSheetRefresh(); return;
+      }
+      if (act === "sort") { Crs.sort = v; localStorage.setItem("crs:sort", v); crsMStats(); crsMActive(); crsMList(); mobSheetRefresh(); return; }
+      if (act === "clear") {
+        const k = el.dataset.k;
+        if (k === "source") Crs.source = "all";
+        else if (k === "status") Crs.status = "all";
+        else if (k === "q") { Crs.q = ""; const i = document.getElementById("crs-q"); if (i) i.value = ""; }
+        else if (k === "sort") { Crs.sort = "name"; localStorage.setItem("crs:sort", "name"); }
+        crsMStats(); crsMActive(); crsMList(); mobSheetRefresh(); return;
+      }
+      if (act === "clear-all") {
+        Crs.q = ""; Crs.source = "all"; Crs.status = "all"; Crs.sort = "name";
+        localStorage.setItem("crs:sort", "name");
+        const i = document.getElementById("crs-q"); if (i) i.value = "";
+        crsMStats(); crsMActive(); crsMList(); mobSheetRefresh(); return;
+      }
+      return;
+    }
+    if (e.target.closest(".msh-layer [data-crs], #mh-ctx [data-crs]")) setTimeout(() => { crsMStats(); crsMActive(); crsMList(); mobSheetRefresh(); }, 40);
+  });
+  document.addEventListener("input", (e) => { if (crsMOn() && e.target.id === "crs-q") { Crs.q = e.target.value; crsMStats(); crsMActive(); crsMList(); } });
+  const mq = window.matchMedia("(max-width: 900px)");
+  const onMq = () => { mobSheetClose(); if (typeof currentRoute === "function" && currentRoute() === "courses") renderCourses(); };
+  mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
+}
+const _crsPaintHero = crsPaintHero, _crsPaintPills = crsPaintPills, _crsPaintList = crsPaintList;
+crsPaintHero = function () { if (crsMOn()) return crsMStats(); return _crsPaintHero(); };
+crsPaintPills = function () { if (crsMOn()) return crsMActive(); return _crsPaintPills(); };
+crsPaintList = function () { if (crsMOn()) return crsMList(); return _crsPaintList(); };
 // ---------- Assignments v2 (تکالیف) ----------
 // ورود به صفحه = یک‌بار fetch؛ فیلتر/مرتب‌سازی/گروه/نما/جستجو = کلاینتی.
 // toggle/bulk/delete همه optimistic با rollback و Undo. بدون onclick inline.
@@ -2296,26 +2520,21 @@ async function renderAssignments() {
   try { items = await api("/assignments"); }
   catch (e) { contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری تکالیف<small>${aesc(e.message)}</small></div>`; return; }
   Asg.items = Array.isArray(items) ? items : [];
-  contentEl.innerHTML = `
-    ${pageHead("تکالیف", "مهلت‌ها، وضعیت انجام و تکالیف دستی")}
+  if (asgMOn()) { asgMShell(); return; }
+  contentEl.innerHTML = `${pageHead("تکالیف", "مهلت‌ها، وضعیت انجام و تکالیف دستی")}
     <div class="card asg-hero" id="asg-hero"></div>
     <div class="asg-toolbar">
       <div class="search-box asg-search"><span class="search-ico">${ICON_SEARCH}</span>
         <input id="asg-q" type="search" placeholder="جستجو در عنوان، توضیح یا درس…" value="${aesc(Asg.q)}" aria-label="جستجوی تکلیف"></div>
       <select id="asg-sort" class="input asg-sel" aria-label="مرتب‌سازی">
-        <option value="smart">هوشمند (نزدیک و عقب‌افتاده)</option>
-        <option value="deadline">مهلت (نزدیک‌ترین)</option>
-        <option value="course">بر اساس درس</option>
-        <option value="title">الفبایی</option>
-      </select>
+        <option value="smart">هوشمند (نزدیک و عقب‌افتاده)</option><option value="deadline">مهلت (نزدیک‌ترین)</option>
+        <option value="course">بر اساس درس</option><option value="title">الفبایی</option></select>
       <select id="asg-group" class="input asg-sel" aria-label="گروه‌بندی">
-        <option value="none">بدون گروه</option><option value="course">گروه: درس</option><option value="day">گروه: روز</option>
-      </select>
+        <option value="none">بدون گروه</option><option value="course">گروه: درس</option><option value="day">گروه: روز</option></select>
       <div class="asg-viewtoggle" role="group" aria-label="حالت نمایش">
         <button data-asg="view" data-v="list" title="لیست" aria-label="لیست">☰</button>
         <button data-asg="view" data-v="compact" title="فشرده" aria-label="فشرده">≡</button>
-        <button data-asg="view" data-v="grid" title="شبکه" aria-label="شبکه">▦</button>
-      </div>
+        <button data-asg="view" data-v="grid" title="شبکه" aria-label="شبکه">▦</button></div>
       <button class="btn btn-ghost btn-sm" data-asg="view-save" title="ذخیره نمای فعلی">${mci("download")}</button>
       <a class="btn btn-ghost btn-sm" href="/api/calendar.ics" download="uimate.ics">⬇ ICS</a>
       <button class="btn btn-primary btn-sm" data-asg="add">+ تکلیف دستی</button>
@@ -2690,6 +2909,195 @@ function asgWire() {
   });
 }
 asgWire();
+/* ================= Assignments Mobile ================= */
+const AsgM = { searchOpen: false, wired: false };
+const asgMOn = () => window.matchMedia("(max-width: 900px)").matches;
+const ASGM_SORT = { smart: "هوشمند", deadline: "نزدیک‌ترین مهلت", course: "بر اساس درس", title: "الفبایی" };
+const ASGM_GROUP = { none: "بدون گروه", course: "درس", day: "روز" };
+const ASGM_FILTERS = [["open", "باز"], ["today", "امروز"], ["week", "این هفته"], ["overdue", "عقب‌افتاده"], ["done", "انجام‌شده"], ["manual", "دستی"], ["quera", "کوئرا"], ["all", "همه"]];
+
+function asgMSub() {
+  const over = Asg.items.filter(asgOverdue).length;
+  return `${afa(asgFiltered().length)} مورد در این نما${over ? ` · <b>${afa(over)}</b> عقب‌افتاده` : ""}`;
+}
+function asgMCtx() {
+  MHCtx.identity("تکالیف", asgMSub(), "list-checks", "--danger");
+  MHCtx.set(`
+    <button type="button" class="mhx-btn ${AsgM.searchOpen ? "is-on" : ""}" data-asgm="search" aria-label="جستجو">${mci("search")}</button>
+    <button type="button" class="mhx-wide" data-asgm="filter">${mci("filter")}<span>فیلتر، مرتب‌سازی و گروه</span><b class="mhx-inline hidden" id="asgm-fn">۰</b></button>
+    <button type="button" class="mhx-btn" data-asg="add" aria-label="تکلیف دستی">${mci("plus")}</button>`);
+}
+function asgMShell() {
+  contentEl.innerHTML = `<div class="asgm">
+    <div class="msearch ${AsgM.searchOpen ? "" : "hidden"}" id="asgm-search">
+      <span class="msearch-ico">${ICON_SEARCH}</span>
+      <input id="asg-q" type="search" value="${aesc(Asg.q)}" placeholder="عنوان، توضیح یا نام درس…" aria-label="جستجوی تکلیف" autocomplete="off">
+      <button type="button" class="msearch-x" data-asgm="search-clear" aria-label="پاک کردن">${mci("x")}</button>
+    </div>
+    <div class="asgm-prog" id="asgm-prog"></div>
+    <div class="mrail" id="asgm-rail"></div>
+    <div class="mactive hidden" id="asgm-active"></div>
+    <div class="asg-saved" id="asg-saved"></div>
+    <div id="asg-bulk"></div>
+    <div id="asg-list"></div>
+    <button type="button" class="mfab" data-asg="add" aria-label="افزودن تکلیف دستی"><span class="mfab-plus">+</span><span>تکلیف</span></button>
+  </div>`;
+  asgMCtx();
+  asgPaintAll();
+  asgMWire();
+}
+function asgMHero() {
+  const box = document.getElementById("asgm-prog"); if (!box) return;
+  const all = Asg.items, done = all.filter((a) => a.is_done).length;
+  const open = all.filter((a) => !a.is_done).length, over = all.filter(asgOverdue).length;
+  const t = asgToday();
+  const today = all.filter((a) => { const p = asgParse(a.deadline); return !a.is_done && p && p.jdn === t; }).length;
+  const week = all.filter((a) => { const p = asgParse(a.deadline); return !a.is_done && p && p.jdn >= t && p.jdn <= t + 6; }).length;
+  const quera = all.filter((a) => a.source === "quera" && !a.is_done).length;
+  const manual = all.filter((a) => a.is_manual).length;
+  const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+  box.innerHTML = `<div class="asgm-ring" style="--p:${pct}"><i>${afa(pct)}٪</i></div>
+    <div class="asgm-ptxt"><b>${afa(done)} از ${afa(all.length)} تکلیف انجام شده</b>
+      <small>${open ? `${afa(open)} تکلیف باز` : "همه انجام شده 🎉"}${over ? ` · ${afa(over)} عقب‌افتاده` : ""}</small>
+      <div class="asgm-track"><i style="width:${pct}%"></i></div></div>`;
+  const rail = document.getElementById("asgm-rail");
+  if (rail) rail.innerHTML = [["open", "باز", open, "--primary"], ["today", "امروز", today, "--info"], ["week", "این هفته", week, "--warning"],
+    ["overdue", "عقب‌افتاده", over, "--danger"], ["done", "انجام‌شده", done, "--accent"], ["quera", "کوئرا", quera, "--accent"], ["manual", "دستی", manual, "--info"]]
+    .map(([k, l, v, cv]) => `<button type="button" class="mrail-tile ${Asg.filter === k ? "is-on" : ""}" style="--c:var(${cv})" data-asg="filter" data-v="${k}" aria-pressed="${Asg.filter === k}"><b>${afa(v)}</b><span>${l}</span></button>`).join("");
+  MHCtx.identity("تکالیف", asgMSub(), "list-checks", "--danger");
+}
+function asgMActive() {
+  const box = document.getElementById("asgm-active"); if (!box) return;
+  const chips = [];
+  if (Asg.filter !== "open") chips.push(["filter", (ASGM_FILTERS.find((x) => x[0] === Asg.filter) || ["", Asg.filter])[1]]);
+  if (Asg.q.trim()) chips.push(["q", "«" + Asg.q.trim() + "»"]);
+  if (Asg.sort !== "smart") chips.push(["sort", ASGM_SORT[Asg.sort] || Asg.sort]);
+  if (Asg.group !== "none") chips.push(["group", "گروه: " + ASGM_GROUP[Asg.group]]);
+  box.innerHTML = chips.length
+    ? chips.map(([k, l]) => `<button type="button" class="mchip" data-asgm="clear" data-k="${k}">${aesc(l)}<i>✕</i></button>`).join("")
+      + `<button type="button" class="mchip is-clear" data-asgm="clear-all">پاک کردن همه</button>` : "";
+  box.classList.toggle("hidden", !chips.length);
+  const b = document.getElementById("asgm-fn");
+  if (b) { b.textContent = afa(chips.length); b.classList.toggle("hidden", !chips.length); }
+  const fb = document.querySelector("#mh-ctx [data-asgm='filter']");
+  if (fb) fb.classList.toggle("is-on", chips.length > 0);
+  document.querySelectorAll("#asgm-rail .mrail-tile").forEach((t) => {
+    const on = t.dataset.v === Asg.filter; t.classList.toggle("is-on", on); t.setAttribute("aria-pressed", String(on));
+  });
+}
+function asgMRow(a) {
+  const m = asgMeta(a), p = asgParse(a.deadline), over = asgOverdue(a), id = aesc(a.id);
+  const ms = p ? p.ms : null, left = ms != null ? ms - Date.now() : null;
+  const state = a.is_done ? "done" : over ? "over" : left != null && left < 24 * 3600e3 ? "urgent" : left != null && left < 48 * 3600e3 ? "soon" : "idle";
+  const hue = a.is_done ? "var(--accent)" : over || state === "urgent" ? "var(--danger)" : state === "soon" ? "var(--warning)" : `var(${m.cv})`;
+  const pct = ms == null ? 0 : a.is_done || over ? 100 : Math.max(5, Math.min(100, Math.round((1 - Math.max(0, left) / (7 * 864e5)) * 100)));
+  let clock, cap;
+  if (p && p.time) { const [H, M] = p.time.split(":"); clock = `<span>${H}</span><i>:</i><span>${M}</span>`; cap = "مهلت"; }
+  else if (p) { const j = d2j(p.jdn); clock = `<span>${afa(j.jd)}</span>`; cap = J_MONTHS[j.jm - 1]; }
+  else { clock = `<span>--</span><i>:</i><span>--</span>`; cap = "بدون مهلت"; }
+  const tags = [`<span class="asgm-tag" style="--tc:var(${m.cv})">${m.label}</span>`];
+  if (a.is_done) tags.push(`<span class="asgm-tag" style="--tc:var(--accent)">انجام شده</span>`);
+  else if (over) tags.push(`<span class="asgm-tag" style="--tc:var(--danger)">عقب‌افتاده</span>`);
+  else if (state === "urgent") tags.push(`<span class="asgm-tag" style="--tc:var(--danger)">کمتر از ۲۴ ساعت</span>`);
+  else if (state === "soon") tags.push(`<span class="asgm-tag" style="--tc:var(--warning)">کمتر از ۴۸ ساعت</span>`);
+  if (a.is_new && !a.is_done) tags.push(`<span class="asgm-tag" style="--tc:var(--info)">جدید</span>`);
+  return `<article class="asgm-row is-${state} ${a.is_done ? "is-done" : ""}" style="--hue:${hue}" data-asg-card="${id}">
+    <input type="checkbox" class="asgm-chk" data-asg-sel="${id}" ${Asg.sel.has(String(a.id)) ? "checked" : ""} aria-label="انتخاب ${aesc(a.title)}">
+    <div class="asgm-time"><b class="asgm-clock" dir="ltr">${clock}</b><small class="asgm-cap">${cap}</small>
+      <span class="asgm-meter"><i style="--f:${pct}%"></i></span></div>
+    <button type="button" class="asgm-body" data-asg="detail" data-id="${id}">
+      <span class="asgm-title">${aesc(a.title)}</span>
+      <span class="asgm-tags">${tags.join("")}</span>
+      <span class="asgm-meta"><span>${aesc(asgCourse(a))}</span>${ms != null ? `<span class="asgm-rel">${asgRel(ms)}</span>` : ""}</span>
+    </button>
+    <div class="asgm-acts">
+      ${!a.is_done && a.submit_url ? `<a class="asgm-act" href="${aesc(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer" aria-label="ارسال">↗</a>` : ""}
+      <button type="button" class="asgm-act ${a.is_done ? "" : "is-done"}" data-asg="toggle" data-id="${id}" aria-label="${a.is_done ? "لغو انجام" : "انجام شد"}">${a.is_done ? "↩" : "✓"}</button>
+    </div>
+  </article>`;
+}
+function asgMList() {
+  const box = document.getElementById("asg-list"); if (!box) return;
+  const list = asgFiltered();
+  if (!list.length) {
+    box.innerHTML = `<div class="mempty"><span class="mempty-ico">${mci(Asg.q ? "search" : "party")}</span>
+      <b>${Asg.q ? "تکلیفی با این عبارت نیست" : "موردی در این فیلتر نیست"}</b>
+      <small>${Asg.q ? "املای عبارت را بررسی کن یا فیلتر را روی «همه» بگذار" : "فیلتر دیگری را امتحان کن یا یک تکلیف دستی بساز"}</small>
+      <div class="mempty-acts"><button class="lq-btn lq-sm" data-asg="filter" data-v="all">نمایش همه</button>
+        <button class="lq-btn lq-sm is-on" data-asg="add">+ تکلیف دستی</button></div></div>`;
+    MHCtx.identity("تکالیف", asgMSub(), "list-checks", "--danger");
+    return;
+  }
+  box.innerHTML = asgGroups(list).map((g) => {
+    const head = g.label ? `<div class="asgm-ghead"><b>${aesc(g.label)}</b><em>${afa(g.items.length)}</em>
+      <button type="button" class="asgm-gsel" data-asg="group-sel" data-k="${aesc(g.key)}">انتخاب گروه</button></div>` : "";
+    return `<section class="asgm-group">${head}<div class="asgm-list">${g.items.map(asgMRow).join("")}</div></section>`;
+  }).join("");
+  MHCtx.identity("تکالیف", asgMSub(), "list-checks", "--danger");
+}
+function asgMSheetBody() {
+  const cnt = (f) => Asg.items.filter((a) => asgMatch(a, f)).length;
+  return `
+    <div><div class="msh-lbl">فیلتر</div><div class="msh-grid">${ASGM_FILTERS.map(([k, l]) =>
+      `<button type="button" class="msh-opt ${Asg.filter === k ? "on" : ""}" data-asg="filter" data-v="${k}">${l}<b>${afa(cnt(k))}</b></button>`).join("")}</div></div>
+    <div><div class="msh-lbl">مرتب‌سازی</div><div class="msh-grid">${Object.keys(ASGM_SORT).map((k) =>
+      `<button type="button" class="msh-opt ${Asg.sort === k ? "on" : ""}" data-asgm="sort" data-v="${k}">${ASGM_SORT[k]}</button>`).join("")}</div></div>
+    <div><div class="msh-lbl">گروه‌بندی</div><div class="msh-seg">${Object.keys(ASGM_GROUP).map((k) =>
+      `<button type="button" class="${Asg.group === k ? "on" : ""}" data-asgm="group" data-v="${k}">${ASGM_GROUP[k]}</button>`).join("")}</div></div>
+    <div><div class="msh-lbl">خروجی</div><a class="msh-opt" href="/api/calendar.ics" download="uimate.ics">${mci("download")} دانلود تقویم (ICS)</a></div>`;
+}
+function asgMSheet() {
+  mobSheetOpen("فیلترها و مرتب‌سازی", asgMSheetBody,
+    `<button class="btn btn-ghost btn-sm" data-asgm="clear-all">پاک کردن</button>
+     <button class="btn btn-ghost btn-sm" data-asg="view-save">${mci("save")} ذخیره نما</button>
+     <button class="btn btn-primary btn-sm" data-msh="close">نمایش ${afa(asgFiltered().length)} مورد</button>`);
+}
+function asgMWire() {
+  if (AsgM.wired) return; AsgM.wired = true;
+  document.addEventListener("click", (e) => {
+    if (!asgMOn()) return;
+    const el = e.target.closest("[data-asgm]");
+    if (el) {
+      const act = el.dataset.asgm, v = el.dataset.v;
+      if (act === "search") {
+        AsgM.searchOpen = !AsgM.searchOpen;
+        document.getElementById("asgm-search")?.classList.toggle("hidden", !AsgM.searchOpen);
+        el.classList.toggle("is-on", AsgM.searchOpen);
+        if (AsgM.searchOpen) setTimeout(() => document.getElementById("asg-q")?.focus(), 60);
+        return;
+      }
+      if (act === "search-clear") { Asg.q = ""; const i = document.getElementById("asg-q"); if (i) { i.value = ""; i.focus(); } asgMHero(); asgMActive(); asgMList(); return; }
+      if (act === "filter") { asgMSheet(); return; }
+      if (act === "sort") { Asg.sort = v; localStorage.setItem("asg:sort", v); asgMHero(); asgMActive(); asgMList(); mobSheetRefresh(); return; }
+      if (act === "group") { Asg.group = v; localStorage.setItem("asg:group", v); asgMActive(); asgMList(); mobSheetRefresh(); return; }
+      if (act === "clear") {
+        const k = el.dataset.k;
+        if (k === "filter") Asg.filter = "open";
+        else if (k === "q") { Asg.q = ""; const i = document.getElementById("asg-q"); if (i) i.value = ""; }
+        else if (k === "sort") { Asg.sort = "smart"; localStorage.setItem("asg:sort", "smart"); }
+        else if (k === "group") { Asg.group = "none"; localStorage.setItem("asg:group", "none"); }
+        Asg.sel.clear(); asgMHero(); asgMActive(); asgMList(); asgPaintBulk(); mobSheetRefresh(); return;
+      }
+      if (act === "clear-all") {
+        Asg.q = ""; Asg.filter = "open"; Asg.sort = "smart"; Asg.group = "none"; Asg.sel.clear();
+        localStorage.setItem("asg:sort", "smart"); localStorage.setItem("asg:group", "none");
+        const i = document.getElementById("asg-q"); if (i) i.value = "";
+        asgMHero(); asgMActive(); asgMList(); asgPaintBulk(); mobSheetRefresh(); return;
+      }
+      return;
+    }
+    if (e.target.closest(".asgm [data-asg], .msh-layer [data-asg], #mh-ctx [data-asg]")) setTimeout(() => { asgMHero(); asgMActive(); asgMList(); mobSheetRefresh(); }, 40);
+  });
+  document.addEventListener("input", (e) => { if (asgMOn() && e.target.id === "asg-q") { asgMHero(); asgMActive(); asgMList(); } });
+  document.addEventListener("change", (e) => { if (asgMOn() && e.target.dataset && e.target.dataset.asgSel !== undefined) setTimeout(asgMActive, 20); });
+  const mq = window.matchMedia("(max-width: 900px)");
+  const onMq = () => { mobSheetClose(); if (typeof currentRoute === "function" && currentRoute() === "assignments") renderAssignments(); };
+  mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
+}
+const _asgPaintHero = asgPaintHero, _asgPaintPills = asgPaintPills, _asgPaintList = asgPaintList;
+asgPaintHero = function () { if (asgMOn()) return asgMHero(); return _asgPaintHero(); };
+asgPaintPills = function () { if (asgMOn()) return asgMActive(); return _asgPaintPills(); };
+asgPaintList = function () { if (asgMOn()) return asgMList(); return _asgPaintList(); };
 
 // ---------- Wall v2 (پیام‌های وال) ----------
 const WAL_WD = ["شنبه", "یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه"];
@@ -4775,33 +5183,287 @@ function admWire() {
 }
 admWire();
 
-async function renderMore() {
-  const cards = [
-    { href: "#/posts", icon: ICON_CHAT, title: "پیام‌های وال", desc: "گفتگو و اطلاعیه‌های دروس", isExternal: false },
-    { href: "#/contents", icon: ICON_FILE, title: "محتواها", desc: "جزوه‌ها و فایل‌های درسی", isExternal: false },
-    { href: "#/changes", icon: ICON_REFRESH, title: "تغییرات", desc: "آخرین به‌روزرسانی‌های سامانه", isExternal: false },
-    { href: "#/support", icon: ICON_HELP, title: "پشتیبانی", desc: "گزارش باگ و پیگیری پاسخ", isExternal: false },
-    { href: "#/help", icon: ICON_BOOK, title: "راهنما", desc: "حریم خصوصی و شروع کار", isExternal: false },
-    { href: "#/about", icon: ICON_INFO, title: "درباره ما", desc: "پروژه و سازنده", isExternal: false },
-    { href: "https://lms4.ui.ac.ir/pages/nodemain", icon: ICON_EXTERNAL, title: "پنل اصلی LMS", desc: "ورود به سامانه دانشگاه", isExternal: true },
-    { href: "https://lms4.ui.ac.ir/pages/messages", icon: ICON_MAIL, title: "صندوق پیام‌ها", desc: "پیام‌های خصوصی در LMS", isExternal: true },
-    { href: "/api/calendar.ics", icon: ICON_DOWNLOAD, title: "خروجی تقویم ICS", desc: "دانلود برای Google Calendar", isExternal: true },
-  ];
+// ---------- More (سایر امکانات) ----------
+const mmMobile = () => window.matchMedia("(max-width: 900px)").matches;
+let _mmWired = false, _mmObs = null;
 
-  contentEl.innerHTML = `
-    ${pageHead("سایر صفحات", "ابزارها و امکانات جانبی")}
-    <div class="more-grid">
-      ${cards.filter(c => !c.adminOnly || authRole === "admin").map(c => `
-        <a href="${c.href}" 
-           class="more-card" 
-           ${c.isExternal ? 'target="_blank" rel="noopener"' : ''}>
-          <div class="more-card-icon">${c.icon}</div>
-          <div class="more-card-title">${esc(c.title)}</div>
-          <div class="more-card-desc">${esc(c.desc)}</div>
-        </a>
-      `).join("")}
+function mmSyncState() {
+  const btn = document.getElementById("mm-sync");
+  if (btn) {
+    const run = document.body.classList.contains("is-syncing");
+    btn.classList.toggle("is-run", run);
+    btn.disabled = run;
+    const l = document.getElementById("mm-sync-label");
+    if (l) l.textContent = run ? "در حال sync…" : "همگام‌سازی";
+  }
+  const adm = document.getElementById("mm-admin");
+  if (adm) adm.classList.toggle("hidden", authRole !== "admin");
+}
+
+function mmSync() {
+  const box = document.getElementById("mobile-more");
+  if (!box) return;
+  const name = ($("#user-name")?.textContent || "کاربر مهمان").trim();
+  const stat = ($("#user-status")?.textContent || "وارد نشده").trim();
+  const n = document.getElementById("mm-name"); if (n) n.textContent = name;
+  const s = document.getElementById("mm-status"); if (s) s.textContent = stat;
+  const a = document.getElementById("mm-ava"); if (a) a.textContent = name.charAt(0) || "؟";
+  box.querySelectorAll("[data-mm-badge]").forEach((el) => {
+    const src = document.querySelector(`[data-badge="${el.dataset.mmBadge}"]`);
+    const val = src ? src.textContent.trim() : "۰";
+    const off = !src || src.classList.contains("hidden") || val === "۰" || val === "0";
+    el.textContent = val;
+    el.classList.toggle("hidden", off);
+  });
+  mmSyncState();
+}
+
+function mmFilter() {
+  const q = (document.getElementById("mm-q")?.value || "").trim().toLowerCase();
+  let any = 0;
+  document.querySelectorAll("#mm-groups .mm-group").forEach((g) => {
+    let n = 0;
+    g.querySelectorAll(".mm-item").forEach((it) => {
+      const adminHidden = it.id === "mm-admin" && authRole !== "admin";
+      const hit = !adminHidden && (!q || (it.dataset.mmS || "").toLowerCase().includes(q));
+      it.classList.toggle("hidden", !hit);
+      if (hit) n++;
+    });
+    g.classList.toggle("hidden", !n);
+    any += n;
+  });
+  document.getElementById("mm-empty")?.classList.toggle("hidden", any > 0);
+}
+
+function mmWire() {
+  if (_mmWired) return;
+  _mmWired = true;
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#mm-sync")) { document.getElementById("btn-sync")?.click(); return; }
+    if (e.target.closest("#mobile-more .mm-item")) {
+      const q = document.getElementById("mm-q"); if (q) q.value = "";
+      mmFilter();
+    }
+  });
+  document.addEventListener("input", (e) => { if (e.target.id === "mm-q") mmFilter(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && e.target.id === "mm-q") { e.target.value = ""; mmFilter(); }
+  });
+
+  _mmObs = new MutationObserver(() => mmSync());
+  ["#user-name", "#user-status"].forEach((sel) => {
+    const el = document.querySelector(sel);
+    if (el) _mmObs.observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  document.querySelectorAll("[data-badge]").forEach((el) =>
+    _mmObs.observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] }));
+  new MutationObserver(() => mmSyncState()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+  const mq = window.matchMedia("(max-width: 900px)");
+  const onChange = () => {
+    if (typeof currentRoute === "function" && currentRoute() === "more") renderPage("more");
+    mmSync(); mmFilter();
+  };
+  mq.addEventListener ? mq.addEventListener("change", onChange) : mq.addListener(onChange);
+  mmSync(); mmFilter();
+}
+mmWire();
+
+// ---------- More (سایر امکانات) ----------
+const MORE_SIDEBAR = new Set(["dashboard", "courses", "assignments", "calendar", "map", "library", "quera", "settings", "admin"]);
+const MORE_BOTTOM = new Set(["dashboard", "calendar", "map", "more"]);
+const MORE_GROUPS = [
+  ["study", "درس و تکلیف"],
+  ["content", "محتوا و گفتگو"],
+  ["account", "حساب و پشتیبانی"],
+  ["export", "خروجی و پیوندها"],
+];
+const MORE_ITEMS = [
+  { g: "study", page: "courses", href: "#/courses", icon: "book", c: "--info", t: "درس‌ها", d: "لیست درس‌های ترم" },
+  { g: "study", page: "assignments", href: "#/assignments", icon: "list-checks", c: "--danger", t: "تکالیف", d: "مهلت‌ها و وضعیت", badge: "asg" },
+  { g: "study", page: "library", href: "#/library", icon: "layers", c: "--mx-dorm", t: "کتابخانه", d: "جزوه و لینک‌های مفید" },
+  { g: "study", page: "quera", href: "#/quera", icon: "target", c: "--info", t: "کوئرا", d: "تمرین‌ها و کلاس‌ها" },
+
+  { g: "content", page: "posts", href: "#/posts", icon: "message-circle", c: "--accent", t: "پیام‌های وال", d: "گفتگو و اطلاعیه‌های درس‌ها", badge: "posts" },
+  { g: "content", page: "contents", href: "#/contents", icon: "folder", c: "--warning", t: "محتواها", d: "جزوه‌ها و فایل‌های درسی", badge: "contents" },
+  { g: "content", page: "changes", href: "#/changes", icon: "activity", c: "--primary", t: "تغییرات", d: "آخرین به‌روزرسانی‌های سامانه", badge: "changes" },
+
+  { g: "account", page: "settings", href: "#/settings", icon: "sliders", c: "--primary", t: "تنظیمات", d: "همگام‌سازی، ظاهر و حساب" },
+  { g: "account", page: "admin", href: "#/admin", icon: "shield", c: "--warning", t: "پنل ادمین", d: "کاربران، کتابخانه و سیستم", admin: true },
+  { g: "account", page: "support", href: "#/support", icon: "headset", c: "--accent", t: "پشتیبانی", d: "گزارش باگ و پیگیری تیکت", badge: "tickets" },
+  { g: "account", page: "help", href: "#/help", icon: "help", c: "--info", t: "راهنما", d: "حریم خصوصی و شروع کار" },
+  { g: "account", page: "about", href: "#/about", icon: "spark", c: "--mx-metro", t: "درباره ما", d: "پروژه و سازنده" },
+
+  { g: "export", page: "ics", href: "/api/calendar.ics", icon: "download", c: "--accent", t: "خروجی تقویم (ICS)", d: "تقویم گوشی و گوگل", dl: true },
+  { g: "export", page: "lms", href: "https://lms4.ui.ac.ir/pages/nodemain", icon: "ext", c: "--primary", t: "پنل اصلی LMS", d: "ورود به سامانهٔ دانشگاه", ext: true },
+  { g: "export", page: "inbox", href: "https://lms4.ui.ac.ir/pages/messages", icon: "mail", c: "--danger", t: "صندوق پیام‌ها", d: "پیام‌های خصوصی در LMS", ext: true },
+  { g: "export", page: "tg", href: "https://t.me/Uimate", icon: "send", c: "--info", t: "کانال تلگرام", d: "اطلاع‌رسانی و نسخه‌های تازه", ext: true },
+];
+const MORE_QUICK = [
+  ["asg", "plus", "--danger", "تکلیف دستی"],
+  ["cal", "calendar", "--info", "رویداد جدید"],
+  ["lib", "book", "--mx-dorm", "ارسال منبع"],
+  ["sup", "headset", "--accent", "تیکت جدید"],
+];
+let _moreWired = false;
+
+function moreVisible(mobile) {
+  const admin = authRole === "admin";
+  return MORE_ITEMS.filter((it) => {
+    if (it.admin && !admin) return false;
+    return mobile ? !MORE_BOTTOM.has(it.page) : !MORE_SIDEBAR.has(it.page);
+  });
+}
+
+function moreCard(it) {
+  const attrs = it.ext ? ' target="_blank" rel="noopener noreferrer"' : it.dl ? ' download="uimate.ics"' : "";
+  return `<a class="more2-item" href="${it.href}"${attrs} style="--c:var(${it.c})"
+      data-s="${esc((it.t + " " + it.d).toLowerCase())}">
+    ${it.badge ? `<span class="more2-badge hidden" data-more-count="${it.badge}">۰</span>` : ""}
+    <span class="more2-ico">${mci(it.icon)}</span>
+    <b class="more2-t">${esc(it.t)}${it.ext ? `<i class="more2-ext">${mci("ext")}</i>` : ""}</b>
+    <small class="more2-d">${esc(it.d)}</small>
+    <span class="more2-go">${mci("arrow")}</span>
+  </a>`;
+}
+
+function morePaintCounts() {
+  const set = (k, n) => {
+    const el = document.querySelector(`[data-more-count="${k}"]`);
+    if (!el) return;
+    el.textContent = faDigits(String(n));
+    el.classList.toggle("hidden", !(n > 0));
+  };
+  const nb = document.querySelector('[data-badge="pending"]');
+  if (nb && !nb.classList.contains("hidden")) set("asg", parseInt(nb.textContent.replace(/[^\d۰-۹]/g, "").replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))) || 0);
+
+  Promise.all([
+    api("/posts?new_only=true").catch(() => []),
+    api("/contents").catch(() => []),
+    api("/changes?limit=60").catch(() => []),
+    api("/support/tickets").catch(() => ({ tickets: [] })),
+    api("/sync/status").catch(() => ({})),
+  ]).then(([posts, contents, changes, sup, sync]) => {
+    if (!document.querySelector(".more2")) return;
+    set("posts", Array.isArray(posts) ? posts.length : 0);
+    set("contents", (Array.isArray(contents) ? contents : []).filter((c) => c.is_new).length);
+    const wk = Date.now() - 7 * 864e5;
+    set("changes", (Array.isArray(changes) ? changes : []).filter((c) => (Date.parse(String(c.detected_at || "").replace(" ", "T")) || 0) > wk).length);
+    set("tickets", ((sup && sup.tickets) || []).filter((t) => t.status !== "closed").length);
+    const s = document.getElementById("more-sync-state");
+    if (s) {
+      const ls = sync && sync.last_sync;
+      s.textContent = sync && sync.running ? "در حال همگام‌سازی…"
+        : !ls || ls.status === "never" ? "هنوز همگام‌سازی نشده"
+        : ls.status === "error" ? "آخرین همگام‌سازی ناموفق"
+        : "همگام‌سازی سالم";
+      s.className = "more2-dotstate " + (sync && sync.running ? "is-run" : !ls || ls.status === "never" ? "is-warn" : ls.status === "error" ? "is-bad" : "is-ok");
+    }
+  });
+}
+
+function moreWire() {
+  if (_moreWired) return;
+  _moreWired = true;
+  const mq = window.matchMedia("(max-width: 900px)");
+  const onChange = () => { if (typeof currentRoute === "function" && currentRoute() === "more") renderMore(); };
+  mq.addEventListener ? mq.addEventListener("change", onChange) : mq.addListener(onChange);
+  window.addEventListener("hashchange", () => {
+    if (typeof currentRoute === "function" && currentRoute() !== "more") document.body.classList.remove("route-more");
+  });
+  document.addEventListener("click", async (e) => {
+    const q = e.target.closest("[data-more-act]");
+    if (q) {
+      const k = q.dataset.moreAct;
+      if (k === "asg") { if (typeof asgOpenForm === "function") asgOpenForm(null); else location.hash = "#/assignments"; }
+      else if (k === "cal") { if (typeof calOpenForm === "function") calOpenForm({}); else location.hash = "#/calendar"; }
+      else if (k === "lib") {
+        if (typeof ensureLibraryTermsAccepted === "function" && !(await ensureLibraryTermsAccepted())) return;
+        if (typeof openLibrarySubmitModal === "function") openLibrarySubmitModal(""); else location.hash = "#/library";
+      } else if (k === "sup") { if (typeof supNewTicket === "function") supNewTicket(); else location.hash = "#/support"; }
+      return;
+    }
+    if (e.target.closest("#more-sync")) document.getElementById("btn-sync")?.click();
+  });
+}
+
+async function renderMore() {
+  const mobile = window.matchMedia("(max-width: 900px)").matches;
+  const staticMobile = document.getElementById("mobile-more");
+  const useStatic = mobile && !!staticMobile;
+  document.body.classList.toggle("route-more", useStatic);
+  moreWire();
+  if (useStatic) {
+    contentEl.innerHTML = "";
+    if (typeof mmSync === "function") mmSync();
+    if (typeof mmFilter === "function") mmFilter();
+    return;
+  }
+
+  const items = moreVisible(mobile);
+  const groups = MORE_GROUPS.map(([id, label]) => [label, items.filter((i) => i.g === id)]).filter(([, l]) => l.length);
+  const name = (document.getElementById("user-name")?.textContent || "کاربر").trim();
+  const status = (document.getElementById("user-status")?.textContent || "").trim();
+
+  contentEl.innerHTML = `<div class="more2">
+    <div class="more2-head">
+      <div>
+        <h2>سایر امکانات</h2>
+        <p>${faDigits(String(items.length))} ابزار در ${faDigits(String(groups.length))} بخش · صفحه‌هایی که در ناوبری اصلی نیستند</p>
+      </div>
+      <div class="search-box more2-search">
+        <span class="search-ico">${ICON_SEARCH}</span>
+        <input id="more-q" type="search" placeholder="جستجو در ابزارها…" aria-label="جستجو در ابزارها" autocomplete="off">
+      </div>
     </div>
-  `;
+
+    <div class="more2-account">
+      <span class="more2-ava">${esc(name.charAt(0) || "؟")}</span>
+      <span class="more2-acc-txt">
+        <b>${esc(name)}</b>
+        <small>${esc(status || "وارد نشده")} · <span class="more2-dotstate is-warn" id="more-sync-state">در حال بررسی…</span></small>
+      </span>
+      <button class="more2-sync" id="more-sync" type="button">${mci("refresh")}<span>همگام‌سازی</span></button>
+    </div>
+
+    <div class="more2-quick">
+      <span class="more2-quick-l">اقدام سریع</span>
+      ${MORE_QUICK.map(([k, i, c, l]) => `<button class="more2-qbtn" type="button" data-more-act="${k}" style="--c:var(${c})">${mci(i)}<span>${l}</span></button>`).join("")}
+    </div>
+
+    ${groups.map(([label, list]) => `<section class="more2-sec">
+      <h3 class="more2-sec-t">${esc(label)}<b>${faDigits(String(list.length))}</b></h3>
+      <div class="more2-list">${list.map(moreCard).join("")}</div>
+    </section>`).join("")}
+
+    <div class="more2-empty hidden" id="more-empty">
+      <span class="more2-empty-i">${mci("search")}</span>
+      <b>ابزاری با این عبارت نیست</b>
+      <small>عبارت کوتاه‌تری بنویس یا جستجو را پاک کن</small>
+    </div>
+  </div>`;
+
+  const q = document.getElementById("more-q");
+  const filter = () => {
+    const s = q.value.trim().toLowerCase();
+    let any = 0;
+    document.querySelectorAll(".more2-sec").forEach((sec) => {
+      let n = 0;
+      sec.querySelectorAll(".more2-item").forEach((a) => {
+        const hit = !s || a.dataset.s.includes(s);
+        a.classList.toggle("hidden", !hit);
+        if (hit) n++;
+      });
+      sec.classList.toggle("hidden", !n);
+      any += n;
+    });
+    document.getElementById("more-empty").classList.toggle("hidden", any > 0);
+    document.querySelector(".more2-quick")?.classList.toggle("hidden", !!s);
+  };
+  q.addEventListener("input", filter);
+  q.addEventListener("keydown", (e) => { if (e.key === "Escape") { q.value = ""; filter(); } });
+
+  morePaintCounts();
 }
 
 
@@ -6264,7 +6926,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && Mt.open)
 // ---------- Map v2 (نقشه مکان‌ها) ----------
 // تب‌بار دسته‌بندی + جستجو/مرتب‌سازی + خوشه‌بندی + «نزدیک من» + پنل ادمین.
 // ورود = یک‌بار fetch؛ تب/فیلتر/مرتب‌سازی کلاینتی. نقشه هنگام خروج destroy می‌شود.
-const MX_VIEWS = [["split", "نقشه + لیست", "▤"], ["map", "فقط نقشه", "🗺"], ["list", "فقط لیست", "☰"]];
+const MX_VIEWS = [["split", "نقشه + لیست", "split"], ["map", "فقط نقشه", "map"], ["list", "فقط لیست", "menu"]];
 const MapX = {
   cats: [], places: [], tab: "all", q: "", sort: "name",
   view: localStorage.getItem("mx:view") || "split",
@@ -6358,6 +7020,7 @@ window.__mapTeardown = () => { mxDestroy(); mxCloseAll(); };
 
 /* ---- داده ---- */
 async function renderMap() {
+  if (window.MapMobile && MapMobile.on()) return MapMobile.render();
   window.__mapTeardown();
   MapX.sel.clear(); MapX.admin = mxIsAdmin();
   contentEl.innerHTML = `${pageHead("نقشه دانشگاه", "کلاس‌ها، ایستگاه اتوبوس، سلف، کتابخانه و مکان‌های مهم")}
@@ -6396,7 +7059,7 @@ async function renderMap() {
         <option value="name">الفبایی</option><option value="cat">بر اساس دسته</option>
         <option value="near">نزدیک‌ترین به من</option></select>
       <div class="mx-vt" role="group" aria-label="حالت نمایش">
-        ${MX_VIEWS.map(([v, l, i]) => `<button data-mx="view" data-v="${v}" title="${l}" aria-label="${l}">${i}</button>`).join("")}
+        ${MX_VIEWS.map(([v, l, i]) => `<button data-mx="view" data-v="${v}" title="${l}" aria-label="${l}">${mxSvg(i)}</button>`).join("")}
       </div>
       <button class="btn btn-soft btn-sm" data-mx="locate">📍 نزدیک من</button>
       <button class="btn btn-ghost btn-sm" data-mx="view-save" title="ذخیره نما">💾</button>
@@ -6454,11 +7117,11 @@ function mxPaintHero() {
 function mxPaintTabs() {
   const box = document.getElementById("mx-tabs"); if (!box) return;
   const pill = (id, title, icon, n) => `<button class="mx-tab ${MapX.tab === id ? "on" : ""} c-${id}" data-mx="tab" data-v="${id}" role="tab" aria-selected="${MapX.tab === id}">
-    <span class="mx-tab-ico">${icon}</span>${mesc(title)}<b>${mfa(n)}</b></button>`;
+    <span class="mx-tab-ico">${icon}</span>${mesc(title)} <b>${mfa(n)}</b></button>`;
   const mineN = MapX.places.filter((p) => (p.myCourses || []).length).length;
-  box.innerHTML = pill("all", "همه", "🧭", MapX.places.length)
-    + (mineN ? pill("mine", "کلاس‌های من", "🎓", mineN) : "")
-    + MapX.cats.map((c) => pill(c.id, c.title, c.icon, MapX.places.filter((p) => p.cat === c.id).length)).join("");
+  box.innerHTML = pill("all", "همه", mxSvg("grid"), MapX.places.length)
+    + (mineN ? pill("mine", "کلاس‌های من", mxSvg("cap"), mineN) : "")
+    + MapX.cats.map((c) => pill(c.id, c.title, mxCatIcon(c), MapX.places.filter((p) => p.cat === c.id).length)).join("");
 }
 function mxPaintSaved() {
   const box = document.getElementById("mx-saved"); if (!box) return;
@@ -6566,11 +7229,111 @@ const INST_SVG = {
     <rect class="m-navy" x="27" y="43.2" width="10" height="2.1" rx="1"/>
   </svg>`,
 };
+/* ---- رجیستری آیکن برداری نقشه ---- */
+const MX_EXTRA = {
+  cap: '<path d="M2 8.5 12 4l10 4.5-10 4.5z"/><path d="M6 11v4.4c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6V11"/><path d="M21 9.6v5.2"/>',
+  building: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/><path d="M10 21v-3h4v3"/>',
+  service: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3"/><path d="M3 12h18"/><path d="M11 15.5h2"/>',
+  food: '<path d="M6 3v7.5a2.5 2.5 0 0 0 5 0V3"/><path d="M8.5 10.5V21"/><path d="M17.5 3c-1.7 1.2-2.6 3-2.6 5.4s.9 4 2.6 4.6V21"/>',
+  home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M4 21h16"/><circle cx="14.4" cy="12" r="1"/>',
+  parking: '<rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M9.5 17V7h3.3a3.2 3.2 0 0 1 0 6.4H9.5"/>',
+  medal: '<circle cx="12" cy="15.2" r="5.2"/><path d="M8.8 3.5h6.4l-1.6 6.2h-3.2z"/><path d="m12 13 .9 1.9 2.1.3-1.5 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z"/>',
+  ruler: '<path d="M3 15.5 15.5 3l5.5 5.5L8.5 21z"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2"/>',
+  walk: '<circle cx="13.2" cy="4.4" r="1.8"/><path d="m10.8 21 1.6-6-2.6-2.6 1-4.4 3.1 2 2.6 1"/><path d="m9.2 12-2.2 3M12.4 15l3.1 6"/>',
+  next: '<path d="M5 5v14"/><path d="m9 12 8-7v14z"/>',
+  busFront: '<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 10h16"/><circle cx="8" cy="13.4" r="1"/><circle cx="16" cy="13.4" r="1"/><path d="M6 17v3M18 17v3"/>',
+  split: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M13 4v16"/>',
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v7M14 11v7"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+};
+const MX_CAT_KEY = {
+  all: "grid", mine: "cap", class: "building", bus: "bus", metro: "train",
+  food: "food", study: "layers", dorm: "home", sport: "bolt", health: "stethoscope",
+  service: "service", gate: "door", parking: "parking",
+};
+function mxSvg(key, cls) {
+  const body = MX_EXTRA[key] || (typeof uiIcoBody === "function" ? uiIcoBody(key) : "");
+  if (!body) return "";
+  return `<svg class="mci ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+function mxCatIcon(c) { return mxSvg(MX_CAT_KEY[c && c.id] || "pin"); }
+
 function mxInstLogo(inst) {
   if (INST_SVG[inst]) return INST_SVG[inst];
-  return `<span class="inst-fallback">${inst === "city" ? "🚌" : "🏛"}</span>`;
+  return `<span class="inst-fallback">${mxSvg(inst === "city" ? "bus" : "building")}</span>`;
 }
-function mxIco(p, c) { return INST_SVG[p.inst] ? mxInstLogo(p.inst) : c.icon; }
+function mxIco(p, c) { return INST_SVG[p.inst] ? mxInstLogo(p.inst) : mxCatIcon(c); }
+
+/* ---- نرمال‌ساز: هر ایموجی باقی‌مانده در UI نقشه → SVG ---- */
+const MX_EM = {
+  "📍": "pin", "💾": "save", "⬇": "download", "🗺": "map", "▤": "split", "▦": "grid",
+  "☰": "menu", "⚙": "gear", "🕒": "clock", "🕓": "clock", "📐": "ruler", "🚶": "walk",
+  "⏭": "next", "🎓": "cap", "🚌": "bus", "🚍": "busFront", "🚇": "train", "🚩": "flag",
+  "🗑": "trash", "✎": "pen", "📋": "clipboard", "🔊": "volume", "🔇": "volume-x",
+  "🔍": "search", "✅": "check-circle", "❌": "x", "⚠️": "alert", "⚠": "alert",
+  "⏳": "timer", "↩️": "refresh", "🔄": "refresh", "📊": "chart", "🌐": "globe",
+  "🎯": "target", "📜": "receipt", "⏰": "alarm", "📁": "folder", "💬": "message-circle",
+  "📝": "list-checks", "🗂": "archive", "🧾": "receipt", "📚": "book", "📖": "book",
+  "🏛": "building", "🏢": "service", "🏠": "home", "🍽": "food", "🍴": "food",
+  "🏊": "bolt", "⚽": "bolt", "🚪": "door", "🅿️": "parking", "🅿": "parking",
+  "🩺": "stethoscope", "🏥": "stethoscope", "🏅": "medal", "📮": "mail", "🔗": "ext",
+  "✕": "x", "✓": "check", "＋": "plus",
+};
+const MX_EM_RX = new RegExp("(" + Object.keys(MX_EM)
+  .sort((a, b) => b.length - a.length)
+  .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+
+function mxSvgize(root) {
+  if (!root || root.nodeType !== 1) return;
+  root.querySelectorAll("option").forEach((o) => {
+    MX_EM_RX.lastIndex = 0;
+    if (MX_EM_RX.test(o.textContent)) o.textContent = o.textContent.replace(MX_EM_RX, "").replace(/\s+/g, " ").trim();
+  });
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(n) {
+      const p = n.parentElement;
+      if (!p || p.closest("script,style,textarea,input,select,option,.lq-sellist")) return NodeFilter.FILTER_REJECT;
+      MX_EM_RX.lastIndex = 0;
+      return MX_EM_RX.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((n) => {
+    const s = n.nodeValue, frag = document.createDocumentFragment();
+    let last = 0, m;
+    MX_EM_RX.lastIndex = 0;
+    while ((m = MX_EM_RX.exec(s))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+      const span = document.createElement("span");
+      span.className = "mx-emo";
+      span.innerHTML = mxSvg(MX_EM[m[0]]);
+      frag.appendChild(span);
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    if (n.parentNode) n.parentNode.replaceChild(frag, n);
+  });
+}
+function mxSvgRun() {
+  const onMap = typeof currentRoute === "function" && currentRoute() === "map";
+  const layers = document.querySelectorAll(".mx-layer,.bs-layer,.mt-layer,.mxm-layer,#mx-toasts");
+  if (!onMap && !layers.length) return;
+  if (onMap) mxSvgize(document.getElementById("content"));
+  layers.forEach(mxSvgize);
+}
+function mxSvgWire() {
+  if (MapX._svgWired) return;
+  MapX._svgWired = true;
+  new MutationObserver(() => {
+    clearTimeout(MapX._svgT);
+    MapX._svgT = setTimeout(mxSvgRun, 40);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  mxSvgRun();
+}
 
 function mxPaintList() {
   const box = document.getElementById("mx-list"); if (!box) return;
@@ -7250,25 +8013,28 @@ mxRow = function (p) {
   const walk = d ? mxWalk(p) : "";
   const sess = mx3Session(p);
   return `<div class="mx-row c-${p.cat}" data-mx-card="${mesc(p.id)}" tabindex="0" role="button" aria-label="${mesc(p.name)}">
-${MapX.admin && !p.readonly ? `<input type="checkbox" class="mx-chk" data-mx-sel="${mesc(p.id)}" ${MapX.sel.has(p.id) ? "checked" : ""} aria-label="انتخاب ${mesc(p.name)}">` : ""}
-<span class="mx-row-ico c-${p.cat}">${mxIco(p, c)}</span>
-<div class="mx-row-main">
-  <div class="row-title"><button class="mx-link" data-mx="detail" data-id="${mesc(p.id)}">${mx3Hi(p.name, q)}</button>
-  <span class="badge mx-badge c-${p.cat}">${mesc(c.title)}</span>
-  ${(p.myCourses || []).length ? `<span class="badge mx-badge-mine">🎓 کلاس شما · ${mfa(p.myCourses.length)}</span>` : p.readonly ? `<span class="badge">از درس‌ها</span>` : ""}</div>
-  <div class="row-meta">
-    ${p.hours ? `<span>🕒 ${mesc(p.hours)}</span>` : ""}
-    ${d ? `<span class="mx-dist">📐 ${d}</span><span class="mx-walk">🚶 ${walk}</span>` : ""}
-    ${(p.lines || []).length ? `<span>🚌 ${mesc(p.lines.length)} خط</span>` : ""}
-    ${eta}
-  </div>
-  ${sess ? `<div class="mx-nextsess">⏭ کلاس بعدی شما: ${mesc(sess.course_name || "کلاس")} · ${mfa(sess.start || "")}${sess.end ? `–${mfa(sess.end)}` : ""}${sess.room ? ` · ${mesc(sess.room)}` : ""}</div>` : ""}
-  ${p.desc ? `<p class="mx-desc">${mx3Hi(p.desc, q)}</p>` : ""}
-</div>
-<div class="row-actions">
-  <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} نشان</a>
-  <button class="btn btn-ghost btn-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات</button>
-</div></div>`;
+    ${MapX.admin && !p.readonly ? `<input type="checkbox" class="mx-chk" data-mx-sel="${mesc(p.id)}" ${MapX.sel.has(p.id) ? "checked" : ""} aria-label="انتخاب ${mesc(p.name)}">` : ""}
+    <span class="mx-row-ico c-${p.cat}">${mxIco(p, c)}</span>
+    <div class="mx-row-main">
+      <div class="row-title">
+        <button class="mx-link" data-mx="detail" data-id="${mesc(p.id)}">${mx3Hi(p.name, q)}</button>
+        <span class="badge mx-badge c-${p.cat}">${mesc(c.title)}</span>
+        ${(p.myCourses || []).length ? `<span class="badge mx-badge-mine">${mxSvg("cap")} کلاس شما · ${mfa(p.myCourses.length)}</span>` : p.readonly ? `<span class="badge">از درس‌ها</span>` : ""}
+      </div>
+      <div class="row-meta">
+        ${p.hours ? `<span>${mxSvg("clock")} ${mesc(p.hours)}</span>` : ""}
+        ${d ? `<span class="mx-dist">${mxSvg("ruler")} ${d}</span><span class="mx-walk">${mxSvg("walk")} ${walk}</span>` : ""}
+        ${(p.lines || []).length ? `<span>${mxSvg("bus")} ${mesc(p.lines.length)} خط</span>` : ""}
+        ${eta}
+      </div>
+      ${sess ? `<div class="mx-nextsess">${mxSvg("next")} کلاس بعدی شما: ${mesc(sess.course_name || "کلاس")} · ${mfa(sess.start || "")}${sess.end ? `–${mfa(sess.end)}` : ""}${sess.room ? ` · ${mesc(sess.room)}` : ""}</div>` : ""}
+      ${p.desc ? `<p class="mx-desc">${mx3Hi(p.desc, q)}</p>` : ""}
+    </div>
+    <div class="row-actions">
+      <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${p.lat}&lng=${p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} نشان</a>
+      <button class="btn btn-ghost btn-sm" data-mx="detail" data-id="${mesc(p.id)}">جزئیات</button>
+    </div>
+  </div>`;
 };
 /* ---- جستجو: aliases هم ---- */
 mxFiltered = function () {
@@ -7312,11 +8078,14 @@ ${mxInstLogo(g.inst)}<b>${mesc(g.title)}</b><span class="mx-group-n">${mfa(items
 mxPaintHero = function () {
   const box = document.getElementById("mx-hero"); if (!box) return;
   const n = (c) => MapX.places.filter((p) => p.cat === c).length;
-  box.innerHTML = `<div class="mx-hero-main"><h3>${mfa(MapX.places.length)} مکان روی نقشه</h3>
-<p class="mx-hero-sub">${mfa(MapX.cats.length)} دسته · ${mfa(n("bus"))} ایستگاه اتوبوس · ${mfa(n("class"))} کلاس و دانشکده${MapX.me ? ` · <button class="mx-mechip" data-mx="loc-clear" title="حذف موقعیت من">📍 موقعیت فعال ✕</button>` : ""}</p>
-${MapX.diag ? `<span class="mx-src ${MapX.diag.code >= 100 ? "ok" : "warn"}">${MapX.diag.code >= 100 ? "✓" : "⚠"} کاتالوگ کد: ${mfa(MapX.diag.code)} مکان${MapX.diag.overlay ? ` · ${mfa(MapX.diag.overlay)} ویرایش موقت` : ""}</span>` : ""}</div>
-<div class="mx-stats">${[["bus", "اتوبوس"], ["food", "تغذیه"], ["study", "مطالعه"], ["sport", "ورزشی"]].map(([c, l]) =>
-    `<button class="mx-stat" data-mx="tab" data-v="${c}"><b style="color:var(--mx-${c})">${mfa(n(c))}</b><span>${l}</span></button>`).join("")}</div>`;
+  box.innerHTML = `<div class="mx-hero-main">
+    <h3>${mfa(MapX.places.length)} مکان روی نقشه</h3>
+    <p class="mx-hero-sub">${mfa(MapX.cats.length)} دسته · ${mfa(n("bus"))} ایستگاه اتوبوس · ${mfa(n("class"))} کلاس و دانشکده${MapX.me ? ` · <button class="mx-mechip" data-mx="loc-clear" title="حذف موقعیت من">${mxSvg("pin")} موقعیت فعال ${mxSvg("x")}</button>` : ""}</p>
+    ${MapX.diag ? `<span class="mx-src ${MapX.diag.code >= 100 ? "ok" : "warn"}">${MapX.diag.code >= 100 ? mxSvg("check") : mxSvg("alert")} کاتالوگ کد: ${mfa(MapX.diag.code)} مکان${MapX.diag.overlay ? ` · ${mfa(MapX.diag.overlay)} ویرایش موقت` : ""}</span>` : ""}
+  </div>
+  <div class="mx-stats">${[["bus", "اتوبوس"], ["food", "تغذیه"], ["study", "مطالعه"], ["sport", "ورزشی"]].map(([c, l]) =>
+    `<button class="mx-stat" data-mx="tab" data-v="${c}"><b style="color:var(--mx-${c})">${mfa(n(c))}</b><span>${l}</span></button>`).join("")}
+  </div>`;
 };
 /* ---- مارکرها: رنگ واقعی به‌جای var() ---- */
 mxRenderMarkers = function () {
@@ -7503,37 +8272,33 @@ function mx3PaintBanner() {
     MapX._ncKey = key;
     bc.classList.remove("hidden");
     bc.innerHTML = `<div class="mx3-nc">
-<span class="mx3-nc-ico">🎓</span>
-<div class="mx3-nc-body"><b>${mesc(b.s.course_name || "کلاس بعدی")}</b>
-<small>${mesc(b.p.name)}${b.s.room ? ` · ${mesc(b.s.room)}` : ""} · ${mfa(b.s.start)}${b.s.end ? `–${mfa(b.s.end)}` : ""}</small></div>
-<span class="mx3-nc-cd" id="mx3-nc-cd"></span>
-<div class="mx3-nc-acts"><button class="btn btn-soft btn-sm" data-mx3="nc-show" data-id="${mesc(b.p.id)}">نمایش روی نقشه</button>
-<a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${b.p.lat}&lng=${b.p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} مسیریابی</a></div></div>`;
+      <span class="mx3-nc-ico">${mxSvg("cap")}</span>
+      <div class="mx3-nc-body"><b>${mesc(b.s.course_name || "کلاس بعدی")}</b>
+        <small>${mesc(b.p.name)}${b.s.room ? ` · ${mesc(b.s.room)}` : ""} · ${mfa(b.s.start)}${b.s.end ? `–${mfa(b.s.end)}` : ""}</small></div>
+      <span class="mx3-nc-cd" id="mx3-nc-cd"></span>
+      <div class="mx3-nc-acts">
+        <button class="btn btn-soft btn-sm" data-mx3="nc-show" data-id="${mesc(b.p.id)}">نمایش روی نقشه</button>
+        <a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=${b.p.lat}&lng=${b.p.lng}" target="_blank" rel="noopener noreferrer">${ICON_NESHAN} مسیریابی</a>
+      </div></div>`;
   }
   mx3TickCd();
-}
-function mx3TickCd() {
-  const el = document.getElementById("mx3-nc-cd"); const b = mx3NextClass();
-  if (!el || !b) return;
-  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-  if (b.ongoing) { el.textContent = "در جریان است"; el.classList.add("is-live"); }
-  else { const d = b.a - nowMin; el.classList.remove("is-live"); el.textContent = d <= 60 ? `${mfa(d)} دقیقه تا کلاس` : `${mfa(Math.round(d / 60))} ساعت تا کلاس`; }
 }
 function mx3PaintEtas() {
   document.querySelectorAll("[data-mxeta]").forEach((el) => {
     const p = mxFind(el.dataset.mxeta); if (!p) return;
-    let txt = "—", cls = "";
+    let html = "—", cls = "";
     if (p.cat === "bus") {
       const st = bsState(p);
-      if (st.kind === "arriving") { txt = "🚌 در حال ورود"; cls = "is-now"; }
-      else if (st.next) { txt = `🚌 ${mfa(Math.max(1, Math.round(st.delta / 60000)))} دقیقه`; cls = st.delta < 5 * 60000 ? "is-soon" : ""; }
-      else txt = "🚌 بدون سرویس";
+      if (st.kind === "arriving") { html = `${mxSvg("busFront")} در حال ورود`; cls = "is-now"; }
+      else if (st.next) { html = `${mxSvg("bus")} ${mfa(Math.max(1, Math.round(st.delta / 60000)))} دقیقه`; cls = st.delta < 5 * 60000 ? "is-soon" : ""; }
+      else html = `${mxSvg("bus")} بدون سرویس`;
     } else {
       const st = mtState(p);
-      if (st.active) { txt = `🚇 ${mtLeftTxt(st.nearest.delta)}`; cls = st.arriving ? "is-now" : ""; }
-      else txt = "🚇 خارج از سرویس";
+      if (st.active) { html = `${mxSvg("train")} ${mtLeftTxt(st.nearest.delta)}`; cls = st.arriving ? "is-now" : ""; }
+      else html = `${mxSvg("train")} خارج از سرویس`;
     }
-    el.textContent = txt; el.className = "mx-eta " + cls;
+    el.innerHTML = html;
+    el.className = "mx-eta " + cls;
   });
 }
 function mx3Tick() {
@@ -7596,6 +8361,349 @@ function mx3Wire() {
   window.__mapTeardown = function () { _td(); if (MapX._tick) { clearInterval(MapX._tick); MapX._tick = null; } };
 }
 mx3Wire();
+mxSvgWire();
+/* =========================================================================
+Map Mobile v4 — تک‌هدر، چیدمان قطعی، بدون تداخل نام (IIFE + guard)
+========================================================================= */
+(function () {
+"use strict";
+if (window.__MAP_MOBILE_V4__) return;
+window.__MAP_MOBILE_V4__ = true;
+
+const MQ = window.matchMedia("(max-width: 900px)");
+const S = { search: false, wired: false, sheet: null };
+const on = () => MQ.matches;
+const active = () => on() && !!document.querySelector(".mxm3");
+const esc = (s) => (typeof mesc === "function" ? mesc(s) : String(s ?? ""));
+const fa = (n) => (typeof mfa === "function" ? mfa(n) : String(n));
+const ico = (n) => (typeof mci === "function" ? mci(n) : "");
+const SORTS = { name: "الفبایی", cat: "بر اساس دسته", near: "نزدیک‌ترین به من" };
+const VIEWS = { split: "نقشه و لیست", map: "فقط نقشه", list: "فقط لیست" };
+
+/* ---------- هویت و کنترل‌های هدر واحد ---------- */
+function sub() {
+  return fa(mxFiltered().length) + " از " + fa(MapX.places.length) + " مکان · " + fa(MapX.cats.length) + " دسته";
+}
+function ctx() {
+  const seg = Object.keys(VIEWS).map((v) =>
+    '<button type="button" data-mmv="view" data-v="' + v + '" class="' + (MapX.view === v ? "is-on" : "") +
+    '" aria-label="' + VIEWS[v] + '" title="' + VIEWS[v] + '">' +
+    (v === "split"
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="4" width="18" height="9" rx="2"/><rect x="3" y="15" width="18" height="5" rx="2"/></svg>'
+      : v === "map"
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>'
+        : ico("menu")) + "</button>").join("");
+  const html =
+    '<button type="button" class="mhx-btn ' + (S.search ? "is-on" : "") + '" data-mmv="search" aria-label="جستجو">' + ico("search") + "</button>" +
+    '<div class="mhx-seg" role="group" aria-label="حالت نمایش">' + seg + "</div>" +
+    '<button type="button" class="mhx-wide" data-mmv="tools">' + ico("sliders") + "<span>ابزار و مرتب‌سازی</span></button>" +
+    '<button type="button" class="mhx-btn ' + (MapX.me ? "is-on" : "") + '" data-mmv="locate" aria-label="نزدیک من">' + ico("navigation") + "</button>";
+  if (window.MHCtx) {
+    MHCtx.identity("نقشه", sub(), "pin", "--info");
+    MHCtx.set(html);
+  } else {
+    const bar = document.getElementById("mxm3-bar");
+    if (bar) bar.innerHTML = html;
+  }
+  document.querySelectorAll("[data-mmv='view']").forEach((b) => {
+    const v = b.dataset.v, isOn = MapX.view === v;
+    b.classList.toggle("is-on", isOn);
+    b.setAttribute("aria-pressed", String(isOn));
+  });
+  const lb = document.querySelector("[data-mmv='locate']");
+  if (lb) lb.classList.toggle("is-on", !!MapX.me);
+}
+
+/* ---------- آمار، چیپ‌ها، شمارنده ---------- */
+function stats() {
+  const box = document.getElementById("mxm3-stats"); if (!box) return;
+  const n = (c) => MapX.places.filter((p) => p.cat === c).length;
+  const mine = MapX.places.filter((p) => (p.myCourses || []).length).length;
+  const tiles = [["all", "همه مکان‌ها", MapX.places.length, "--primary"], ["mine", "کلاس‌های من", mine, "--accent"],
+    ["bus", "اتوبوس", n("bus"), "--info"], ["metro", "مترو", n("metro"), "--mx-metro"], ["food", "تغذیه", n("food"), "--warning"]]
+    .filter((t) => t[0] !== "mine" || mine);
+  box.innerHTML = tiles.map((t) =>
+    '<button type="button" class="mrail-tile ' + (MapX.tab === t[0] ? "is-on" : "") + '" style="--c:var(' + t[3] +
+    ')" data-mx="tab" data-v="' + t[0] + '" aria-pressed="' + (MapX.tab === t[0]) + '"><b>' + fa(t[2]) + "</b><span>" + t[1] + "</span></button>").join("");
+}
+function chips() {
+  const box = document.getElementById("mxm3-active"); if (!box) return;
+  const out = [];
+  if (MapX.tab !== "all") out.push(["tab", MapX.tab === "mine" ? "کلاس‌های من" : mxCat(MapX.tab).title]);
+  if (MapX.q.trim()) out.push(["q", "«" + MapX.q.trim() + "»"]);
+  if (MapX.sort !== "name") out.push(["sort", SORTS[MapX.sort] || MapX.sort]);
+  if (MapX.me) out.push(["me", "موقعیت من فعال"]);
+  box.innerHTML = out.length
+    ? out.map((c) => '<button type="button" class="mchip" data-mmv="clear" data-k="' + c[0] + '">' + esc(c[1]) + "<i>✕</i></button>").join("")
+      + '<button type="button" class="mchip is-clear" data-mmv="clear-all">پاک کردن همه</button>' : "";
+  box.classList.toggle("hidden", !out.length);
+}
+function jump() {
+  const j = document.getElementById("mxm3-jump"); if (!j) return;
+  const toList = MapX.view !== "list";
+  j.innerHTML = ico(toList ? "menu" : "globe") + "<span>" + (toList ? "لیست مکان‌ها" : "نمایش نقشه") + "</span>";
+}
+function after() {
+  if (!active()) return;
+  const n = mxFiltered().length;
+  const c = document.getElementById("mxm3-count");
+  if (c) c.textContent = fa(n) + " مکان در این نما";
+  stats(); chips(); jump(); ctx();
+}
+
+/* ---------- چیدمان قطعی (inline تا هیچ گرید قدیمی غلبه نکند) ---------- */
+function layout() {
+  if (!active()) return;
+  const body = document.getElementById("mx-body");
+  if (body) {
+    body.style.display = "flex";
+    body.style.flexDirection = "column";
+    body.style.gap = ".7rem";
+    body.style.gridTemplateColumns = "none";
+  }
+  const mc = document.getElementById("mx-mapcard");
+  if (mc) {
+    mc.style.display = MapX.view === "list" ? "none" : "";
+    mc.style.position = "static";
+    mc.style.width = "100%";
+    mc.style.maxWidth = "none";
+  }
+  const lc = document.querySelector(".mxm3 .mx-listcol");
+  if (lc) {
+    lc.style.display = MapX.view === "map" ? "none" : "";
+    lc.style.width = "100%";
+    lc.style.maxHeight = "none";
+    lc.style.overflow = "visible";
+    lc.style.padding = "0";
+  }
+  const mp = document.getElementById("mx-map");
+  if (mp) {
+    mp.style.width = "100%";
+    mp.style.height = MapX.view === "map"
+      ? "calc(100dvh - var(--mhdr-h, 120px) - 168px)"
+      : "clamp(280px, 46vh, 440px)";
+    if (MapX.view === "map") mp.style.minHeight = "300px";
+  }
+  setTimeout(() => {
+    try { if (MapX.map) MapX.map.invalidateSize(); } catch (_) {}
+    if (window.MHCtx) MHCtx.measure();
+  }, 260);
+}
+
+/* ---------- بنر کلاس بعدی ---------- */
+function banner() {
+  const bc = document.getElementById("mx-nextclass"); if (!bc) return;
+  const b = mx3NextClass();
+  const key = b ? b.p.id + "|" + b.a : "";
+  if (!b) { bc.classList.add("hidden"); bc.innerHTML = ""; MapX._ncKey = ""; return; }
+  if (MapX._ncKey !== key) {
+    MapX._ncKey = key;
+    bc.classList.remove("hidden");
+    bc.innerHTML = '<div class="mx3-nc"><span class="mx3-nc-ico">' + ico("cap") + "</span>" +
+      '<div class="mx3-nc-body"><b>' + esc(b.s.course_name || "کلاس بعدی") + "</b>" +
+      "<small>" + esc(b.p.name) + (b.s.room ? " · " + esc(b.s.room) : "") + " · " + fa(b.s.start) +
+      (b.s.end ? "–" + fa(b.s.end) : "") + "</small></div>" +
+      '<span class="mx3-nc-cd" id="mx3-nc-cd"></span>' +
+      '<div class="mx3-nc-acts"><button class="lq-btn lq-sm" data-mx3="nc-show" data-id="' + esc(b.p.id) + '">نمایش روی نقشه</button>' +
+      '<a class="lq-btn lq-sm is-on" style="--lq-hue:var(--mx-mine)" href="https://nshn.ir/?lat=' + b.p.lat + "&lng=" + b.p.lng +
+      '" target="_blank" rel="noopener noreferrer">' + ICON_NESHAN + " مسیریابی</a></div></div>";
+  }
+  mx3TickCd();
+}
+
+/* ---------- شیت ابزار ---------- */
+function tools() {
+  if (typeof mxmClose === "function") mxmClose();
+  const w = document.createElement("div");
+  w.className = "mxm-layer";
+  w.innerHTML = '<div class="mxm-scrim"></div><div class="mxm-sheet" role="dialog" aria-modal="true" aria-label="ابزار و مرتب‌سازی">' +
+    '<i class="mxm-grip"></i><div class="mxm-head"><b>ابزار و مرتب‌سازی</b>' +
+    '<button class="mxm-x" type="button" aria-label="بستن">✕</button></div>' +
+    '<div class="mxm-body"><div class="mxm3-tools">' +
+    '<div class="msh-lbl">مرتب‌سازی</div>' +
+    '<select id="mx-sort" class="input" aria-label="مرتب‌سازی">' +
+    Object.keys(SORTS).map((k) => '<option value="' + k + '"' + (MapX.sort === k ? " selected" : "") + ">" + SORTS[k] + "</option>").join("") +
+    "</select>" +
+    '<div class="msh-lbl">حالت نمایش</div><div class="msh-seg">' +
+    Object.keys(VIEWS).map((k) => '<button type="button" class="' + (MapX.view === k ? "on" : "") + '" data-mmv="view" data-v="' + k + '">' + VIEWS[k] + "</button>").join("") +
+    "</div>" +
+    '<div class="msh-lbl">اقدام‌ها</div>' +
+    '<button type="button" class="lq-btn lq-sm" data-mx="locate">' + ico("navigation") + " نزدیک من</button>" +
+    '<button type="button" class="lq-btn lq-sm" data-mx="fit">' + ico("compass") + " نمایش همه روی نقشه</button>" +
+    '<button type="button" class="lq-btn lq-sm" data-mx="view-save">' + ico("save") + " ذخیره نمای فعلی</button>" +
+    '<button type="button" class="lq-btn lq-sm" data-mx="export">' + ico("download") + " خروجی JSON</button>" +
+    (MapX.admin ? '<button type="button" class="lq-btn lq-sm is-on" data-mx="add">' + ico("plus") + " افزودن مکان</button>" : "") +
+    "</div></div></div>";
+  document.body.appendChild(w);
+  document.body.classList.add("mxm-locked");
+  w.querySelector(".mxm-scrim").addEventListener("click", mxmClose);
+  w.querySelector(".mxm-x").addEventListener("click", mxmClose);
+  const sheet = w.querySelector(".mxm-sheet");
+  let sy = 0, dy = 0, drag = false;
+  [w.querySelector(".mxm-grip"), w.querySelector(".mxm-head")].forEach((h) => {
+    h.addEventListener("pointerdown", (e) => { drag = true; sy = e.clientY; dy = 0; sheet.style.transition = "none"; try { h.setPointerCapture(e.pointerId); } catch (_) {} });
+    h.addEventListener("pointermove", (e) => { if (!drag) return; dy = Math.max(0, e.clientY - sy); sheet.style.transform = "translateY(" + dy + "px)"; });
+    const up = () => { if (!drag) return; drag = false; sheet.style.transition = ""; sheet.style.transform = ""; if (dy > 90) mxmClose(); };
+    h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+  requestAnimationFrame(() => {
+    w.classList.add("is-open");
+    setTimeout(() => { if (typeof window.lqSelRefresh === "function") window.lqSelRefresh(); }, 90);
+  });
+  if (typeof MxM !== "undefined") MxM.open = w;
+  S.sheet = w;
+}
+
+/* ---------- رندر ---------- */
+async function render() {
+  window.__mapTeardown();
+  MapX.sel.clear();
+  MapX.admin = mxIsAdmin();
+  if (MapX.view === "grid") MapX.view = "split";
+  contentEl.innerHTML = '<div class="mxm3"><div class="mx-skel big" style="height:46vh;border-radius:24px"></div></div>';
+
+  let cat = { categories: [], places: [] }, locs = [], mine = { buildings: [] };
+  try {
+    [cat, locs, mine] = await Promise.all([
+      api("/map/places").catch(() => ({ categories: [], places: [] })),
+      api("/map/locations").catch(() => []),
+      api("/map/my-classes").catch(() => ({ buildings: [] })),
+    ]);
+  } catch (e) {
+    contentEl.innerHTML = '<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری نقشه<small>' + esc(e.message) + "</small></div>";
+    return;
+  }
+  MapX.cats = cat.categories || [];
+  MapX.groups = cat.groups || [];
+  MapX.center = Array.isArray(cat.center) ? cat.center : [32.607220, 51.658300];
+  MapX.bbox = Array.isArray(cat.bbox) ? cat.bbox : null;
+  MapX.diag = { source: cat.source, count: cat.count, code: cat.code_count, overlay: cat.overlay_count };
+  MapX.places = mxMergeMine(cat.places || [], locs || [], (mine && mine.buildings) || []);
+  MapX.myCount = MapX.places.filter((p) => (p.myCourses || []).length).length;
+  MapX.loaded = true;
+
+  contentEl.innerHTML =
+    '<div class="mxm3">' +
+      (window.MHCtx ? "" : '<div class="mxm3-bar" id="mxm3-bar"></div>') +
+      '<div class="mxm3-cats"><div class="mx-tabs" id="mx-tabs" role="tablist" aria-label="دسته‌بندی مکان‌ها"></div>' +
+        '<button type="button" class="mxm3-more" data-mmv="cats" aria-label="همه دسته‌ها">' + ico("grid") + "</button></div>" +
+      '<div class="msearch ' + (S.search ? "" : "hidden") + '" id="mxm3-search"><span class="msearch-ico">' + ICON_SEARCH + "</span>" +
+        '<input id="mx-q" type="search" value="' + esc(MapX.q) + '" placeholder="نام، توضیح یا برچسب…" aria-label="جستجوی مکان" autocomplete="off">' +
+        '<button type="button" class="msearch-x" data-mmv="search-clear" aria-label="پاک کردن">' + ico("x") + "</button></div>" +
+      '<div class="mactive hidden" id="mxm3-active"></div>' +
+      '<div id="mx-nextclass"></div>' +
+      '<div class="mxm3-stats" id="mxm3-stats"></div>' +
+      (MapX.admin && MapX.seedNote
+        ? '<div class="mxm3-note" id="mx-note"><span>' + ico("pin") + " مختصات و ساعت‌های این مکان‌ها نمونهٔ اولیه است؛ با ویرایش دقیقشان کن.</span>" +
+          '<button class="mx-x-mini" data-mx="note-ok" aria-label="بستن">✕</button></div>' : "") +
+      '<div class="mx-body" id="mx-body">' +
+        '<div class="mx-mapcard" id="mx-mapcard"><div class="mx-mapstage">' +
+          '<div id="mx-map" class="mx-map"></div><aside class="mx-panel hidden" id="mx-panel" aria-live="polite"></aside></div>' +
+          '<div class="mx-mapbar"><span class="mx-muted" id="mx-mapcount"></span>' +
+            '<div class="mx-mapbtns"><button class="btn btn-ghost btn-sm" data-mx="fit">⤢ همه</button>' +
+            '<button class="btn btn-ghost btn-sm" data-mx="locate">📍 من</button></div></div></div>' +
+        '<div class="mx-listcol"><div class="mxm3-lhead"><b id="mxm3-count"></b>' +
+          '<button type="button" data-mmv="tools">' + ico("sliders") + " مرتب‌سازی</button></div>" +
+          '<div class="mx-list" id="mx-list"></div></div>' +
+      "</div>" +
+      '<div id="mx-bulk"></div><div class="mx-saved" id="mx-saved"></div>' +
+      '<button type="button" class="mxm3-jump" id="mxm3-jump" data-mmv="jump"></button>' +
+    "</div>";
+
+  ctx();
+  mxPaintAll();
+  layout();
+  after();
+  requestAnimationFrame(mxInitMap);
+  if (!MapX._tick) MapX._tick = setInterval(mx3Tick, 10000);
+  wire();
+}
+
+/* ---------- سیم‌کشی ---------- */
+function wire() {
+  if (S.wired) return;
+  S.wired = true;
+
+  document.addEventListener("click", (e) => {
+    if (!active()) return;
+    const el = e.target.closest("[data-mmv]");
+    if (!el) return;
+    const act = el.dataset.mmv, v = el.dataset.v, k = el.dataset.k;
+    if (act === "search") {
+      S.search = !S.search;
+      const box = document.getElementById("mxm3-search");
+      if (box) box.classList.toggle("hidden", !S.search);
+      document.querySelectorAll("[data-mmv='search']").forEach((b) => b.classList.toggle("is-on", S.search));
+      if (S.search) setTimeout(() => { const i = document.getElementById("mx-q"); if (i) i.focus(); }, 60);
+      if (window.MHCtx) MHCtx.measure();
+      return;
+    }
+    if (act === "search-clear") {
+      MapX.q = "";
+      const i = document.getElementById("mx-q"); if (i) { i.value = ""; i.focus(); }
+      mxPaintList(); mxRenderMarkers(); after(); return;
+    }
+    if (act === "cats") { if (typeof mxmSheet === "function") mxmSheet("cats"); return; }
+    if (act === "tools") { tools(); return; }
+    if (act === "locate") { mxLocate(); return; }
+    if (act === "jump" || act === "view") {
+      MapX.view = act === "jump" ? (MapX.view === "list" ? "map" : "list") : v;
+      localStorage.setItem("mx:view", MapX.view);
+      mxPaintView(); layout(); after();
+      if (typeof mxmClose === "function") mxmClose();
+      if (act === "jump" && MapX.view === "list") window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (act === "clear") {
+      if (k === "tab") MapX.tab = "all";
+      else if (k === "q") { MapX.q = ""; const i = document.getElementById("mx-q"); if (i) i.value = ""; }
+      else if (k === "sort") MapX.sort = "name";
+      else if (k === "me") MapX.me = null;
+      MapX.sel.clear(); mxPaintAll(); layout(); after(); mxFit(); return;
+    }
+    if (act === "clear-all") {
+      MapX.tab = "all"; MapX.q = ""; MapX.sort = "name"; MapX.me = null; MapX.sel.clear();
+      const i = document.getElementById("mx-q"); if (i) i.value = "";
+      mxPaintAll(); layout(); after(); mxFit(); return;
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!active()) return;
+    if (e.target.closest("[data-mx], [data-mx3]")) setTimeout(() => { layout(); after(); }, 70);
+  });
+  document.addEventListener("input", (e) => {
+    if (active() && e.target.id === "mx-q") { MapX.q = e.target.value; mxPaintList(); mxRenderMarkers(); after(); }
+  });
+  document.addEventListener("change", (e) => {
+    if (active() && e.target.id === "mx-sort") setTimeout(() => { after(); if (typeof mxmClose === "function") mxmClose(); }, 60);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.sheet) { if (typeof mxmClose === "function") mxmClose(); S.sheet = null; } });
+
+  const onMq = () => {
+    if (typeof mxmClose === "function") mxmClose();
+    S.sheet = null;
+    if (typeof currentRoute === "function" && currentRoute() === "map") render();
+  };
+  if (MQ.addEventListener) MQ.addEventListener("change", onMq); else MQ.addListener(onMq);
+}
+
+/* ---------- قلاب‌ها (یک‌بار، نام‌های محلی) ---------- */
+const prevList = mxPaintList;
+mxPaintList = function () { prevList(); if (active()) after(); };
+
+const prevView = mxPaintView;
+mxPaintView = function () { prevView(); if (active()) { layout(); after(); } };
+
+const prevBanner = mx3PaintBanner;
+mx3PaintBanner = function () { if (active()) return banner(); return prevBanner(); };
+
+const prevApply = window.mxmApply;
+window.mxmApply = function () { if (active()) return; if (typeof prevApply === "function") prevApply(); };
+
+window.MapMobile = { on, render, refresh: after, layout };
+wire();
+})();
 /* بوت دیپ‌لینک */
 if ((location.hash || "").startsWith("#/map/")) renderPage(currentRoute());
 
@@ -7802,6 +8910,7 @@ async function renderSettings() {
   Stg.order = String(prefs.sync_order).split(",").filter((k) => STG_PHASES[k]);
   Object.keys(STG_PHASES).forEach((k) => { if (!Stg.order.includes(k)) Stg.order.push(k); });
   stgMirror(); stgApplyLook(prefs); Stg.loaded = true;
+  if (stgmOn()) { stgmShell(); return; }
   contentEl.innerHTML = `${pageHead("تنظیمات", "همگام‌سازی، ظاهر، هشدارها، حساب، کوئرا و نگهداری")}
     <div class="stg-hero card" id="stg-hero"></div>
     <div class="stg-tabs" id="stg-tabs" role="tablist" aria-label="بخش‌های تنظیمات"></div>
@@ -7839,11 +8948,424 @@ function stgPaintTabs() {
 }
 const stgDirtySync = () => Object.keys(STG_PHASES).filter((k) => !!Stg.sync[k] !== !!Stg.savedSync[k]);
 function stgPaint() {
+if (stgmOn()) return stgmPaint();
 const p = document.getElementById("stg-panel"); if (!p) return;
 ({ sync: stgPaintSync, look: stgPaintLook, alerts: stgPaintAlerts, account: stgPaintAccount,
 quera: stgPaintQuera, diag: stgPaintDiag }[Stg.tab] || stgPaintSync)(p);
 stgPaintBulk(); stgPaintSaveBar(); stgPaintTabs();
 if (typeof fxCompact === "function") fxCompact();
+}
+/* ================= Settings Mobile v2 — تک‌هدر + ردیف ضدشکست ================= */
+const StgM = { view: "root", q: "", wired: false, hdrObs: null };
+const stgmOn = () => window.matchMedia("(max-width: 900px)").matches;
+const STGM_TITLE = {
+  root: "تنظیمات", phases: "فازهای همگام‌سازی", presets: "پیش‌تنظیم‌ها", sessions: "نشست‌های فعال",
+  sync: "همگام‌سازی", look: "ظاهر و رفتار", alerts: "هشدارها", account: "حساب و نشست‌ها",
+  quera: "کوئرا", diag: "تشخیص و نگهداری",
+};
+const STGM_TAB = {
+  root: "sync", phases: "sync", sync: "sync", presets: "look", look: "look",
+  alerts: "alerts", sessions: "account", account: "account", quera: "quera", diag: "diag",
+};
+
+const stgmIco = (n, c) => `<span class="stgm-ico" style="--c:var(${c})">${mci(n)}</span>`;
+const stgmTxt = (t, s) => `<span class="stgm-txt"><b>${sesc(t)}</b>${s ? `<small>${sesc(s)}</small>` : ""}</span>`;
+const stgmChev = () => `<span class="stgm-chev">${mci("arrow")}</span>`;
+const stgmS = (t, s = "") => `data-s="${sesc((t + " " + s).toLowerCase())}"`;
+
+function stgmNav(go, icon, hue, title, sub, val = "", badge = "", badgeCls = "") {
+  return `<button type="button" class="stgm-row" style="--c:var(${hue})" data-stgm-go="${go}" ${stgmS(title, sub)}>
+    ${stgmIco(icon, hue)}${stgmTxt(title, sub)}
+    ${badge ? `<span class="stgm-badge ${badgeCls}">${badge}</span>` : ""}
+    ${val ? `<span class="stgm-val">${sesc(val)}</span>` : ""}${stgmChev()}</button>`;
+}
+function stgmActRow(act, icon, hue, title, sub, danger = false) {
+  return `<button type="button" class="stgm-row ${danger ? "is-danger" : ""}" style="--c:var(${hue})" data-stg="${act}" ${stgmS(title, sub)}>
+    ${stgmIco(icon, hue)}${stgmTxt(title, sub)}${stgmChev()}</button>`;
+}
+function stgmLinkRow(href, icon, hue, title, sub, dl = null) {
+  return `<a class="stgm-row" style="--c:var(${hue})" href="${href}"${dl ? ` download="${dl}"` : ' target="_blank" rel="noopener noreferrer"'} ${stgmS(title, sub)}>
+    ${stgmIco(icon, hue)}${stgmTxt(title, sub)}${stgmChev()}</a>`;
+}
+function stgmSwitchRow(pref, icon, hue, title, sub, on) {
+  return `<div class="stgm-row" ${stgmS(title, sub)}>${stgmIco(icon, hue)}${stgmTxt(title, sub)}
+    <label class="switch"><input type="checkbox" data-stg-pref="${pref}" ${on ? "checked" : ""} aria-label="${sesc(title)}"><span class="slider"></span></label></div>`;
+}
+function stgmRangeRow(id, icon, hue, title, valId, valTxt, min, max, step, val, ticks, disabled = false) {
+  return `<div class="stgm-row is-stack" ${stgmS(title)}>
+    ${stgmIco(icon, hue)}${stgmTxt(title)}<span class="stgm-val" id="${valId}">${valTxt}</span>
+    <input type="range" id="${id}" class="stg-range stgm-range" min="${min}" max="${max}" step="${step}" value="${sesc(val)}" ${disabled ? "disabled" : ""} aria-label="${sesc(title)}">
+    <div class="stgm-ticks">${ticks.map((t) => `<span>${t}</span>`).join("")}</div></div>`;
+}
+function stgmSegRow(act, icon, hue, title, opts, cur) {
+  return `<div class="stgm-row is-stack" ${stgmS(title)}>${stgmIco(icon, hue)}${stgmTxt(title)}
+    <div class="stgm-seg" role="group" aria-label="${sesc(title)}">
+      ${opts.map(([v, l, i]) => `<button type="button" class="${cur === v ? "on" : ""}" data-stg="${act}" data-v="${v}" aria-pressed="${cur === v}">${i ? mci(i) : ""}${l}</button>`).join("")}
+    </div></div>`;
+}
+function stgmSelectRow(pref, icon, hue, title, opts, cur) {
+  return `<div class="stgm-row is-stack" ${stgmS(title)}>${stgmIco(icon, hue)}${stgmTxt(title)}
+    <div class="stgm-sel"><select class="input" data-stg-pref="${pref}" aria-label="${sesc(title)}">
+      ${opts.map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${sesc(l)}</option>`).join("")}
+    </select></div></div>`;
+}
+function stgmGroup(title, rows) {
+  return `<section class="stgm-group"><h3 class="stgm-gtitle">${sesc(title)}</h3><div class="stgm-list">${rows}</div></section>`;
+}
+
+/* ---- هدر موبایل: تنها هدر صفحه ---- */
+function stgmRootSub() {
+  const on = Object.keys(STG_PHASES).filter((k) => stgOn(Stg.sync[k])).length;
+  const auto = stgOn(Stg.prefs.auto_sync) ? `خودکار هر ${sfa(Stg.prefs.auto_sync_hours)} ساعت` : "خودکار خاموش";
+  return `${sfa(on)}/${sfa(Object.keys(STG_PHASES).length)} فاز · ${auto}`;
+}
+function stgmHeaderSync() {
+  if (!stgmOn() || typeof currentRoute !== "function" || currentRoute() !== "settings") return;
+  const t = document.getElementById("mh-title"), s = document.getElementById("mh-sub");
+  const name = STGM_TITLE[StgM.view] || "تنظیمات";
+  if (t && t.textContent !== name) t.textContent = name;
+  const sub = StgM.view === "root" ? stgmRootSub() : `تنظیمات · ${name}`;
+  if (s && s.textContent !== sub) s.textContent = sub;
+}
+function stgmHeaderWatch() {
+  if (StgM.hdrObs || !("MutationObserver" in window)) return;
+  StgM.hdrObs = new MutationObserver(() => stgmHeaderSync());
+  StgM.hdrObs.observe(document.body, { childList: true, subtree: true });
+}
+
+/* ---- چیپ‌های وضعیت ---- */
+function stgmPillsHtml() {
+  const p = Stg.prefs, on = Object.keys(STG_PHASES).filter((k) => stgOn(Stg.sync[k])).length;
+  const mode = stgThemeMode(), resolved = document.body.dataset.theme === "dark" ? "dark" : "light";
+  const themeLbl = mode === "system" ? "سیستم" : resolved === "dark" ? "تیره" : "روشن";
+  return `<button class="stgm-pill" style="--c:var(--primary)" data-stgm-go="phases">${mci("refresh")}<b>${sfa(on)}/${sfa(Object.keys(STG_PHASES).length)}</b> فاز</button>
+    <button class="stgm-pill" style="--c:var(${stgOn(p.auto_sync) ? "--accent" : "--muted"})" data-stgm-go="sync">${mci("zap")}${stgOn(p.auto_sync) ? `هر ${sfa(p.auto_sync_hours)} ساعت` : "خودکار خاموش"}</button>
+    <button class="stgm-pill" style="--c:var(--info)" data-stgm-go="look">${mci(resolved === "dark" ? "moon" : "sun")}${themeLbl}</button>
+    <button class="stgm-pill" style="--c:var(--warning)" data-stgm-go="look">${mci("scale")}<b>${sfa(p.font_scale)}٪</b></button>
+    <button class="stgm-pill" style="--c:var(--danger)" data-stgm-go="alerts">${mci("alarm")}${sfa(p.deadline_warn_hours)} ساعت</button>`;
+}
+function stgmPills() {
+  const box = document.getElementById("stgm-pills");
+  if (box) box.innerHTML = stgmPillsHtml();
+  stgmHeaderSync();
+}
+
+/* ---- ناوبری درون‌صفحه ---- */
+function stgmNavRow() {
+  if (StgM.view === "root") return "";
+  return `<div class="stgm-nav">
+    <button type="button" class="stgm-back" data-stgm-go="root">${mci("arrow")} بازگشت</button>
+    <span class="stgm-crumb">تنظیمات / <b>${sesc(STGM_TITLE[StgM.view] || "")}</b></span>
+    <span class="stg-savestate is-ok" id="stg-pref-state">همهٔ ترجیحات ذخیره شده</span>
+  </div>`;
+}
+
+/* ---- ردیف هشدار موبایل ---- */
+function stgmAlertRows() {
+  const win = (parseInt(Stg.prefs.deadline_warn_hours) || 48) * 3600e3, now = Date.now();
+  const ts = (a) => Date.parse(String(a.deadline).replace(" ", "T"));
+  const list = (Stg.assigns || []).filter((a) => {
+    if (a.is_done || !a.deadline) return false;
+    const t = ts(a);
+    return !Number.isNaN(t) && t - now <= win;
+  }).sort((a, b) => ts(a) - ts(b));
+  if (!list.length) return `<div class="stgm-empty">🎉 هیچ تکلیف بازی داخل این پنجره نیست</div>`;
+  const rows = list.slice(0, 20).map((a) => {
+    const left = ts(a) - now, over = left < 0;
+    const h = Math.floor(Math.abs(left) / 3600e3), d = Math.floor(h / 24);
+    const span = d ? `${sfa(d)} روز و ${sfa(h % 24)} ساعت` : `${sfa(h)} ساعت`;
+    return `<a class="stgm-arow ${over ? "is-over" : ""}" href="#/assignments">
+      <span class="stgm-aico">${mci(over ? "alarm" : "list-checks")}</span>
+      <span class="stgm-abody"><b>${sesc(a.title)}</b><small>${sesc(a.course_name || "درس نامشخص")}</small></span>
+      <span class="stgm-aleft">${span}<br>${over ? "گذشته" : "مانده"}</span>
+    </a>`;
+  }).join("");
+  return `<div class="stgm-alist">${rows}</div>${list.length > 20 ? `<p class="stgm-more">و ${sfa(list.length - 20)} مورد دیگر…</p>` : ""}`;
+}
+
+/* ---- ریشه ---- */
+function stgmRoot() {
+  const st = Stg.status || {}, p = Stg.prefs;
+  const name = st.full_name || st.username || "کاربر مهمان";
+  const role = st.role === "admin" ? "ادمین" : "دانشجو";
+  const mode = stgThemeMode(), resolved = document.body.dataset.theme === "dark" ? "dark" : "light";
+  const themeCur = mode === "system" ? "system" : resolved;
+  const on = Object.keys(STG_PHASES).filter((k) => stgOn(Stg.sync[k])).length;
+  const warn = (parseInt(p.deadline_warn_hours) || 48) * 3600e3, now = Date.now();
+  const inWin = (Stg.assigns || []).filter((a) => {
+    if (a.is_done || !a.deadline) return false;
+    const t = Date.parse(String(a.deadline).replace(" ", "T"));
+    return !Number.isNaN(t) && t - now <= warn;
+  }).length;
+  const sessN = Stg.sessions.length;
+  const qc = Qconn.data || { configured: false };
+
+  return `<button type="button" class="stgm-profile" data-stgm-go="account">
+      <span class="stgm-ava">${sesc(String(name).trim().charAt(0) || "؟")}</span>
+      <span class="stgm-ptxt"><b>${sesc(name)}</b>
+        <small>${role} · ${st.lms_logged_in ? "متصل به LMS" : "وارد نشده"}${st.quera_logged_in ? " · کوئرا فعال" : ""}</small></span>
+      <span class="stg-savestate is-ok" id="stg-pref-state">ذخیره شده</span></button>
+    <div class="stgm-pills" id="stgm-pills">${stgmPillsHtml()}</div>
+    <div class="stgm-search">${mci("search")}
+      <input id="stgm-q" type="search" placeholder="جستجو در تنظیمات…" value="${sesc(StgM.q)}" aria-label="جستجو در تنظیمات" autocomplete="off"></div>
+
+    ${stgmGroup("همگام‌سازی",
+      stgmNav("phases", "refresh", "--primary", "فازهای همگام‌سازی", "چه چیزهایی خوانده شوند", "", `${sfa(on)}/${sfa(Object.keys(STG_PHASES).length)}`, on === Object.keys(STG_PHASES).length ? "is-ok" : "is-mute")
+      + stgmSwitchRow("auto_sync", "zap", "--accent", "اجرای خودکار هنگام ورود", "اگر داده کهنه باشد یک‌بار همگام می‌شود", stgOn(p.auto_sync))
+      + stgmNav("sync", "clock", "--primary", "کهنگی داده و صفحهٔ شروع", "تنظیم بازه و صفحهٔ پیش‌فرض", stgOn(p.auto_sync) ? `${sfa(p.auto_sync_hours)} ساعت` : "خاموش")
+      + stgmActRow("run-sync", "refresh", "--primary", "همگام‌سازی الآن", "اجرای دستی همین لحظه"))}
+
+    ${stgmGroup("ظاهر و رفتار",
+      stgmSegRow("theme", "palette", "--info", "پوسته", [["light", "روشن", "sun"], ["dark", "تیره", "moon"], ["system", "سیستم", "monitor"]], themeCur)
+      + stgmRangeRow("stg-scale", "scale", "--info", "اندازهٔ متن و چیدمان", "stg-scale-val", `${sfa(p.font_scale)}٪`, 90, 115, 1, p.font_scale, ["۹۰٪", "۱۰۰٪", "۱۱۵٪"])
+      + stgmSegRow("density", "layers", "--info", "تراکم چیدمان", [["cozy", "راحت", ""], ["compact", "فشرده", ""]], p.density)
+      + stgmSwitchRow("reduce_motion", "accessibility", "--info", "کاهش حرکت", "انیمیشن‌ها و گذارها خاموش می‌شوند", stgOn(p.reduce_motion))
+      + stgmNav("presets", "star", "--info", "پیش‌تنظیم‌ها", "متعادل، کم‌مصرف، تمرکز روی مهلت…"))}
+
+    ${stgmGroup("هشدارها",
+      stgmRangeRow("stg-warn", "alarm", "--warning", "پنجرهٔ هشدار مهلت", "stg-warn-val", `${sfa(p.deadline_warn_hours)} ساعت`, 6, 168, 6, p.deadline_warn_hours, ["۶ ساعت", "۳ روز", "۷ روز"])
+      + stgmSwitchRow("nav_badges", "bell", "--warning", "شمارنده‌های ناوبری", "تکالیف باز و پیام‌های خوانده‌نشده", stgOn(p.nav_badges))
+      + stgmNav("alerts", "list-checks", "--warning", "تکالیف داخل این پنجره", "چه چیزی الان هشدار می‌گیرد", "", Stg.assigns ? sfa(inWin) : "…", inWin ? "" : "is-ok"))}
+
+    ${stgmGroup("حساب و نشست‌ها",
+      stgmNav("account", "lock", "--accent", "حساب من", "مشخصات و وضعیت اتصال")
+      + stgmNav("sessions", "smartphone", "--accent", "نشست‌های فعال", "دستگاه‌هایی که وارد شده‌اند", "", sessN ? sfa(sessN) : "", sessN ? "is-mute" : "")
+      + stgmLinkRow("/api/account/export", "download", "--accent", "خروجی دادهٔ من", "دانلود JSON کامل", "uimate-my-data.json")
+      + stgmActRow("revoke-all", "x", "--warning", "خروج از همهٔ دستگاه‌ها", "همهٔ نشست‌ها باطل می‌شوند")
+      + stgmActRow("del-account", "alert", "--danger", "حذف کامل حساب", "برگشت‌پذیر نیست", true))}
+
+    ${stgmGroup("کوئرا",
+      stgmNav("quera", "code", "--primary", "اتصال کوئرا", "کوکی نشست یا نام کاربری و رمز", "", qc.configured ? "✓" : "!", qc.configured ? "is-ok" : "")
+      + `<button type="button" class="stgm-row" style="--c:var(--primary)" data-qc="test" ${stgmS("اجرای تست همگام‌سازی کوئرا")}>
+          ${stgmIco("refresh", "--primary")}${stgmTxt(Qconn.busy ? "در حال تست…" : "اجرای تست همگام‌سازی", "فقط داده‌های کوئرا را می‌خواند")}${stgmChev()}</button>`)}
+
+    ${stgmGroup("تشخیص و نگهداری",
+      stgmNav("diag", "stethoscope", "--info", "سلامت سرویس", "API، همگام‌سازی، کش و زمان پاسخ")
+      + stgmActRow("copy-debug", "clipboard", "--info", "کپی اطلاعات دیباگ", "برای ارسال به پشتیبانی")
+      + stgmActRow("clear-views", "broom", "--warning", "پاک کردن نماهای ذخیره‌شده", "دادهٔ درسی دست‌نخورده می‌ماند")
+      + stgmActRow("reset-cache", "refresh", "--primary", "بازنشانی کش و بارگذاری مجدد", "فایل‌های استاتیک دوباره دانلود می‌شوند"))}
+
+    <div class="stgm-empty hidden" id="stgm-empty">تنظیمی با این عبارت پیدا نشد.</div>`;
+}
+
+/* ---- نماهای جزئیات ---- */
+function stgmDetail(v) {
+  const p = Stg.prefs;
+  if (v === "phases") {
+    const dirty = stgDirtySync();
+    return `${stgmGroup("فازها را روشن یا خاموش کن",
+      Stg.order.map((k) => {
+        const m = STG_PHASES[k], on = !!Stg.sync[k], d = on !== !!Stg.savedSync[k];
+        return `<div class="stgm-row ${on ? "" : "is-off"}" ${stgmS(m.label, m.desc)}>
+          ${stgmIco(m.icon, on ? "--primary" : "--muted")}
+          <span class="stgm-txt"><b>${sesc(m.label)}${d ? ' <span class="badge badge-warn">ذخیره‌نشده</span>' : ""}</b><small>${sesc(m.desc)}</small></span>
+          <span class="stgm-ord"><button data-stg="up" data-k="${k}" aria-label="بالا">▲</button><button data-stg="down" data-k="${k}" aria-label="پایین">▼</button></span>
+          <label class="switch"><input type="checkbox" data-stg-phase="${k}" ${on ? "checked" : ""} aria-label="${sesc(m.label)}"><span class="slider"></span></label></div>`;
+      }).join(""))}
+      <div class="stgm-actions"><button class="btn btn-ghost btn-sm" data-stg="all-on">همه روشن</button>
+        <button class="btn btn-ghost btn-sm" data-stg="all-off">همه خاموش</button></div>
+      ${dirty.length ? `<div class="stgm-save"><span>${sfa(dirty.length)} تغییر ذخیره‌نشده</span>
+        <button class="btn btn-ghost btn-sm" data-stg="sync-reset">بازگردانی</button>
+        <button class="btn btn-primary btn-sm" data-stg="sync-save">ذخیره تغییرات</button></div>` : ""}`;
+  }
+  if (v === "sync") {
+    return `${stgmGroup("اجرای خودکار",
+      stgmSwitchRow("auto_sync", "zap", "--accent", "اجرای خودکار هنگام ورود", "اگر داده‌ها کهنه باشند یک‌بار همگام‌سازی می‌زند", stgOn(p.auto_sync))
+      + stgmRangeRow("stg-hours", "clock", "--primary", "بیشینهٔ کهنگی داده", "stg-hours-val", `${sfa(p.auto_sync_hours)} ساعت`, 1, 48, 1, p.auto_sync_hours, ["۱ ساعت", "۲۴ ساعت", "۴۸ ساعت"], !stgOn(p.auto_sync))
+      + stgmSelectRow("default_page", "grid", "--info", "صفحهٔ پیش‌فرض هنگام باز کردن", STG_PAGE_OPTS, p.default_page))}
+      <div class="stgm-actions"><button class="btn btn-primary btn-sm" data-stg="run-sync">همگام‌سازی الآن</button></div>`;
+  }
+  if (v === "presets") {
+    return `<div class="stgm-note">پیش‌تنظیم چند ترجیح را یک‌جا اعمال می‌کند و بلافاصله قابل برگرداندن است.</div>
+      <div class="stgm-body"><div class="stg-presets">
+        ${STG_PRESETS.map((pr) => `<button class="stg-preset" data-stg="preset" data-id="${pr.id}">
+          <span class="stg-preset-ico">${mci(pr.icon)}</span><b>${sesc(pr.name)}</b><small>${sesc(pr.desc)}</small></button>`).join("")}
+        ${Stg.presets.map((pr, i) => `<div class="stg-preset is-custom">
+          <button class="stg-preset-hit" data-stg="preset-custom" data-i="${i}">
+            <span class="stg-preset-ico">${mci("star")}</span><b>${sesc(pr.name)}</b><small>پیش‌تنظیم شخصی</small></button>
+          <button class="stg-x-mini" data-stg="preset-del" data-i="${i}" aria-label="حذف">✕</button></div>`).join("")}
+      </div></div>
+      <div class="stgm-actions"><button class="btn btn-primary btn-sm" data-stg="preset-save">ذخیرهٔ وضعیت فعلی</button>
+        <button class="btn btn-ghost btn-sm" data-stg="prefs-reset">بازگردانی پیش‌فرض</button>
+        <button class="btn btn-ghost btn-sm" data-stg="prefs-export">خروجی</button></div>`;
+  }
+  if (v === "look") {
+    const mode = stgThemeMode(), resolved = document.body.dataset.theme === "dark" ? "dark" : "light";
+    return `${stgmGroup("پوسته و خوانایی",
+      stgmSegRow("theme", "palette", "--info", "پوسته", [["light", "روشن", "sun"], ["dark", "تیره", "moon"], ["system", "سیستم", "monitor"]], mode === "system" ? "system" : resolved)
+      + stgmRangeRow("stg-scale", "scale", "--info", "اندازهٔ متن و چیدمان", "stg-scale-val", `${sfa(p.font_scale)}٪`, 90, 115, 1, p.font_scale, ["۹۰٪", "۱۰۰٪", "۱۱۵٪"])
+      + stgmSegRow("density", "layers", "--info", "تراکم چیدمان", [["cozy", "راحت", ""], ["compact", "فشرده", ""]], p.density)
+      + stgmSwitchRow("reduce_motion", "accessibility", "--info", "کاهش حرکت", "انیمیشن‌ها و گذارها خاموش می‌شوند", stgOn(p.reduce_motion)))}
+      <div class="stgm-note">تغییرات بلافاصله روی همین صفحه اعمال می‌شوند.</div>
+      <div class="stgm-actions"><button class="btn btn-ghost btn-sm" data-stgm-go="presets">پیش‌تنظیم‌ها</button></div>`;
+  }
+  if (v === "alerts") {
+    return `${stgmGroup("پنجرهٔ هشدار",
+      stgmRangeRow("stg-warn", "alarm", "--warning", "چند ساعت قبل از مهلت هشدار بدهم؟", "stg-warn-val", `${sfa(p.deadline_warn_hours)} ساعت`, 6, 168, 6, p.deadline_warn_hours, ["۶ ساعت", "۳ روز", "۷ روز"])
+      + stgmSwitchRow("nav_badges", "bell", "--warning", "شمارنده‌های ناوبری", "تعداد تکالیف باز و پیام‌های خوانده‌نشده", stgOn(p.nav_badges)))}
+      <div class="stgm-note">تکالیفی که مهلتشان داخل این پنجره است، پایین فهرست می‌شوند.</div>
+      <div class="stgm-body" id="stg-alert-list">${Stg.assigns ? stgmAlertRows() : '<div class="stgm-empty">در حال خواندن تکالیف…</div>'}</div>
+      <div class="stgm-actions"><button class="btn btn-ghost btn-sm" data-stgm="alerts-reload">↻ تازه‌سازی</button>
+        <a class="btn btn-primary btn-sm" href="#/assignments">رفتن به تکالیف</a></div>`;
+  }
+  if (v === "account") {
+    const st = Stg.status || {};
+    return `<div class="stgm-body"><div class="stg-kv">
+        <div><span>نام</span><b>${sesc(st.full_name || "—")}</b></div>
+        <div><span>شماره دانشجویی</span><b dir="ltr">${sesc(st.username || "—")}</b></div>
+        <div><span>نقش</span><b>${st.role === "admin" ? "ادمین" : "کاربر"}</b></div>
+        <div><span>کوئرا</span><b>${st.quera_logged_in ? "ذخیره شده" : "تنظیم نشده"}</b></div>
+        <div><span>نشست LMS</span><b>${st.lms_session_live ? "زنده" : "نیاز به ورود مجدد"}</b></div>
+      </div></div>
+      ${stgmGroup("اقدام‌ها",
+        stgmActRow("relogin", "refresh", "--primary", "تغییر حساب / ورود مجدد", "حساب دیگری را وارد کن")
+        + stgmLinkRow("/api/account/export", "download", "--accent", "خروجی دادهٔ من (JSON)", "همهٔ دادهٔ قابل خروجی", "uimate-my-data.json")
+        + stgmNav("sessions", "smartphone", "--accent", "نشست‌های فعال", "مدیریت دستگاه‌ها"))}
+      <div class="stgm-note">رمز LMS رمزنگاری‌شده روی سرور می‌ماند و در خروجی داده هرگز گنجانده نمی‌شود.</div>
+      ${stgmGroup("منطقهٔ خطر", stgmActRow("del-account", "alert", "--danger", "حذف کامل حساب", "همهٔ داده برای همیشه پاک می‌شود", true))}`;
+  }
+  if (v === "sessions") {
+    return `<div class="stgm-toolbar">
+        <div class="search-box"><span class="search-ico">${ICON_SEARCH}</span>
+          <input id="stg-sq" type="search" value="${sesc(Stg.sq)}" placeholder="جستجو در دستگاه یا مرورگر…" aria-label="جستجوی نشست"></div>
+        <select class="input" id="stg-ssort" aria-label="مرتب‌سازی نشست‌ها">
+          <option value="new" ${Stg.ssort === "new" ? "selected" : ""}>جدیدترین</option>
+          <option value="old" ${Stg.ssort === "old" ? "selected" : ""}>قدیمی‌ترین</option>
+          <option value="device" ${Stg.ssort === "device" ? "selected" : ""}>بر اساس دستگاه</option></select>
+      </div>
+      <div class="stgm-body" id="stg-sess">${stgSessRows()}</div>
+      <div class="stgm-actions"><button class="btn btn-ghost btn-sm" data-stg="sess-reload">↻ تازه‌سازی</button>
+        <button class="btn btn-soft btn-sm" data-stg="revoke-all">خروج از همهٔ دستگاه‌ها</button></div>`;
+  }
+  if (v === "quera") {
+    if (!Qconn.loaded) qcLoad().then(() => { if (stgmOn()) stgmPaint(); });
+    const d = Qconn.data || { configured: false, username: "" };
+    return `<div class="stgm-body"><div class="stg-kv">
+        <div><span>وضعیت</span><b>${d.configured ? "اعتبارنامه ذخیره شده" : "چیزی ذخیره نشده"}</b></div>
+        <div><span>نام کاربری</span><b dir="ltr">${sesc(d.username || "—")}</b></div>
+      </div></div>
+      <div class="stgm-note">کوئرا برای ورود کپچا دارد؛ مطمئن‌ترین راه کوکی نشست مرورگر است.</div>
+      <div class="stgm-seg" role="group" aria-label="روش اتصال">
+        <button type="button" class="${Qconn.mode === "cookie" ? "on" : ""}" data-qc="mode" data-v="cookie">کوکی نشست</button>
+        <button type="button" class="${Qconn.mode === "creds" ? "on" : ""}" data-qc="mode" data-v="creds">نام کاربری و رمز</button>
+      </div>
+      <div class="stgm-body">${qcFormHtml()}</div>
+      ${stgmGroup("تست", `<button type="button" class="stgm-row" style="--c:var(--primary)" data-qc="test">
+        ${stgmIco("refresh", "--primary")}${stgmTxt(Qconn.busy ? "در حال تست…" : "اجرای تست همگام‌سازی", "بدون خروج از این صفحه")}${stgmChev()}</button>`)}
+      <div class="stgm-body" id="qc-result">${qcResultHtml()}</div>`;
+  }
+  if (v === "diag") {
+    return `<div class="stgm-actions"><button class="btn btn-primary btn-sm" data-stg="diag-run" ${Stg.diagRunning ? "disabled" : ""}>${Stg.diagRunning ? "در حال بررسی…" : "اجرای بررسی سلامت"}</button></div>
+      <div class="stgm-body">${Stg.diag ? stgDiagRows() : '<div class="stgm-empty">برای دیدن وضعیت API، همگام‌سازی و کش، «اجرای بررسی» را بزن.</div>'}</div>
+      ${stgmGroup("حافظه", `<div class="stgm-row">${stgmIco("archive", "--info")}${stgmTxt("کش برنامه", "فایل‌های استاتیک سرویس‌ورکر")}<span class="stgm-val" id="stg-cache">—</span></div>
+        <div class="stgm-row">${stgmIco("database", "--info")}${stgmTxt("حافظهٔ محلی مرورگر", "ترجیحات و نماهای ذخیره‌شده")}<span class="stgm-val" id="stg-ls">—</span></div>`)}
+      ${stgmGroup("نگهداری",
+        stgmActRow("copy-debug", "clipboard", "--info", "کپی اطلاعات دیباگ", "برای پشتیبانی بفرست")
+        + stgmActRow("clear-views", "broom", "--warning", "پاک کردن نماهای ذخیره‌شده", "دادهٔ درسی پاک نمی‌شود")
+        + stgmActRow("reset-cache", "refresh", "--primary", "بازنشانی کش و بارگذاری مجدد", "فایل‌ها دوباره دانلود می‌شوند"))}`;
+  }
+  return "";
+}
+
+function stgmPaint() {
+  const root = document.getElementById("stgm"); if (!root) return;
+  Stg.tab = STGM_TAB[StgM.view] || Stg.tab;
+  root.innerHTML = stgmNavRow() + (StgM.view === "root" ? stgmRoot() : stgmDetail(StgM.view));
+  stgmFilter();
+  stgPaintPrefState();
+  stgmHeaderSync();
+  if (StgM.view === "diag") stgPaintStorage();
+  if (typeof window.lqSelRefresh === "function") window.lqSelRefresh();
+}
+
+function stgmFilter() {
+  const root = document.getElementById("stgm"); if (!root) return;
+  const q = StgM.q.trim().toLowerCase();
+  let any = 0;
+  root.querySelectorAll(".stgm-group").forEach((g) => {
+    let n = 0;
+    g.querySelectorAll(".stgm-row").forEach((r) => {
+      const hit = !q || (r.dataset.s || "").includes(q);
+      r.classList.toggle("hidden", !hit);
+      if (hit) n++;
+    });
+    g.classList.toggle("hidden", !!q && !n);
+    any += n;
+  });
+  const empty = document.getElementById("stgm-empty");
+  if (empty) empty.classList.toggle("hidden", !q || any > 0);
+  const prof = root.querySelector(".stgm-profile"), pills = document.getElementById("stgm-pills");
+  if (prof) prof.classList.toggle("hidden", !!q);
+  if (pills) pills.classList.toggle("hidden", !!q);
+}
+
+function stgmGo(view) {
+  StgM.view = STGM_TITLE[view] ? view : "root";
+  StgM.q = "";
+  stgmPaint();
+  window.scrollTo({ top: 0, behavior: "auto" });
+  if (StgM.view === "sessions" && !Stg.sessions.length) stgLoadSessions().then(() => { if (stgmOn()) stgmPaint(); });
+  if (StgM.view === "alerts" && !Stg.assigns) stgLoadAssigns().then(() => { if (stgmOn()) stgmPaint(); });
+}
+
+function stgmShell() {
+  StgM.view = "root"; StgM.q = "";
+  contentEl.innerHTML = `<div class="stgm" id="stgm"></div>`;
+  stgmPaint();
+  stgmWire();
+  stgmHeaderWatch();
+  stgLoadAssigns().then(() => { if (stgmOn()) stgmPaint(); });
+  stgLoadSessions().then(() => { if (stgmOn()) stgmPaint(); });
+  if (!Qconn.loaded) qcLoad().then(() => { if (stgmOn()) stgmPaint(); });
+}
+
+function stgmWire() {
+  if (StgM.wired) return; StgM.wired = true;
+
+  document.addEventListener("click", (e) => {
+    if (!stgmOn() || typeof currentRoute !== "function" || currentRoute() !== "settings") return;
+    if (StgM.view !== "root" && e.target.closest(".mhdr-id")) {
+      e.preventDefault(); e.stopImmediatePropagation(); stgmGo("root");
+    }
+  }, true);
+
+  document.addEventListener("click", (e) => {
+    if (!stgmOn()) return;
+    const go = e.target.closest("[data-stgm-go]");
+    if (go) { e.preventDefault(); stgmGo(go.dataset.stgmGo); return; }
+    if (e.target.closest("[data-stgm='alerts-reload']")) {
+      Stg.assigns = null; stgmPaint();
+      stgLoadAssigns().then(() => { if (stgmOn()) stgmPaint(); });
+      return;
+    }
+    if (e.target.closest("#stgm [data-stg], #stgm [data-qc]")) setTimeout(stgmPills, 60);
+  });
+
+  document.addEventListener("input", (e) => {
+    if (!stgmOn()) return;
+    if (e.target.id === "stgm-q") { StgM.q = e.target.value; stgmFilter(); }
+    if (["stg-scale", "stg-hours", "stg-warn"].includes(e.target.id)) stgmPills();
+    if (e.target.id === "stg-warn") {
+      const box = document.getElementById("stg-alert-list");
+      if (box && Stg.assigns) box.innerHTML = stgmAlertRows();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!stgmOn() || e.key !== "Escape") return;
+    if (!document.getElementById("stgm")) return;
+    if (Stg.layers.length || (typeof LqSel !== "undefined" && LqSel.open)) return;
+    if (StgM.view !== "root") { e.preventDefault(); stgmGo("root"); }
+  });
+
+  window.addEventListener("hashchange", () => {
+    if (typeof currentRoute === "function" && currentRoute() !== "settings") { StgM.view = "root"; StgM.q = ""; }
+    else setTimeout(stgmHeaderSync, 80);
+  });
+
+  const mq = window.matchMedia("(max-width: 900px)");
+  const onMq = () => { if (typeof currentRoute === "function" && currentRoute() === "settings") renderSettings(); };
+  mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
 }
 function stgPaintBulk() {
   const box = document.getElementById("stg-bulk"); if (!box) return;
@@ -8837,6 +10359,7 @@ function calCell(jdn, { out = false, name = "", compact = false } = {}) {
   </div>`;
 }
 function calPaintGrid() {
+  if (cal3Mobile()) return calMGrid();
   const box = document.getElementById("cal-grid"); if (!box) return;
   if (Cal.view === "agenda") {
     const list = calVisible().filter((i) => i.jdn >= Cal.sel).slice(0, Cal.agendaLimit);
@@ -8890,6 +10413,7 @@ function calRow(it) {
     </div></div>`;
 }
 function calPaintDay() {
+  if (cal3Mobile()) return calMDay();
   const box = document.getElementById("cal-day"); if (!box) return;
   if (Cal.view === "agenda") { box.innerHTML = ""; return; }
   const list = calOn(Cal.sel);
@@ -9126,6 +10650,7 @@ function cal3PaintMini() {
 
 /* ---- چیدمان جدید ---- */
 renderCalendar = function () {
+  if (cal3Mobile()) return calMRender();
   const now = new Date();
   Cal.today = g2d(now.getFullYear(), now.getMonth() + 1, now.getDate());
   if (Cal.sel === null) Cal.sel = Cal.today;
@@ -9278,8 +10803,252 @@ calOpenForm = function ({ dateStr = "", item = null } = {}) {
 };
 
 /* ---- وایر اضافی: آمار، درس، mini، drag، اسکرول موبایل ---- */
+/* ---- Calendar Mobile v4 ---- */
+const CALM_WD = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
+const CalM = { open: null, lp: null, lx: 0, ly: 0, sup: false };
+
+function calMRow(it) {
+  const m = calMeta(it.type), ms = cal3Ms(it), urg = cal3Urgency(ms);
+  const u = it.url ? (it.url.startsWith("http") ? it.url : proxyUrl(it.url)) : "";
+  return `<article class="calm-row ${m.cls} ${urg} ${it.done ? "is-done" : ""}" data-cal-row="${cesc(it.uid)}">
+    <span class="calm-rico">${m.icon}</span>
+    <button class="calm-rbody" data-cal="item" data-uid="${cesc(it.uid)}">
+      <b>${cesc(it.title)}</b>
+      <span class="calm-rmeta">
+        ${it.time ? `<em>${cfa(it.time)}</em>` : ""}
+        ${ms != null && !it.done ? `<em class="calm-rel ${urg}">${cal3Rel(ms)}</em>` : ""}
+        ${it.course ? `<em>${cesc(it.course)}</em>` : ""}
+        ${it.done ? `<em class="calm-done">انجام شده</em>` : ""}
+      </span>
+    </button>
+    <div class="calm-racts">
+      ${u ? `<a class="calm-ra" href="${cesc(u)}" target="_blank" rel="noopener noreferrer" aria-label="باز کردن">↗</a>` : ""}
+      ${it.kind === "assign" ? `<button class="calm-ra" data-cal="toggle" data-uid="${cesc(it.uid)}" aria-label="${it.done ? "لغو انجام" : "انجام شد"}">${it.done ? "↩" : "✓"}</button>` : ""}
+    </div>
+  </article>`;
+}
+
+function calMActive() {
+  const box = document.getElementById("cal-mactive"); if (!box) return;
+  const chips = [];
+  if (Cal.q.trim()) chips.push(["q", "«" + Cal.q.trim() + "»"]);
+  if (Cal3.course !== "all") {
+    const c = (Cal.courses || []).find((x) => String(x.id) === String(Cal3.course));
+    chips.push(["course", c ? c.name : "درس"]);
+  }
+  [...Cal.types].forEach((t) => chips.push(["type:" + t, calMeta(t).label]));
+  if (Cal3.soon) chips.push(["soon", "۴۸ ساعت آینده"]);
+  if (Cal.hideDone) chips.push(["done", "بدون انجام‌شده"]);
+  box.innerHTML = chips.length
+    ? chips.map(([k, l]) => `<button class="cal-mchip" data-calm="clear" data-k="${cesc(k)}">${cesc(l)}<i>✕</i></button>`).join("")
+      + `<button class="cal-mchip is-clear" data-calm="reset">پاک کردن همه</button>`
+    : "";
+  box.classList.toggle("hidden", !chips.length);
+  const n = document.getElementById("cal-mfn");
+  if (n) { n.textContent = cfa(chips.length); n.classList.toggle("hidden", !chips.length); }
+  const fb = document.querySelector(".cal-mfb");
+  if (fb) fb.classList.toggle("is-on", chips.length > 0);
+}
+
+function calMGrid() {
+  const box = document.getElementById("cal-grid"); if (!box) return;
+  if (Cal.view === "agenda") {
+    const all = calVisible().filter((i) => i.jdn >= Cal.sel);
+    const list = all.slice(0, Cal.agendaLimit);
+    if (!list.length) {
+      box.innerHTML = `<div class="calm-empty big"><span>${mci("calendar")}</span><b>از این روز به بعد موردی نیست</b>
+        <small>فیلترها را بردار یا روز دیگری را انتخاب کن</small></div>`;
+    } else {
+      const groups = [];
+      list.forEach((i) => {
+        const g = groups[groups.length - 1];
+        if (g && g.jdn === i.jdn) g.items.push(i); else groups.push({ jdn: i.jdn, items: [i] });
+      });
+      box.innerHTML = `<div class="calm-agenda">${groups.map((g) => `
+        <section class="calm-agday">
+          <button class="calm-aghead" data-cal="day" data-jdn="${g.jdn}">
+            <b>${CAL_WD[jWeekday(g.jdn)]}</b><span>${cJLabel(g.jdn)}</span>
+            ${g.jdn === Cal.today ? '<i class="calm-today">امروز</i>' : ""}
+            <em>${cfa(g.items.length)}</em>
+          </button>
+          <div class="calm-list">${g.items.map(calMRow).join("")}</div>
+        </section>`).join("")}</div>
+        ${all.length > Cal.agendaLimit ? `<button class="lq-btn lq-sm calm-more" data-cal="more">نمایش بیشتر</button>` : ""}`;
+    }
+    calMActive(); return;
+  }
+  if (Cal.view === "month") {
+    const j = cj(Cal.anchor), first = j2d(j.jy, j.jm, 1), start = first - jWeekday(first);
+    const cells = Math.ceil((jWeekday(first) + jMonthLen(j.jy, j.jm)) / 7) * 7;
+    let html = `<div class="cal-weekdays">${CALM_WD.map((w) => `<span>${w}</span>`).join("")}</div><div class="cal-monthgrid">`;
+    for (let i = 0; i < cells; i++) { const jdn = start + i; html += calCell(jdn, { out: cj(jdn).jm !== j.jm, compact: true }); }
+    box.innerHTML = html + "</div>";
+    calMActive(); return;
+  }
+  const s = Cal.anchor - jWeekday(Cal.anchor);
+  box.innerHTML = `<div class="cal-weekgrid">${Array.from({ length: 7 }, (_, i) => calCell(s + i, { name: CALM_WD[i] })).join("")}</div>`;
+  calMActive();
+}
+
+function calMDay() {
+  const box = document.getElementById("cal-day"); if (!box) return;
+  if (Cal.view === "agenda") { box.innerHTML = ""; return; }
+  const list = calOn(Cal.sel), j = cj(Cal.sel), isT = Cal.sel === Cal.today;
+  box.innerHTML = `<section class="card cal-daypanel">
+    <header class="calm-dayhead">
+      <div class="calm-daynum"><b>${cfa(j.jd)}</b><small>${J_MONTHS[j.jm - 1]}</small></div>
+      <div class="calm-daytt">
+        <b>${CAL_WD[jWeekday(Cal.sel)]}${isT ? ' <i class="calm-today">امروز</i>' : ""}</b>
+        <small>${cfa(list.length)} مورد · ${cfa(j.jy)}</small>
+      </div>
+      <button class="calm-daygo" data-cal="daydrawer" data-jdn="${Cal.sel}" aria-label="جزئیات کامل روز">${mci("layers")}</button>
+    </header>
+    ${list.length
+      ? `<div class="calm-list">${list.map(calMRow).join("")}</div>`
+      : `<div class="calm-empty"><span>${mci("calendar")}</span><b>این روز خالی است</b>
+         <small>با دکمهٔ + رویداد یا نگه‌داشتن روی هر روز، یک رویداد بساز</small></div>`}
+  </section>`;
+}
+
+function calMClose() {
+  const w = CalM.open; if (!w) return; CalM.open = null;
+  const host = document.getElementById("cal-mfilters"), f = w.querySelector(".cal-filters");
+  if (host && f) host.appendChild(f);
+  w.classList.add("is-leaving");
+  setTimeout(() => w.remove(), 320);
+  document.body.classList.remove("calm-locked");
+}
+
+function calMSheet() {
+  calMClose();
+  const host = document.getElementById("cal-mfilters"), f = host && host.querySelector(".cal-filters");
+  if (!f) return;
+  const w = document.createElement("div");
+  w.className = "calm-layer";
+  w.innerHTML = `<div class="calm-scrim"></div>
+    <div class="calm-sheet" role="dialog" aria-modal="true" aria-label="فیلترهای تقویم">
+      <i class="calm-grip"></i>
+      <div class="calm-shead"><b>فیلترها و جستجو</b><button class="calm-x" type="button" aria-label="بستن">✕</button></div>
+      <div class="calm-sbody"></div>
+      <div class="calm-sfoot">
+        <button class="lq-btn lq-sm" data-calm="reset">پاک کردن همه</button>
+        <button class="lq-btn lq-sm is-on" data-calm="done">نمایش نتیجه</button>
+      </div>
+    </div>`;
+  document.body.appendChild(w);
+  document.body.classList.add("calm-locked");
+  w.querySelector(".calm-sbody").appendChild(f);
+  w.querySelector(".calm-scrim").addEventListener("click", calMClose);
+  w.querySelector(".calm-x").addEventListener("click", calMClose);
+  const sheet = w.querySelector(".calm-sheet");
+  let sy = 0, dy = 0, drag = false;
+  [w.querySelector(".calm-grip"), w.querySelector(".calm-shead")].forEach((h) => {
+    h.addEventListener("pointerdown", (e) => { drag = true; sy = e.clientY; dy = 0; sheet.style.transition = "none"; try { h.setPointerCapture(e.pointerId); } catch (_) {} });
+    h.addEventListener("pointermove", (e) => { if (!drag) return; dy = Math.max(0, e.clientY - sy); sheet.style.transform = `translateY(${dy}px)`; });
+    const up = () => { if (!drag) return; drag = false; sheet.style.transition = ""; sheet.style.transform = ""; if (dy > 90) calMClose(); };
+    h.addEventListener("pointerup", up);
+    h.addEventListener("pointercancel", up);
+  });
+  requestAnimationFrame(() => w.classList.add("is-open"));
+  CalM.open = w;
+}
+
+function calMReset() {
+  Cal.q = ""; Cal.types.clear(); Cal3.course = "all"; Cal3.soon = false; Cal.hideDone = false;
+  localStorage.setItem("cal:types", "[]");
+  localStorage.setItem("cal:hideDone", "0");
+  const q = document.getElementById("cal-q"); if (q) q.value = "";
+  const c = document.getElementById("cal3-course");
+  if (c) { c.value = "all"; c.dispatchEvent(new Event("lq-sync")); }
+  const h = document.getElementById("cal-hide-done"); if (h) h.checked = false;
+  calPaintAll();
+}
+
+function calMSwipe() {
+  const el = document.getElementById("cal-grid");
+  if (!el || el._calmSwipe) return;
+  el._calmSwipe = true;
+  let x0 = 0, y0 = 0, t0 = 0, on = false;
+  el.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { on = false; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); on = true;
+  }, { passive: true });
+  el.addEventListener("touchend", (e) => {
+    if (!on) return; on = false;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Date.now() - t0 > 700 || Math.abs(dx) < 58 || Math.abs(dy) > 44) return;
+    calShift(dx < 0 ? 1 : -1);
+    el.classList.remove("calm-sw-l", "calm-sw-r"); void el.offsetWidth;
+    el.classList.add(dx < 0 ? "calm-sw-l" : "calm-sw-r");
+    if (navigator.vibrate) { try { navigator.vibrate(6); } catch (_) {} }
+  }, { passive: true });
+}
+
+function calMIdentity() {
+  const t = document.getElementById("cal-title");
+  MHCtx.identity("تقویم", t ? t.textContent : "", "calendar", "--accent");
+}
+function calMCtx() {
+  MHCtx.set(`
+    <button type="button" class="mhx-btn" data-cal="prev" aria-label="قبلی">‹</button>
+    <button type="button" class="mhx-wide" data-cal="today">${mci("target")}<span>امروز</span></button>
+    <button type="button" class="mhx-btn" data-cal="next" aria-label="بعدی">›</button>
+    <div class="cal-viewtoggle mhx-seg" role="group" aria-label="نمای تقویم">
+      <button data-cal="view" data-v="week" aria-label="هفته"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M9 5v14M15 5v14"/></svg></button>
+      <button data-cal="view" data-v="month" aria-label="ماه"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9.5h18M8.5 9.5V21M15.5 9.5V21M3 15.5h18"/></svg></button>
+      <button data-cal="view" data-v="agenda" aria-label="لیست"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h9"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg></button>
+    </div>
+    <button type="button" class="mhx-btn" data-calm="open" aria-label="فیلترها">${mci("filter")}<b id="cal-mfn" class="hidden">۰</b></button>`);
+  calMIdentity();
+}
+function calMRender() {
+  const now = new Date();
+  Cal.today = g2d(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  if (Cal.sel === null) Cal.sel = Cal.today;
+  if (Cal.anchor === null) Cal.anchor = Cal.today;
+  contentEl.innerHTML = `<div class="cal3-skel"><div class="cal3-skel-b"></div></div>`;
+  return (async () => {
+    let ev = [], as = [], cs = [];
+    try { [ev, as, cs] = await Promise.all([api("/events"), api("/assignments"), api("/courses").catch(() => [])]); }
+    catch (e) { contentEl.innerHTML = `<div class="empty"><span class="empty-icon">❌</span>خطا در بارگذاری تقویم<small>${cesc(e.message)}</small></div>`; return; }
+    calBuild(ev, as, cs);
+    const opts = `<option value="all">همه درس‌ها</option>` + (Cal.courses || []).map((c) => `<option value="${cesc(c.id)}">${cesc(c.name)}</option>`).join("");
+    contentEl.innerHTML = `
+      <div class="cal3-layout calm">
+        <aside class="cal3-side"><div class="card cal3-mini-card" id="cal3-mini"></div></aside>
+        <div class="cal3-main">
+          <h3 class="cal-title mhx-sr" id="cal-title"></h3>
+          <div id="cal3-next"></div>
+          <div class="cal-stats" id="cal-stats"></div>
+          <div class="cal-mactive hidden" id="cal-mactive"></div>
+          <div class="fx-row cal-mfilters" id="cal-mfilters">
+            <div class="cal-filters">
+              <div class="search-box cal-search"><span class="search-ico">${ICON_SEARCH}</span>
+                <input id="cal-q" type="search" placeholder="جستجو در عنوان، توضیح یا درس…" value="${cesc(Cal.q)}" aria-label="جستجو"></div>
+              <select id="cal3-course" class="input cal3-course" aria-label="فیلتر درس">${opts}</select>
+              <div class="cal-chips" id="cal-chips"></div>
+              <label class="cal-switch"><input type="checkbox" id="cal-hide-done" ${Cal.hideDone ? "checked" : ""}><span>پنهان‌کردن انجام‌شده‌ها</span></label>
+              <a class="cal-mics" href="/api/calendar.ics" download="uimate.ics">${mci("download")} خروجی ICS برای تقویم گوشی</a>
+            </div>
+          </div>
+          <div id="cal-grid"></div>
+          <div id="cal-day"></div>
+          <div id="cal-nodate"></div>
+          <p class="cal-hint">برای رفتن به هفته یا ماه بعد، روی تقویم بکش · نگه‌داشتن روی هر روز = رویداد جدید</p>
+        </div>
+      </div>
+      <button class="cal-fab" data-cal="add" data-date="" aria-label="افزودن رویداد"><span class="cal-fab-plus">+</span><span>رویداد</span></button>`;
+    calMCtx();
+    const csel = document.getElementById("cal3-course"); if (csel) csel.value = Cal3.course;
+    calPaintAll();
+    cal3Wire();
+    calMSwipe();
+  })();
+}
+
 function cal3Wire() {
   if (Cal3.wired) return; Cal3.wired = true;
+
   document.addEventListener("click", (e) => {
     const st = e.target.closest("[data-cal3stat]");
     if (st) {
@@ -9291,22 +11060,42 @@ function cal3Wire() {
       calPaintAll(); return;
     }
     const mn = e.target.closest("[data-cal3mini]");
-    if (mn) { Cal.sel = +mn.dataset.cal3mini; Cal.anchor = Cal.sel; calPaintAll(); if (cal3Mobile()) setTimeout(() => document.getElementById("cal-day")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); return; }
+    if (mn) {
+      Cal.sel = +mn.dataset.cal3mini; Cal.anchor = Cal.sel; calPaintAll();
+      if (cal3Mobile()) setTimeout(() => document.getElementById("cal-day")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      return;
+    }
     const nav = e.target.closest("[data-cal3mininav]");
-    if (nav) { const j = cj(Cal.anchor || Cal.today); let m = j.jm + (+nav.dataset.cal3mininav), y = j.jy; if (m > 12) { m = 1; y++; } if (m < 1) { m = 12; y--; } Cal.anchor = j2d(y, m, 1); calPaintAll(); return; }
+    if (nav) {
+      const j = cj(Cal.anchor || Cal.today);
+      let m = j.jm + (+nav.dataset.cal3mininav), y = j.jy;
+      if (m > 12) { m = 1; y++; } if (m < 1) { m = 12; y--; }
+      Cal.anchor = j2d(y, m, 1); calPaintAll(); return;
+    }
     const day = e.target.closest(".cal-day");
     if (day && cal3Mobile()) setTimeout(() => document.getElementById("cal-day")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
   });
+
   document.addEventListener("change", (e) => {
     if (e.target.id === "cal3-course") { Cal3.course = e.target.value; calPaintAll(); }
   });
+
   document.addEventListener("dragstart", (e) => {
     const r = e.target.closest("[data-cal3drag]"); if (!r) return;
     Cal3.dragUid = r.dataset.cal3drag; r.classList.add("is-dragging");
     try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", Cal3.dragUid); } catch (_) {}
   });
-  document.addEventListener("dragend", () => { document.querySelectorAll(".cal3-row.is-dragging").forEach((x) => x.classList.remove("is-dragging")); document.querySelectorAll(".cal-daywrap.is-drop").forEach((x) => x.classList.remove("is-drop")); Cal3.dragUid = null; });
-  document.addEventListener("dragover", (e) => { const w = e.target.closest("[data-cal3drop]"); if (!w || !Cal3.dragUid) return; e.preventDefault(); document.querySelectorAll(".cal-daywrap.is-drop").forEach((x) => x.classList.remove("is-drop")); w.classList.add("is-drop"); });
+  document.addEventListener("dragend", () => {
+    document.querySelectorAll(".cal3-row.is-dragging").forEach((x) => x.classList.remove("is-dragging"));
+    document.querySelectorAll(".cal-daywrap.is-drop").forEach((x) => x.classList.remove("is-drop"));
+    Cal3.dragUid = null;
+  });
+  document.addEventListener("dragover", (e) => {
+    const w = e.target.closest("[data-cal3drop]"); if (!w || !Cal3.dragUid) return;
+    e.preventDefault();
+    document.querySelectorAll(".cal-daywrap.is-drop").forEach((x) => x.classList.remove("is-drop"));
+    w.classList.add("is-drop");
+  });
   document.addEventListener("drop", async (e) => {
     const w = e.target.closest("[data-cal3drop]"); if (!w || !Cal3.dragUid) return;
     e.preventDefault();
@@ -9319,9 +11108,66 @@ function cal3Wire() {
     const g = d2g(jdn);
     try {
       await api(`/events/${encodeURIComponent(it.id)}`, { method: "PATCH", body: JSON.stringify({ date: `${g.gy}-${String(g.gm).padStart(2, "0")}-${String(g.gd).padStart(2, "0")}`, time: it.time || "12:00" }) });
-      calToast("📅 رویداد جابه‌جا شد", { action: "برگردان", dur: 6000, onAction: async () => { Object.assign(it, before); calPaintAll(); try { await api(`/events/${encodeURIComponent(it.id)}`, { method: "PATCH", body: JSON.stringify({ date: before.dateStr, time: it.time || "12:00" }) }); } catch (_) {} } });
+      calToast("📅 رویداد جابه‌جا شد", { action: "برگردان", dur: 6000, onAction: async () => {
+        Object.assign(it, before); calPaintAll();
+        try { await api(`/events/${encodeURIComponent(it.id)}`, { method: "PATCH", body: JSON.stringify({ date: before.dateStr, time: it.time || "12:00" }) }); } catch (_) {}
+      }});
     } catch (err) { Object.assign(it, before); calPaintAll(); calToast("❌ " + (err.message || "جابه‌جایی ناموفق")); }
   });
+
+  /* ---- موبایل: شیت، پاک‌کردن فیلتر، نگه‌داشتن، Esc ---- */
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-calm]"); if (!el) return;
+    const act = el.dataset.calm;
+    if (act === "open") { calMSheet(); return; }
+    if (act === "done") { calMClose(); return; }
+    if (act === "reset") { calMReset(); return; }
+    if (act === "clear") {
+      const k = el.dataset.k || "";
+      if (k === "q") { Cal.q = ""; const i = document.getElementById("cal-q"); if (i) i.value = ""; }
+      else if (k === "course") { Cal3.course = "all"; const c = document.getElementById("cal3-course"); if (c) { c.value = "all"; c.dispatchEvent(new Event("lq-sync")); } }
+      else if (k === "soon") Cal3.soon = false;
+      else if (k === "done") { Cal.hideDone = false; localStorage.setItem("cal:hideDone", "0"); const h = document.getElementById("cal-hide-done"); if (h) h.checked = false; }
+      else if (k.startsWith("type:")) { Cal.types.delete(k.slice(5)); localStorage.setItem("cal:types", JSON.stringify([...Cal.types])); }
+      calPaintAll();
+    }
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    const d = e.target.closest(".cal-day");
+    if (!d || !cal3Mobile()) return;
+    CalM.lx = e.clientX; CalM.ly = e.clientY;
+    const jdn = +d.dataset.jdn;
+    clearTimeout(CalM.lp);
+    CalM.lp = setTimeout(() => {
+      CalM.lp = null; CalM.sup = true;
+      setTimeout(() => { CalM.sup = false; }, 500);
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (_) {} }
+      calOpenForm({ dateStr: cGStr(jdn) });
+    }, 520);
+  });
+  const cancelLp = () => { clearTimeout(CalM.lp); CalM.lp = null; };
+  document.addEventListener("pointerup", cancelLp);
+  document.addEventListener("pointercancel", cancelLp);
+  document.addEventListener("pointermove", (e) => {
+    if (!CalM.lp) return;
+    if (Math.abs(e.clientX - CalM.lx) + Math.abs(e.clientY - CalM.ly) > 8) cancelLp();
+  });
+  document.addEventListener("click", (e) => {
+    if (CalM.sup && e.target.closest(".cal-day")) { e.stopImmediatePropagation(); e.preventDefault(); CalM.sup = false; }
+  }, true);
+
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && CalM.open) calMClose(); });
+  window.addEventListener("resize", () => { if (CalM.open) calMClose(); }, { passive: true });
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(max-width: 900px)");
+    const onMq = () => {
+      calMClose();
+      if (typeof currentRoute === "function" && currentRoute() === "calendar") renderCalendar();
+    };
+    mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
+  }
 }
 
 /* ---- فرم افزودن/ویرایش (بدون wheel picker، بدون prompt) ---- */
@@ -11578,12 +13424,14 @@ function setPageTitle(route) {
     (route.startsWith("course/")
       ? "جزئیات درس"
       : route.startsWith("library/")
-        ? "کتابخانه"
-        : "داشبورد");
-  document.title = `${$("#page-title").textContent} · UImate`;      
+      ? "کتابخانه"
+      : "داشبورد");
+  document.title = `${$("#page-title").textContent} · UImate`;
   document.querySelectorAll(".nav-item").forEach((el) => {
     el.classList.toggle("active", el.dataset.page === page);
   });
+  document.body.classList.toggle("route-more", route === "more");
+  if (typeof mmSync === "function") mmSync();
 }
 
 function loadingSkeleton() {
@@ -12251,47 +14099,83 @@ function itemsOf(jdn) {
   for (const a of Dboard.assigns) { const p = bdParse(a.deadline); if (p && p.jdn === jdn) as.push({ a, p }); }
   return { ev, as };
 }
-function timeChip(p) {
-  if (!p.hasTime) return `<div class="dsh4-time"><b>—</b><small>تمام‌روز</small></div>`;
-  const [H, M] = p.time.split(":").map(Number), h = H % 12 || 12;
-  return `<div class="dsh4-time"><b>${bfa(`${String(h).padStart(2, "0")}:${String(M).padStart(2, "0")}`)}</b><small>${H < 12 ? "ق.ظ" : "ب.ظ"}</small></div>`;
+function timeChip(p, cap = "مهلت", state = "idle", frac = 0) {
+  const pad = (n) => String(n).padStart(2, "0");
+  const has = !!(p && (p.hasTime || p.time));
+  const parts = has ? String(p.time).split(":").map(Number) : [0, 0];
+  const hh = has ? pad(parts[0]) : "--";
+  const mm = has ? pad(parts[1]) : "--";
+  const f = Math.max(0, Math.min(100, Math.round(frac || 0)));
+  return `<div class="dsh4-time t24 is-${state}${has ? "" : " is-allday"}" title="${has ? `${hh}:${mm}` : "تمام‌روز"}">
+    <b class="t24-clock" dir="ltr"><span>${hh}</span><i>:</i><span>${mm}</span></b>
+    <small class="t24-cap">${besc(cap)}</small>
+    <span class="t24-meter"><i style="--f:${f}%"></i></span>
+  </div>`;
 }
 function evRow(e, p, pe, isToday, nowMin) {
-  const hue = e.event_type === "exam" ? "var(--warning)" : "var(--info)";
-  const live = isToday && p.hasTime && p.min <= nowMin && (pe?.min ?? p.min + 90) >= nowMin;
+  const baseHue = e.event_type === "exam" ? "var(--warning)" : "var(--info)";
+  const endMin = pe?.min ?? p.min + 90;
+  const live = isToday && p.hasTime && p.min <= nowMin && endMin >= nowMin;
   const past = isToday && (pe?.min ?? p.min + 60) < nowMin;
+  const state = live ? "live" : past ? "past" : "idle";
+  const hue = live ? "var(--accent)" : baseHue;
   const st = live ? ["در جریان", "var(--accent)"] : past ? ["برگزار شد", "var(--muted)"] : ["پیش رو", "var(--info)"];
-  const prog = live && p.hasTime ? Math.round(((nowMin - p.min) / Math.max(30, (pe?.min ?? p.min + 90) - p.min)) * 100) : past ? 100 : 0;
+  const frac = live && p.hasTime
+    ? Math.round(((nowMin - p.min) / Math.max(30, endMin - p.min)) * 100)
+    : past ? 100 : 0;
+  const cap = e.event_type === "exam" ? "آزمون" : e.event_type === "live_session" ? "کلاس" : "رویداد";
   const link = e.url
     ? `<a class="lq-btn lq-sm" style="--lq-hue:${hue}" href="${besc(proxyUrl(e.url))}" target="_blank" rel="noopener noreferrer">ورود ↗</a>`
-    : `<button class="dsh4-jump" data-bd4="cal">↗</button>`;
-  return `<div class="dsh4-task" style="--hue:${hue}">${timeChip(p)}
+    : `<button class="dsh4-jump" data-bd4="cal" aria-label="تقویم">↗</button>`;
+  return `<article class="dsh4-task t24-row is-${state}" style="--hue:${hue}">
+    ${timeChip(p, cap, state, frac)}
     <div class="dsh4-tbody">
-      <div class="dsh4-ttitle">${mci(EVI[e.event_type] || "calendar")} ${besc(e.title)} <span class="dsh4-status" style="--dot:${st[1]}"><i></i>${st[0]}</span></div>
-      <div class="dsh4-tmeta"><span>${besc(e.course_name || eventMeta(e.event_type).label)}</span>${pe ? `<span>تا ${bfa(pe.time)}</span>` : ""}</div>
-      ${prog ? `<div class="dsh4-track" style="--bar:${live ? "var(--accent)" : "color-mix(in srgb,var(--muted) 40%,transparent)"}"><i style="width:${Math.min(100, prog)}%"></i></div>` : ""}
-    </div><div class="dsh4-tacts">${link}</div></div>`;
+      <div class="dsh4-ttitle">${mci(EVI[e.event_type] || "calendar")}
+        <span class="t24-title">${besc(e.title)}</span>
+        <span class="dsh4-status" style="--dot:${st[1]}"><i></i>${st[0]}</span></div>
+      <div class="dsh4-tmeta">
+        <span>${besc(e.course_name || eventMeta(e.event_type).label)}</span>
+        ${pe ? `<span>تا ${bfa(pe.time)}</span>` : ""}
+      </div>
+      ${frac ? `<div class="dsh4-track${live ? " is-hot" : ""}" style="--bar:${live ? "var(--accent)" : "color-mix(in srgb,var(--muted) 40%,transparent)"}"><i style="width:${Math.min(100, frac)}%"></i></div>` : ""}
+    </div>
+    <div class="dsh4-tacts">${link}</div></article>`;
 }
 function asRow(a, p, now) {
-  const ms = p.ms + (p.hasTime ? 0 : 86340000);
-  const over = !a.is_done && (a.is_expired || ms < now);
-  const hue = a.is_done ? "var(--accent)" : over ? "var(--danger)" : bdHue(ms);
-  const st = a.is_done ? ["انجام شده", "var(--accent)"] : over ? ["عقب‌افتاده", "var(--danger)"] : ["باز", "var(--info)"];
-  const pct = a.is_done || over ? 100 : Math.max(5, Math.min(100, Math.round((1 - Math.max(0, ms - now) / (7 * 864e5)) * 100)));
+  const ms = p ? p.ms + (p.hasTime ? 0 : 86340000) : null;
+  const left = ms != null ? ms - now : null;
+  const over = !a.is_done && ms != null && (a.is_expired || ms < now);
+  const state = a.is_done ? "done"
+    : over ? "over"
+    : left != null && left < 24 * 3600e3 ? "urgent"
+    : left != null && left < 48 * 3600e3 ? "soon" : "idle";
+  const hue = a.is_done ? "var(--accent)"
+    : over || state === "urgent" ? "var(--danger)"
+    : state === "soon" ? "var(--warning)" : "var(--primary)";
+  const st = a.is_done ? ["انجام شده", "var(--accent)"]
+    : over ? ["عقب‌افتاده", "var(--danger)"] : ["باز", "var(--info)"];
+  const pct = ms == null ? 0
+    : (a.is_done || over ? 100 : Math.max(5, Math.min(100, Math.round((1 - Math.max(0, left) / (7 * 864e5)) * 100))));
   const bar = a.is_done ? "var(--accent)" : over ? "var(--danger)" : "linear-gradient(90deg,var(--primary),var(--accent))";
-  return `<div class="dsh4-task ${a.is_done ? "is-done" : ""}" style="--hue:${hue}">${timeChip(p)}
+  return `<article class="dsh4-task t24-row is-${state}${a.is_done ? " is-done" : ""}" style="--hue:${hue}">
+    ${timeChip(p, "مهلت", state, pct)}
     <div class="dsh4-tbody">
-      <div class="dsh4-ttitle">${mci(a.is_done ? "check-circle" : over ? "alarm" : "list-checks")} ${besc(a.title)}
+      <div class="dsh4-ttitle">${mci(a.is_done ? "check-circle" : over ? "alarm" : "list-checks")}
+        <span class="t24-title">${besc(a.title)}</span>
         <span class="dsh4-status" style="--dot:${st[1]}"><i></i>${st[0]}</span></div>
-      <div class="dsh4-tmeta"><span>${besc(a.course_name || "—")}</span><span class="${over ? "dsh-urgent" : ""}">${bdLeft(ms)}</span>${a.source === "quera" ? "<span>کوئرا</span>" : ""}</div>
-      <div class="dsh4-track" style="--bar:${bar}"><i style="width:${pct}%"></i></div>
+      <div class="dsh4-tmeta">
+        <span>${besc(a.course_name || "—")}</span>
+        ${ms != null ? `<span class="${over ? "dsh-urgent" : ""}">${bdLeft(ms)}</span>` : "<span>بدون مهلت</span>"}
+        ${a.source === "quera" ? "<span>کوئرا</span>" : ""}
+      </div>
+      <div class="dsh4-track${state === "urgent" ? " is-hot" : ""}" style="--bar:${bar}"><i style="width:${pct}%"></i></div>
     </div>
     <div class="dsh4-tacts">
       ${!a.is_done && a.submit_url ? `<a class="dsh4-jump" href="${besc(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer" title="ارسال">↗</a>` : ""}
       ${a.is_done
         ? `<button class="lq-icon lq-sm" data-bd4="undone" data-v="${besc(a.id)}" aria-label="لغو انجام">↩</button>`
         : `<button class="lq-icon lq-sm" data-bd="done" data-id="${besc(a.id)}" aria-label="انجام شد">✓</button>`}
-    </div></div>`;
+    </div></article>`;
 }
 function countFor(jdn) {
   const { ev, as } = itemsOf(jdn);
@@ -14479,4 +16363,318 @@ mhWire();
 MQ.addEventListener?.("change", (e) => (e.matches ? mhStart() : mhStop()));
 if (MQ.matches) mhStart();
 window.MobileHeader = { refresh: () => mhLoad(true), state: M, open: { search: mhOpenSearch, bell: mhOpenBell, me: mhOpenMe } };
+})();
+/* ================= MHCtx v2 — هدر واحد، بدون بازنویسی حلقه‌ای ================= */
+(function () {
+"use strict";
+const MQ = window.matchMedia("(max-width: 900px)");
+
+/* آیکن‌های جاافتادهٔ کاتالوگ */
+const ADD = {
+  map: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  split: '<rect x="3" y="4" width="18" height="9" rx="2"/><rect x="3" y="15" width="18" height="5" rx="2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v7M14 11v7"/>',
+  ruler: '<path d="M3 15.5 15.5 3l5.5 5.5L8.5 21z"/><path d="m7 12 2 2M10 9l2 2M13 6l2 2"/>',
+  walk: '<circle cx="13.2" cy="4.4" r="1.8"/><path d="m10.8 21 1.6-6-2.6-2.6 1-4.4 3.1 2 2.6 1"/><path d="m9.2 12-2.2 3M12.4 15l3.1 6"/>',
+  next: '<path d="M5 5v14"/><path d="m9 12 8-7v14z"/>',
+  cap: '<path d="M2 8.5 12 4l10 4.5-10 4.5z"/><path d="M6 11v4.4c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6V11"/><path d="M21 9.6v5.2"/>',
+  building: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/><path d="M10 21v-3h4v3"/>',
+  service: '<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3"/><path d="M3 12h18"/><path d="M11 15.5h2"/>',
+  food: '<path d="M6 3v7.5a2.5 2.5 0 0 0 5 0V3"/><path d="M8.5 10.5V21"/><path d="M17.5 3c-1.7 1.2-2.6 3-2.6 5.4s.9 4 2.6 4.6V21"/>',
+  home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M4 21h16"/><circle cx="14.4" cy="12" r="1"/>',
+  parking: '<rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M9.5 17V7h3.3a3.2 3.2 0 0 1 0 6.4H9.5"/>',
+  medal: '<circle cx="12" cy="15.2" r="5.2"/><path d="M8.8 3.5h6.4l-1.6 6.2h-3.2z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+  busFront: '<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 10h16"/><circle cx="8" cy="13.4" r="1"/><circle cx="16" cy="13.4" r="1"/><path d="M6 17v3M18 17v3"/>',
+};
+if (typeof MC_ICONS !== "undefined") Object.keys(ADD).forEach((k) => { if (!MC_ICONS[k]) MC_ICONS[k] = ADD[k]; });
+
+const C = { html: "", mount: null, id: null, t: 0, idObs: null, nodes: [] };
+const bar = () => document.querySelector(".topbar");
+const host = () => document.getElementById("mhdr");
+function ctxEl() {
+  const h = host(); if (!h) return null;
+  let el = h.querySelector(":scope > .mhdr-ctx");
+  if (!el) { el = document.createElement("div"); el.className = "mhdr-ctx"; el.id = "mh-ctx"; h.appendChild(el); }
+  return el;
+}
+const sigOf = (s) => s ? s.length + ":" + s.slice(0, 60) + ":" + s.slice(-30) : "";
+function syncVar() {
+  const b = bar(); if (!b || !MQ.matches) return;
+  document.documentElement.style.setProperty("--mhdr-h", Math.round(b.getBoundingClientRect().bottom) + "px");
+}
+function measure() {
+  const b = bar(); if (!b || !MQ.matches) return;
+  const was = b.classList.contains("is-condensed");
+  b.classList.remove("is-condensed");
+  const r = b.getBoundingClientRect();
+  const top = parseFloat(getComputedStyle(b).top) || 0;
+  document.documentElement.style.setProperty("--mhdr-pad", Math.round(r.height + top + 12) + "px");
+  if (was) b.classList.add("is-condensed");
+  syncVar();
+}
+function render(force) {
+  const el = ctxEl(); if (!el) return;
+  const sig = sigOf(C.html);
+  if (!C.html) {
+    if (el.dataset.sig !== "" || el.innerHTML) { el.innerHTML = ""; el.dataset.sig = ""; }
+    el.hidden = true; return;
+  }
+  el.hidden = false;
+  if (!force && el.dataset.sig === sig && el.childElementCount > 0) return;
+  el.innerHTML = C.html;
+  el.dataset.sig = sig;
+  if (C.mount) { try { C.mount(el); } catch (_) {} }
+}
+function applyIdentity() {
+  if (!C.id || !MQ.matches) return;
+  const t = document.getElementById("mh-title"), s = document.getElementById("mh-sub"), i = document.getElementById("mh-ico");
+  if (t && t.textContent !== C.id.title) t.textContent = C.id.title;
+  if (s && s.innerHTML !== C.id.sub) s.innerHTML = C.id.sub;
+  if (i && C.id.icon) {
+    const key = C.id.icon + "|" + (C.id.hue || "");
+    if (i.dataset.mhIco !== key) {
+      i.dataset.mhIco = key;
+      i.innerHTML = mci(C.id.icon);
+      if (C.id.hue) i.style.setProperty("--mh", "var(" + C.id.hue + ")");
+    }
+  }
+}
+function watchIdentity() {
+  const nodes = [document.getElementById("mh-title"), document.getElementById("mh-sub")].filter(Boolean);
+  if (!nodes.length || (C.nodes[0] === nodes[0] && C.nodes[1] === nodes[1])) return;
+  if (C.idObs) C.idObs.disconnect();
+  C.nodes = nodes;
+  C.idObs = new MutationObserver(() => applyIdentity());
+  nodes.forEach((n) => C.idObs.observe(n, { childList: true, characterData: true, subtree: true }));
+}
+function cleanup() {
+  document.querySelectorAll(".crsm > .mcmd, .asgm > .mcmd").forEach((n) => n.remove());
+  if (document.querySelector("#mh-ctx .cal-viewtoggle")) document.querySelectorAll(".cal-head.cal-mbar").forEach((n) => n.remove());
+}
+window.MHCtx = {
+  set(html, mount) { C.html = html || ""; C.mount = mount || null; render(true); cleanup(); measure(); },
+  clear() { C.html = ""; C.mount = null; render(true); measure(); },
+  identity(title, sub, icon, hue) { C.id = { title: title, sub: sub || "", icon: icon, hue: hue }; applyIdentity(); },
+  refresh() { render(true); applyIdentity(); measure(); },
+  measure: measure, syncVar: syncVar,
+};
+if (typeof setPageTitle === "function") {
+  const _spt = setPageTitle;
+  setPageTitle = function (route) {
+    _spt(route);
+    if (!MQ.matches) return;
+    C.html = ""; C.mount = null; C.id = null;
+    render(true); cleanup(); measure();
+  };
+}
+new MutationObserver(() => {
+  if (!MQ.matches) return;
+  clearTimeout(C.t);
+  C.t = setTimeout(() => {
+    if (!host()) return;
+    watchIdentity(); render(false); applyIdentity(); cleanup(); syncVar();
+  }, 90);
+}).observe(document.body, { childList: true, subtree: true });
+const watchBar = () => {
+  const b = bar(); if (!b || b._mhCtxObs) return;
+  b._mhCtxObs = new MutationObserver(() => setTimeout(syncVar, 360));
+  b._mhCtxObs.observe(b, { attributes: true, attributeFilter: ["class"] });
+};
+window.addEventListener("resize", () => { if (MQ.matches) { watchBar(); measure(); } }, { passive: true });
+if (MQ.addEventListener) MQ.addEventListener("change", () => { if (MQ.matches) { watchBar(); render(true); measure(); } });
+setTimeout(() => { watchBar(); watchIdentity(); render(true); measure(); }, 320);
+})();
+/* =========================================================================
+Admin Overview v2 — بازطراحی نمای کلی پنل ادمین (Patch)
+========================================================================= */
+(function () {
+"use strict";
+const QC = { danger: "var(--danger)", warn: "var(--warning)", info: "var(--info)" };
+
+function adm2Day(ts) {
+  const t = Date.parse(String(ts || "").replace(" ", "T"));
+  if (Number.isNaN(t)) return "بدون زمان";
+  const d = new Date(t), now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1);
+  const key = (x) => `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`;
+  if (key(d) === key(now)) return "امروز";
+  if (key(d) === key(y)) return "دیروز";
+  try { const j = d2j(g2d(d.getFullYear(), d.getMonth() + 1, d.getDate())); return `${xfa(j.jd)} ${J_MONTHS[j.jm - 1]}`; }
+  catch (_) { return String(ts).slice(0, 10); }
+}
+function adm2Spark() {
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(now); d.setDate(now.getDate() - (6 - i)); return { t: d.getTime(), n: 0 }; });
+  (Adm.audit || []).forEach((a) => {
+    const t = Date.parse(String(a.created_at || "").replace(" ", "T")); if (Number.isNaN(t)) return;
+    const d = new Date(t); d.setHours(0, 0, 0, 0);
+    const slot = days.find((x) => x.t === d.getTime()); if (slot) slot.n++;
+  });
+  const max = Math.max(1, ...days.map((x) => x.n));
+  return `<div class="adm2-spark" aria-label="فعالیت ۷ روز اخیر">${days.map((x, i) =>
+    `<i class="${i === 6 ? "is-today" : ""}" style="height:${Math.max(8, Math.round((x.n / max) * 100))}%"></i>`).join("")}</div>`;
+}
+function adm2AuditRow(a) {
+  const who = a.actor_name || a.actor_username || "سیستم";
+  return `<div class="adm2-tl-row">
+    <span class="adm2-ava">${xesc(String(who).trim().charAt(0) || "؟")}</span>
+    <span class="adm2-act">${xesc(a.action || "")}</span>
+    <span class="adm2-tl-main">${xesc(who)}${a.detail ? ` · ${xesc(String(a.detail).slice(0, 60))}` : ""}</span>
+    <span class="adm2-time">${xago(a.created_at)}</span></div>`;
+}
+
+admPaintOverview = function (p) {
+  const U = Adm.users || [], T = Adm.tickets || [], S = Adm.system || {};
+  const admins = Adm.ustats.admins ?? U.filter((u) => u.role === "admin").length;
+  const inactive = U.filter((u) => !u.is_active).length;
+  const active = U.length - inactive;
+  const sessions = U.reduce((n, u) => n + (u.session_count || 0), 0);
+  const tOpen = T.filter((t) => t.status === "open").length;
+  const tAns = T.filter((t) => t.status === "answered").length;
+  const pend = Adm.pending || [], reps = Adm.reports || [], cat = Adm.catalog || [];
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+  const kpis = [
+    ["users", "users", "کل کاربران", U.length, `${xfa(sessions)} نشست فعال`, "--primary", pct(active, U.length)],
+    ["users", "shield", "ادمین‌ها", admins, Adm.ustats.max_admins ? `سقف ${xfa(Adm.ustats.max_admins)}` : "بدون سقف", "--warning", pct(admins, U.length)],
+    ["users", "x", "غیرفعال", inactive, `${pct(inactive, U.length)}٪ از حساب‌ها`, "--danger", pct(inactive, U.length)],
+    ["tickets", "headset", "تیکت باز", tOpen, `${xfa(tAns)} پاسخ‌داده`, "--info", pct(tOpen, T.length)],
+    ["library", "book", "در انتظار تایید", pend.length, `${xfa(cat.length)} درس کاتالوگ`, "--accent", Math.min(100, pend.length * 20)],
+    ["library", "flag", "گزارش باز", reps.length, "نیاز به بررسی", "--danger", Math.min(100, reps.length * 20)],
+  ];
+
+  const queue = [];
+  if (S.maintenance) queue.push(["warn", "alert", "حالت تعمیرات فعال است", "کاربران پیام تعمیرات می‌بینند.", "system"]);
+  if (pend.length) queue.push(["info", "book", `${xfa(pend.length)} منبع در صف تایید`, "تا تایید نشوند برای دیگران نمایش داده نمی‌شوند.", "library"]);
+  if (reps.length) queue.push(["danger", "flag", `${xfa(reps.length)} گزارش باز`, "لینک‌های گزارش‌شده را بررسی کن.", "library"]);
+  if (tOpen) queue.push(["info", "headset", `${xfa(tOpen)} تیکت بی‌پاسخ`, "کاربران منتظر پاسخ پشتیبانی هستند.", "tickets"]);
+  if (Adm.ustats.max_admins && admins >= Adm.ustats.max_admins) queue.push(["warn", "shield", "سقف تعداد ادمین پر شده", "برای ادمین جدید، اول یکی را تنزل بده.", "users"]);
+
+  const groups = [];
+  (Adm.audit || []).slice(0, 10).forEach((a) => {
+    const d = adm2Day(a.created_at), g = groups[groups.length - 1];
+    if (g && g.d === d) g.items.push(a); else groups.push({ d, items: [a] });
+  });
+
+  p.innerHTML = `
+  <div class="adm2">
+    <div class="adm2-kpis">${kpis.map(([go, ic, lbl, val, sub, c, pp]) => `
+      <button type="button" class="adm2-tile ${val ? "" : "is-zero"}" style="--c:var(${c})" data-adm="tab" data-v="${go}">
+        <span class="adm2-tile-ico">${mci(ic)}</span>
+        <span class="adm2-tile-val">${xfa(val)}</span>
+        <span class="adm2-tile-lbl">${lbl}</span>
+        <span class="adm2-tile-sub">${sub}</span>
+        <i class="adm2-tile-bar" style="width:${pp}%"></i>
+      </button>`).join("")}</div>
+
+    <div class="adm2-grid">
+      <div class="adm2-col">
+        <section class="adm2-card">
+          <div class="adm2-head" style="--hc:var(--warning)">${mci("alert")}<b>نیازمند توجه</b><span class="badge">${xfa(queue.length)}</span></div>
+          ${queue.length ? `<div class="adm2-queue">${queue.map(([lv, ic, t, s, go]) => `
+            <div class="adm2-q" style="--qc:${QC[lv]}">
+              <span class="adm2-q-ico">${mci(ic)}</span>
+              <span class="adm2-q-txt"><b>${t}</b><small>${s}</small></span>
+              <button class="lq-btn lq-sm" style="--lq-hue:${QC[lv]}" data-adm="tab" data-v="${go}">بررسی</button>
+            </div>`).join("")}</div>`
+            : `<div class="adm2-ok">${mci("check-circle")} همه‌چیز مرتب است — صف تایید، گزارش‌ها و تیکت‌ها خالی‌اند.</div>`}
+        </section>
+
+        <section class="adm2-card">
+          <div class="adm2-head" style="--hc:var(--accent)">${mci("book")}<b>خط تایید کتابخانه</b>
+            <button class="lq-link" data-adm="tab" data-v="library">همه<span class="lq-arw">‹</span></button></div>
+          <div class="adm2-flow">
+            <div class="adm2-mini" style="--c:var(--warning)"><b>${xfa(pend.length)}</b><span>در انتظار</span></div>
+            <div class="adm2-mini" style="--c:var(--danger)"><b>${xfa(reps.length)}</b><span>گزارش</span></div>
+            <div class="adm2-mini" style="--c:var(--primary)"><b>${xfa(cat.length)}</b><span>کاتالوگ</span></div>
+          </div>
+          ${pend.length ? `<div class="adm2-pend">${pend.slice(0, 3).map((it) => `
+            <div class="adm2-p">
+              <span class="adm2-p-ico">${mci("book")}</span>
+              <span class="adm2-p-txt"><b>${xesc(it.title)}</b><small>${xesc(it.course_name || "")} · ${xesc(it.submitter_name || it.submitter_username || "")}</small></span>
+              <button class="lq-icon lq-sm" style="--lq-hue:var(--accent)" data-adm2="approve" data-id="${xesc(it.id)}" title="تایید" aria-label="تایید">✓</button>
+              <button class="lq-icon lq-sm" style="--lq-hue:var(--danger)" data-adm2="reject" data-id="${xesc(it.id)}" title="رد" aria-label="رد">✕</button>
+            </div>`).join("")}</div>`
+            : `<div class="adm2-empty">موردی در صف تایید نیست</div>`}
+        </section>
+      </div>
+
+      <div class="adm2-col">
+        <section class="adm2-card">
+          <div class="adm2-head" style="--hc:var(--primary)">${mci("activity")}<b>آخرین اقدامات</b>
+            <button class="lq-icon lq-sm" data-adm2="audit-export" title="خروجی JSON" aria-label="خروجی لاگ">${mci("download")}</button>
+            <button class="lq-link" data-adm="tab" data-v="system">همه<span class="lq-arw">‹</span></button></div>
+          ${adm2Spark()}
+          ${groups.length ? `<div class="adm2-tl">${groups.map((g) =>
+            `<div class="adm2-tl-day">${g.d}</div>${g.items.map(adm2AuditRow).join("")}`).join("")}</div>`
+            : `<div class="adm2-empty">هنوز لاگی ثبت نشده</div>`}
+        </section>
+
+        <section class="adm2-card">
+          <div class="adm2-head" style="--hc:var(--info)">${mci("shield")}<b>وضعیت سیستم</b></div>
+          <div class="adm2-sys">
+            <div class="adm2-sys-row"><i class="adm2-dot" style="color:${S.maintenance ? "var(--warning)" : "var(--accent)"};background:currentColor"></i>
+              <span>حالت تعمیرات</span><b>${S.maintenance ? "فعال" : "غیرفعال"}</b>
+              <button class="lq-btn lq-sm" style="--lq-hue:${S.maintenance ? "var(--accent)" : "var(--warning)"}" data-adm2="maint">${S.maintenance ? "خاموش کن" : "روشن کن"}</button></div>
+            <div class="adm2-sys-row"><i class="adm2-dot" style="color:var(--primary);background:currentColor"></i>
+              <span>آخرین پشتیبان</span><b>${Adm.backup ? xesc(Adm.backup.filename) : "—"}</b>
+              <button class="lq-btn lq-sm" data-adm2="backup">${mci("download")} بکاپ</button></div>
+            <div class="adm2-sys-row"><i class="adm2-dot" style="color:var(--info);background:currentColor"></i>
+              <span>ترکیب کاربران</span>
+              <span class="adm2-usersbar">${U.length ? `<i style="flex:${active};background:var(--accent)"></i><i style="flex:${inactive};background:var(--danger)"></i><i style="flex:${admins};background:var(--warning)"></i>` : ""}</span></div>
+          </div>
+          <div class="adm2-acts">
+            <button class="lq-btn lq-sm" data-adm2="health">${mci("stethoscope")} سلامت سرویس</button>
+            <button class="lq-btn lq-sm" data-adm="tab" data-v="catalog">${mci("archive")} کاتالوگ</button>
+            <button class="lq-btn lq-sm" data-adm="tab" data-v="users">${mci("users")} کاربران</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>`;
+};
+
+/* ---------- اکشن‌های جدید نمای کلی ---------- */
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-adm2]"); if (!el) return;
+  const act = el.dataset.adm2, id = el.dataset.id;
+  if (act === "approve") return admLibStatus(id, "approved");
+  if (act === "reject") return admLibStatus(id, "rejected");
+  if (act === "backup") {
+    el.disabled = true;
+    try {
+      const r = await api("/admin/backup", { method: "POST", body: "{}" });
+      Adm.backup = r; admToast("✅ بکاپ ساخته شد"); admPaint();
+    } catch (err) { admToast("❌ " + (err.message || "خطا در بکاپ")); }
+    finally { el.disabled = false; }
+    return;
+  }
+  if (act === "maint") {
+    const enable = !(Adm.system && Adm.system.maintenance);
+    const run = async () => {
+      try {
+        await api("/admin/system/maintenance", { method: "POST", body: JSON.stringify({ enabled: enable, message: (Adm.system || {}).maintenance_message || "" }) });
+        Adm.system = { ...(Adm.system || {}), maintenance: enable };
+        admToast(enable ? "حالت تعمیرات روشن شد" : "حالت تعمیرات خاموش شد");
+        admPaint();
+      } catch (err) { admToast("❌ " + (err.message || "خطا")); }
+    };
+    if (enable) admConfirm("فعال‌سازی حالت تعمیرات", "همه کاربران عادی پیام تعمیرات می‌بینند و به داده‌هایشان دسترسی نخواهند داشت. ادامه؟", "فعال کن", run);
+    else await run();
+    return;
+  }
+  if (act === "audit-export") {
+    const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), items: Adm.audit || [] }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "uimate-audit.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    admToast("⬇ خروجی لاگ گرفته شد");
+    return;
+  }
+  if (act === "health") {
+    if (typeof Stg !== "undefined") { Stg.tab = "diag"; localStorage.setItem("stg:tab", "diag"); }
+    location.hash = "#/settings";
+  }
+});
 })();
