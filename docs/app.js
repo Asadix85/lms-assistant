@@ -728,6 +728,7 @@ const TITLES = {
   more: "سایر امکانات",
   about: "درباره ما",
   help: "راهنما و حریم خصوصی",
+  donate: "حمایت از پروژه",
   library: "کتابخانه",
   "quera-courses": "دروس کوئرا",
 };
@@ -5755,6 +5756,7 @@ function docBindSpy() {
 
 /* ================= درباره پروژه ================= */
 async function renderAbout() {
+  if (abtMOn()) return abtMRender();
   docTeardown(); Doc.page = "about";
   contentEl.innerHTML = `
     <section class="doc-hero card abt-hero">
@@ -5923,6 +5925,8 @@ async function renderAbout() {
     </div>
   </section>
 </div>`;
+  document.querySelector("#doc-open .doc-sec-body")?.insertAdjacentHTML("beforeend",
+    `<p class="doc-note-line dn-about-note">${mci("heart")}<span>این سامانه رایگان است و رایگان می‌ماند. اگر خواستی در هزینهٔ سرور شریک شوی، <a href="#/donate">حمایت از پروژه</a> — کاملاً اختیاری و بدون هیچ انتظار.</span></p>`);
   const ava = document.getElementById("abt-ava");
   if (ava) {
     const img = new Image();
@@ -5979,6 +5983,361 @@ async function abtLoadStats() {
   if (health) health.innerHTML = `<b class="abt-health-title">وضعیت سامانه</b><div class="abt-health-grid">${rows.map(([l, ok, v]) => `<div class="abt-hrow ${ok ? "ok" : "warn"}"><span class="abt-hdot"></span><b>${hesc(l)}</b><span>${hesc(v)}</span></div>`).join("")}</div>`;
 }
 
+/* ================= About Mobile — روایت هشت‌بخشی ================= */
+const AbtM = {
+  sec: localStorage.getItem("abt:m:sec") || "story",
+  wired: false, obs: null, layer: null, cache: null, ctxHtml: "",
+};
+const abtMOn = () => window.matchMedia("(max-width: 900px)").matches;
+const ABTM_SECS = [
+  ["story", "book", "داستان", "--primary", "چرا ساخته شد"],
+  ["maker", "users", "سازنده", "--info", "یک نفر، یک ترم"],
+  ["numbers", "chart", "آمار زنده", "--accent", "از دیتابیس خودتان"],
+  ["arch", "layers", "معماری", "--abtm-violet", "مسیر داده"],
+  ["stack", "code", "فناوری", "--info", "انتخاب‌های کوچک"],
+  ["log", "calendar", "تاریخچه", "--warning", "از ترمینال تا وب"],
+  ["open", "github", "مشارکت", "--accent", "بازبینی و بهبود"],
+  ["thanks", "heart", "قدردانی", "--danger", "تنها ساخته نشد"],
+];
+const ABTM_FRIENDS = ["فاطمه رضایی", "مهسا مظفری", "علی سلیمی", "مهدی خموشی", "غزل بنائی",
+  "یگانه سعادت پور", "نگار فریدونی", "امیررضا رادفر", "امیرعلی گلی", "حسین شیرکوند", "محمد جواد دهقان"];
+const ABTM_TECH_ICON = {
+  "Python + FastAPI": "code", "SQLite": "database", "httpx": "globe", "BeautifulSoup": "layers",
+  "SSE": "activity", "Vanilla JS SPA": "zap", "Liquid Lens UI": "spark", "PWA + SW": "smartphone",
+};
+const abtmIdx = () => Math.max(0, ABTM_SECS.findIndex((s) => s[0] === AbtM.sec));
+const abtmMeta = () => ABTM_SECS[abtmIdx()];
+const abtmEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function abtMTeardown() {
+  if (AbtM.obs) { try { AbtM.obs.disconnect(); } catch (_) {} AbtM.obs = null; }
+  abtMClose();
+}
+function abtMClose() {
+  const w = AbtM.layer; if (!w) return; AbtM.layer = null;
+  w.classList.add("is-leaving");
+  setTimeout(() => w.remove(), 300);
+  document.body.classList.remove("abtm-locked");
+}
+function abtMSheet() {
+  abtMClose();
+  const w = document.createElement("div");
+  w.className = "abtm-layer";
+  w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "بخش‌های درباره");
+  w.innerHTML = `<div class="abtm-scrim"></div>
+    <div class="abtm-sheet"><i class="abtm-grip"></i>
+      <div class="abtm-shead"><b>بخش‌های دربارهٔ پروژه</b>
+        <button type="button" class="abtm-x" data-abtm="close" aria-label="بستن">${mci("x")}</button></div>
+      <div class="abtm-sbody">${ABTM_SECS.map(([id, ic, label, hue, sub], i) =>
+        `<button type="button" class="abtm-opt ${id === AbtM.sec ? "on" : ""}" style="--h:var(${hue})" data-abtm="go" data-v="${id}">
+          <span class="abtm-opt-i">${mci(ic)}</span>
+          <span class="abtm-opt-t"><b>${abtmEsc(label)}</b><small>${faDigits(String(i + 1))} از ${faDigits(String(ABTM_SECS.length))} · ${abtmEsc(sub)}</small></span>
+        </button>`).join("")}</div></div>`;
+  document.body.appendChild(w);
+  document.body.classList.add("abtm-locked");
+  AbtM.layer = w;
+  w.querySelector(".abtm-scrim").addEventListener("click", abtMClose);
+  const sheet = w.querySelector(".abtm-sheet");
+  let sy = 0, dy = 0, drag = false;
+  [w.querySelector(".abtm-grip"), w.querySelector(".abtm-shead")].forEach((h) => {
+    h.addEventListener("pointerdown", (e) => { drag = true; sy = e.clientY; dy = 0; sheet.style.transition = "none"; try { h.setPointerCapture(e.pointerId); } catch (_) {} });
+    h.addEventListener("pointermove", (e) => { if (!drag) return; dy = Math.max(0, e.clientY - sy); sheet.style.transform = `translateY(${dy}px)`; });
+    const up = () => { if (!drag) return; drag = false; sheet.style.transition = ""; sheet.style.transform = ""; if (dy > 90) abtMClose(); };
+    h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+  requestAnimationFrame(() => w.classList.add("is-open"));
+}
+
+/* ---------- هدر واحد ---------- */
+function abtMCtx() {
+  if (!window.MHCtx) return;
+  const [id, ic, label, hue] = abtmMeta();
+  const i = abtmIdx();
+  MHCtx.identity("درباره ما", `${label} · ${faDigits(String(i + 1))} از ${faDigits(String(ABTM_SECS.length))}`, ic, hue);
+  const html = `<button type="button" class="mhx-btn" data-abtm="sheet" aria-label="فهرست بخش‌ها" title="فهرست بخش‌ها">${mci("grid")}</button>
+    <button type="button" class="abtm-pick" style="--abtm-hue:var(${hue})" data-abtm="sheet">
+      ${mci(ic)}<span>${abtmEsc(label)}</span><b>${faDigits(String(i + 1))}/${faDigits(String(ABTM_SECS.length))}</b></button>
+    <div class="abtm-seg">
+      <button type="button" data-abtm="prev" aria-label="بخش قبلی" ${i === 0 ? "disabled" : ""}>‹</button>
+      <button type="button" data-abtm="next" aria-label="بخش بعدی" ${i === ABTM_SECS.length - 1 ? "disabled" : ""}>›</button>
+    </div>`;
+  if (html !== AbtM.ctxHtml) { AbtM.ctxHtml = html; MHCtx.set(html); }
+}
+
+/* ---------- بخش‌ها ---------- */
+function abtmHead(ic, title, sub, hue, n) {
+  return `<div class="abtm-head" style="--c:var(${hue})">
+    <span class="abtm-head-i">${mci(ic)}</span>
+    <span class="abtm-head-t"><b>${abtmEsc(title)}</b><small>${abtmEsc(sub)}</small></span>
+    ${n ? `<span class="abtm-head-n">${abtmEsc(n)}</span>` : ""}</div>`;
+}
+function abtmMini(icon, title, desc, hue, i) {
+  return `<div class="abtm-mini abtm-rv" style="--h:var(${hue});--i:${i}">
+    <span class="abtm-mini-i">${mci(icon)}</span>
+    <span class="abtm-mini-t"><b>${abtmEsc(title)}</b><small>${abtmEsc(desc)}</small></span></div>`;
+}
+function abtmAct(href, icon, title, sub, hue, attrs = "") {
+  const tag = href ? "a" : "button";
+  return `<${tag} class="abtm-act" style="--h:var(${hue})" ${href ? `href="${abtmEsc(href)}"` : 'type="button"'} ${attrs}>
+    <span class="abtm-act-i">${mci(icon)}</span>
+    <span class="abtm-act-t"><b>${abtmEsc(title)}</b>${sub ? `<small>${abtmEsc(sub)}</small>` : ""}</span>
+    <span class="abtm-act-c">${mci(href && href.startsWith("http") ? "ext" : "arrow")}</span>
+  </${tag}>`;
+}
+
+function abtmStory() {
+  return `<section class="abtm-card" style="--c:var(--primary)">
+    ${abtmHead("book", "چرا ساخته شد", "از یک کلافگی روزمره", "--primary", "۱")}
+    <p class="abtm-p">هر ترم همان داستان تکرار می‌شد: برای دیدن یک مهلت باید وارد LMS شد، بین چند دامنه جابه‌جا شد، صفحهٔ وال را باز کرد و لای پیام‌های بلند دنبال یک تاریخ گشت. تمرین‌های کوئرا جای دیگری بود، مکان کلاس جای دیگری، و جزوه‌ها در گروه‌های تلگرام.</p>
+    <p class="abtm-p">مشکل، کمبود اطلاعات نبود؛ <b>پراکندگی</b> بود. این پروژه یک تصمیم ساده گرفت: همه‌چیز را یک‌جا بیاور و بعد، فقط چیزی را نشان بده که <b>امروز</b> لازم است.</p>
+    <div class="abtm-minis">
+      ${abtmMini("layers", "پیش از این", "چند سامانه، چند ورود، مهلت‌های گم‌شده و جزوه‌های پراکنده.", "--danger", 0)}
+      ${abtmMini("zap", "حالا", "یک ورود، یک همگام‌سازی، یک داشبورد که می‌گوید از کجا شروع کنی.", "--primary", 1)}
+      ${abtmMini("shield", "اصل کار", "دادهٔ شما مال شماست: قابل خروجی، قابل حذف، بدون ردیاب.", "--accent", 2)}
+    </div>
+    <div class="abtm-note" style="--h:var(--info)">${mci("help")}
+      <p>این پروژه رسمی نیست و وابستگی سازمانی به دانشگاه ندارد. یک ابزار مستقل دانشجویی است که متن‌باز منتشر شده تا هرکس بتواند بازبینی، اجرا یا بهترش کند.</p></div>
+    <div class="abtm-acts">
+      ${abtmAct("#/help", "book", "راهنما و حریم خصوصی", "چه چیزی ذخیره می‌شود و چه چیزی نه", "--info")}
+      ${abtmAct(null, "clipboard", "کپی اطلاعات دیباگ", "برای ارسال به پشتیبانی", "--warning", 'data-doc="debug"')}
+    </div>
+  </section>`;
+}
+function abtmMaker() {
+  return `<section class="abtm-card" style="--c:var(--info)">
+    ${abtmHead("users", "سازنده", "یک نفر، یک ترم، یک مسئله", "--info", "۲")}
+    <div class="abtm-maker">
+      <div class="abtm-ava" id="abtm-ava"><span>م</span></div>
+      <div class="abtm-maker-t"><b>محمد اسدی</b><em>توسعه‌دهندهٔ فول‌استک</em>
+        <small>مهندسی کامپیوتر · ورودی ${faDigits("1404")}</small></div>
+    </div>
+    <p class="abtm-p">دانشجوی مهندسی کامپیوتر دانشگاه اصفهان. بیشتر وقتم صرف ساختن ابزارهایی می‌شود که یک اصطکاک واقعی روزمره را حذف می‌کنند — نه دموهای نمایشی. به وب، سیستم‌های کوچک و سریع، و متن‌باز علاقه دارم.</p>
+    <p class="abtm-p">این پروژه را از یک اسکریپت ترمینال شروع کردم تا مهلت‌های خودم را از دست ندهم. وقتی هم‌کلاسی‌ها هم خواستندش، تبدیل شد به یک وب‌اپ چندکاربره با کتابخانهٔ مشترک، نقشه و پشتیبانی.</p>
+    <div class="abtm-acts">
+      ${abtmAct("https://github.com/Asadix85", "github", "گیت‌هاب", "Asadix85", "--primary", 'target="_blank" rel="noopener noreferrer"')}
+      ${abtmAct("https://t.me/ASAADIX", "send", "تلگرام", "ASAADIX", "--info", 'target="_blank" rel="noopener noreferrer"')}
+      ${abtmAct(null, "mail", "کپی ایمیل", "mohammad8asadi5@gmail.com", "--danger", 'data-doc="copy-mail"')}
+    </div>
+  </section>`;
+}
+function abtmNumbers() {
+  return `<section class="abtm-card" style="--c:var(--accent)">
+    ${abtmHead("chart", "آمار زندهٔ حساب شما", "همین حالا، از دیتابیس خودتان", "--accent", "۳")}
+    <div class="abt-stats abtm-stats" id="abt-stats">${AbtM.cache ? AbtM.cache.s : '<div class="abtm-loading">در حال خواندن…</div>'}</div>
+    <div class="abt-health" id="abt-health">${AbtM.cache ? AbtM.cache.h : ""}</div>
+    <div class="abtm-acts">
+      ${abtmAct(null, "refresh", "تازه‌سازی آمار", "خواندن دوباره از سرور", "--accent", 'data-doc="reload-stats"')}
+      ${abtmAct("#/", "grid", "رفتن به داشبورد", "خلاصهٔ امروزت", "--primary")}
+    </div>
+  </section>`;
+}
+function abtmArch() {
+  const node = (icon, title, sub, hue) => `<div class="abtm-node" style="--h:var(${hue})">
+    <span class="abtm-node-i">${mci(icon)}</span>
+    <span class="abtm-node-t"><b>${abtmEsc(title)}</b><small>${abtmEsc(sub)}</small></span></div>`;
+  return `<section class="abtm-card" style="--c:var(--abtm-violet)">
+    ${abtmHead("layers", "معماری", "مسیر داده از سامانه تا صفحه", "--abtm-violet", "۴")}
+    <div class="abtm-flow">
+      ${node("monitor", "مرورگر شما", "SPA · Liquid Lens", "--primary")}
+      <div class="abtm-link"><i></i></div>
+      ${node("code", "FastAPI", "احراز هویت · API · SSE", "--info")}
+      <div class="abtm-fork"><i></i><i></i></div>
+      <div class="abtm-split">
+        ${node("globe", "LMS دانشگاه", "lms3 / lms4 / lms5", "--accent")}
+        ${node("target", "کوئرا", "اختیاری", "--warning")}
+      </div>
+      <div class="abtm-link"><i></i></div>
+      ${node("database", "SQLite", "per-user · رمزنگاری", "--abtm-violet")}
+    </div>
+    <div class="abtm-minis">
+      ${abtmMini("lock", "جداسازی کاربر", "هر پرس‌وجوی دیتابیس با شناسه کاربر محدود می‌شود؛ دادهٔ هیچ دو حسابی قاطی نمی‌شود.", "--primary", 0)}
+      ${abtmMini("activity", "پیشرفت زنده", "همگام‌سازی در پس‌زمینه اجرا و پیشرفتش با SSE به مرورگر استریم می‌شود.", "--info", 1)}
+      ${abtmMini("shield", "پروکسی محدود", "لینک‌های LMS از پروکسی می‌روند تا نشست حفظ شود؛ فقط میزبان‌های مجاز اجازه دارند.", "--accent", 2)}
+      ${abtmMini("refresh", "تشخیص تغییر", "هر همگام‌سازی با نسخهٔ قبلی مقایسه می‌شود تا افزودن، به‌روزرسانی و حذف ثبت شود.", "--warning", 3)}
+    </div>
+  </section>`;
+}
+function abtmStack() {
+  const rows = DOC_STACK.map(([emoji, title, desc, hue], i) =>
+    `<div class="abtm-tech abtm-rv" style="--h:${hue};--i:${i % 4}">
+      <span class="abtm-tech-i">${mci(ABTM_TECH_ICON[title] || "code")}</span>
+      <span class="abtm-tech-t"><b>${abtmEsc(title)}</b><small>${abtmEsc(desc)}</small></span></div>`).join("");
+  return `<section class="abtm-card" style="--c:var(--info)">
+    ${abtmHead("code", "فناوری", "انتخاب‌های کوچک و دلیل‌شان", "--info", "۵")}
+    <div class="abtm-stack">${rows}</div>
+    <div class="abtm-note" style="--h:var(--accent)">${mci("zap")}
+      <p>بدون فریم‌ورک فرانت‌اند، بدون باندلر، بدون وابستگی سنگین. کل رابط با جاوااسکریپت خالص و CSS نوشته شده تا روی هر مرورگر و هر هاست ساده‌ای اجرا شود.</p></div>
+  </section>`;
+}
+function abtmLog() {
+  const rows = DOC_LOG.map(([ver, title, items, hue], i) =>
+    `<details class="abtm-rel" style="--h:${hue}" ${i === 0 ? "open" : ""}>
+      <summary><span class="abtm-ver">${faDigits(ver)}</span><b>${abtmEsc(title)}</b>${mci("arrow")}</summary>
+      <ul>${(Array.isArray(items) ? items : [items]).map((x) => `<li>${abtmEsc(x)}</li>`).join("")}</ul>
+    </details>`).join("");
+  return `<section class="abtm-card" style="--c:var(--warning)">
+    ${abtmHead("calendar", "تاریخچهٔ نسخه‌ها", "از اسکریپت ترمینال تا وب‌اپ", "--warning", "۶")}
+    <div class="abtm-log">${rows}</div>
+  </section>`;
+}
+function abtmOpen() {
+  const donate = (typeof TITLES !== "undefined" && TITLES.donate)
+    ? abtmAct("#/donate", "heart", "حمایت از پروژه", "اختیاری · کمک هزینهٔ سرور", "--abtm-copper") : "";
+  return `<section class="abtm-card" style="--c:var(--accent)">
+    ${abtmHead("github", "مشارکت و مجوز", "بازبینی کن، اجرا کن، بهترش کن", "--accent", "۷")}
+    <p class="abtm-p">کد زیر مجوز <b>MIT</b> منتشر شده است: می‌توانید اجرا کنید، تغییر دهید و حتی برای دانشگاه دیگری بازنویسی‌اش کنید. تنها چیزی که لازم است، حفظ ذکر منبع است.</p>
+    <div class="abtm-minis">
+      ${abtmMini("alert", "باگ پیدا کردید؟", "تیکت بزنید و اطلاعات دیباگ را پیوست کنید تا مسیر بازتولید مشخص شود.", "--danger", 0)}
+      ${abtmMini("spark", "ایده دارید؟", "مسئله را بگویید نه راه‌حل را؛ از همان‌جا با هم طراحی می‌کنیم.", "--primary", 1)}
+      ${abtmMini("code", "کد بزنید؟", "مخزن را ببینید، یک issue بردارید و pull request بفرستید.", "--accent", 2)}
+    </div>
+    <div class="abtm-acts">
+      ${abtmAct("https://github.com/Asadix85", "github", "مخزن گیت‌هاب", "متن‌باز · MIT", "--primary", 'target="_blank" rel="noopener noreferrer"')}
+      ${abtmAct("#/support", "headset", "ثبت تیکت پشتیبانی", "گزارش باگ و پیشنهاد", "--accent")}
+      ${abtmAct("#/help", "shield", "حریم خصوصی", "جدول کامل داده‌ها", "--info")}
+      ${abtmAct(null, "mail", "کپی ایمیل", "mohammad8asadi5@gmail.com", "--danger", 'data-doc="copy-mail"')}
+      ${donate}
+    </div>
+    <p class="abtm-sign">${mci("heart")} ساخته‌شده برای دانشجویان دانشگاه اصفهان · © ${faDigits("1405")} محمد اسدی</p>
+  </section>`;
+}
+function abtmThanks() {
+  const friends = ABTM_FRIENDS.map((n, i) =>
+    `<div class="abtm-friend" style="--i:${i}">
+      <span class="abtm-friend-a">${abtmEsc(n.trim().charAt(0))}</span><b>${abtmEsc(n)}</b></div>`).join("");
+  return `<section class="abtm-card" style="--c:var(--danger)">
+    ${abtmHead("heart", "قدردانی", "این پروژه تنها ساخته نشد", "--danger", "۸")}
+    <p class="abtm-p">هر چیزی که اینجا می‌بینی، حاصل حرف‌ها، بازخوردها و حوصلهٔ آدم‌هایی است که وقت گذاشتند، امتحان کردند، باگ پیدا کردند و رو راست گفتند «این‌جایش خوب نیست». بدون آن‌ها این دستیار همان اسکریپت ترمینالِ تنها می‌ماند.</p>
+    <div class="abtm-friends">${friends}</div>
+    <div class="abtm-note" style="--h:var(--accent)">${mci("users")}
+      <p><b>و همهٔ دوستانی که اسمشان اینجا نیست</b> — اگر نامت را جا انداخته‌ام، بدان که یادت هست و ممنونم. این فهرست کوتاه است، نه فهرست کامل.</p></div>
+    <p class="abtm-sign">از صمیم قلب ممنونم ${mci("heart")} — محمد اسدی</p>
+  </section>`;
+}
+
+/* ---------- رندر ---------- */
+function abtmSectionHtml() {
+  return ({ story: abtmStory, maker: abtmMaker, numbers: abtmNumbers, arch: abtmArch,
+    stack: abtmStack, log: abtmLog, open: abtmOpen, thanks: abtmThanks }[AbtM.sec] || abtmStory)();
+}
+function abtmNavHtml() {
+  const i = abtmIdx();
+  const prev = ABTM_SECS[i - 1], next = ABTM_SECS[i + 1];
+  return `<button type="button" data-abtm="prev" ${prev ? "" : "disabled"}>
+      ${mci("arrow")}<span class="abtm-nav-t"><small>قبلی</small><b>${prev ? abtmEsc(prev[2]) : "—"}</b></span></button>
+    <button type="button" class="is-next" data-abtm="next" ${next ? "" : "disabled"}>
+      ${mci("arrow")}<span class="abtm-nav-t"><small>بعدی</small><b>${next ? abtmEsc(next[2]) : "—"}</b></span></button>`;
+}
+function abtMPaint() {
+  const body = document.getElementById("abtm-body"); if (!body) return;
+  if (AbtM.obs) { try { AbtM.obs.disconnect(); } catch (_) {} AbtM.obs = null; }
+  body.innerHTML = abtmSectionHtml();
+  const nav = document.getElementById("abtm-nav"); if (nav) nav.innerHTML = abtmNavHtml();
+  abtMCtx();
+  if (AbtM.sec === "maker") {
+    const ava = document.getElementById("abtm-ava");
+    if (ava) {
+      const img = new Image();
+      img.src = "/static/img/my-avatar.jpg"; img.alt = "محمد اسدی";
+      img.addEventListener("load", () => { ava.innerHTML = ""; ava.appendChild(img); });
+    }
+  }
+  if (AbtM.sec === "numbers") {
+    if (AbtM.cache) {
+      const s = document.getElementById("abt-stats"), h = document.getElementById("abt-health");
+      if (s) s.innerHTML = AbtM.cache.s;
+      if (h) h.innerHTML = AbtM.cache.h;
+    } else abtLoadStats();
+  }
+  abtmReveal();
+}
+function abtmReveal() {
+  const els = document.querySelectorAll("#abtm-body .abtm-rv");
+  if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("is-in")); return; }
+  AbtM.obs = new IntersectionObserver((es) => {
+    es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-in"); AbtM.obs.unobserve(en.target); } });
+  }, { rootMargin: "0px 0px -4% 0px", threshold: 0.04 });
+  els.forEach((e) => AbtM.obs.observe(e));
+}
+function abtMGo(id, dir) {
+  if (!ABTM_SECS.some((s) => s[0] === id)) return;
+  AbtM.sec = id; localStorage.setItem("abt:m:sec", id);
+  abtMClose();
+  abtMPaint();
+  const b = document.getElementById("abtm-body");
+  if (b) { b.classList.remove("abtm-sl", "abtm-sr"); void b.offsetWidth; b.classList.add(dir === "r" ? "abtm-sr" : "abtm-sl"); }
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+function abtMStep(d) {
+  const i = abtmIdx() + d;
+  if (i < 0 || i >= ABTM_SECS.length) return;
+  abtMGo(ABTM_SECS[i][0], d < 0 ? "r" : "l");
+}
+async function abtMRender() {
+  docTeardown(); Doc.page = "about"; abtMTeardown();
+  contentEl.innerHTML = `<div class="abtm"><div class="abtm-skel" style="height:78px"></div><div class="abtm-skel" style="height:320px"></div></div>`;
+  contentEl.innerHTML = `<div class="abtm" id="abtm">
+    <div class="abtm-id">
+      ${UIMATE_TILE("um-sm")}
+      <span class="abtm-id-txt">${UIMATE_WORD}<small>دستیار شخصی دانشجویان دانشگاه اصفهان · متن‌باز</small></span>
+      <span class="abtm-id-pill">v1.0 · MIT</span>
+    </div>
+    <div class="abtm-body" id="abtm-body"></div>
+    <nav class="abtm-nav" id="abtm-nav"></nav>
+  </div>`;
+  abtMPaint();
+  abtMWire();
+  abtMSwipe();
+}
+function abtMSwipe() {
+  const el = document.getElementById("abtm-body");
+  if (!el || el._abtSwipe) return; el._abtSwipe = true;
+  let x0 = 0, y0 = 0, t0 = 0, on = false;
+  el.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { on = false; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); on = true;
+  }, { passive: true });
+  el.addEventListener("touchend", (e) => {
+    if (!on) return; on = false;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Date.now() - t0 > 700 || Math.abs(dx) < 62 || Math.abs(dy) > 44) return;
+    abtMStep(dx < 0 ? 1 : -1);
+    if (navigator.vibrate) { try { navigator.vibrate(6); } catch (_) {} }
+  }, { passive: true });
+}
+function abtMWire() {
+  if (AbtM.wired) return; AbtM.wired = true;
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-abtm]"); if (!el) return;
+    if (!abtMOn()) return;
+    const act = el.dataset.abtm;
+    if (act === "close") { abtMClose(); return; }
+    if (act === "sheet") { abtMSheet(); return; }
+    if (act === "go") { abtMGo(el.dataset.v, "l"); return; }
+    if (act === "prev") { abtMStep(-1); return; }
+    if (act === "next") { abtMStep(1); return; }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (!abtMOn() || typeof currentRoute !== "function" || currentRoute() !== "about") return;
+    if (e.key === "Escape" && AbtM.layer) { abtMClose(); return; }
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || AbtM.layer) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); abtMStep(1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); abtMStep(-1); }
+  });
+  const mq = window.matchMedia("(max-width: 900px)");
+  const onMq = () => { abtMTeardown(); if (typeof currentRoute === "function" && currentRoute() === "about") renderAbout(); };
+  mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
+  const _dt = window.__docTeardown;
+  window.__docTeardown = function () { abtMTeardown(); if (_dt) _dt(); };
+}
+const _abtLoadStats = abtLoadStats;
+abtLoadStats = async function () {
+  await _abtLoadStats();
+  const s = document.getElementById("abt-stats"), h = document.getElementById("abt-health");
+  if (s && h && s.querySelector(".abt-stat")) AbtM.cache = { s: s.innerHTML, h: h.innerHTML };
+};
+abtMWire();
 /* ---- delegation ---- */
 function docWire() {
   if (Doc.wired) return; Doc.wired = true;
@@ -7020,11 +7379,9 @@ window.__mapTeardown = () => { mxDestroy(); mxCloseAll(); };
 
 /* ---- داده ---- */
 async function renderMap() {
-  if (window.MapMobile && MapMobile.on()) return MapMobile.render();
   window.__mapTeardown();
   MapX.sel.clear(); MapX.admin = mxIsAdmin();
-  contentEl.innerHTML = `${pageHead("نقشه دانشگاه", "کلاس‌ها، ایستگاه اتوبوس، سلف، کتابخانه و مکان‌های مهم")}
-    <div class="mx-skel-wrap"><div class="mx-skel big"></div><div class="mx-skel-col">${'<div class="mx-skel"></div>'.repeat(4)}</div></div>`;
+  contentEl.innerHTML = `<div class="mx-tg"><div class="mx-tg-side"><div class="mx-skel" style="height:60px;border-radius:16px"></div><div class="mx-skel" style="height:220px;border-radius:16px"></div></div><div class="mx-tg-main"><div class="mx-skel big" style="height:52vh;border-radius:24px"></div></div></div>`;
   let cat = { categories: [], places: [] }, locs = [], mine = { buildings: [] };
   try {
     [cat, locs, mine] = await Promise.all([
@@ -7037,7 +7394,7 @@ async function renderMap() {
     return;
   }
   MapX.cats = cat.categories || [];
-  MapX.groups = cat.groups || [];  
+  MapX.groups = cat.groups || [];
   MapX.center = Array.isArray(cat.center) ? cat.center : [32.607220, 51.658300];
   MapX.bbox = Array.isArray(cat.bbox) ? cat.bbox : null;
   MapX.diag = { source: cat.source, count: cat.count, code: cat.code_count, overlay: cat.overlay_count };
@@ -7046,29 +7403,29 @@ async function renderMap() {
   MapX.loaded = true;
 
   contentEl.innerHTML = `
-    ${pageHead("نقشه دانشگاه", "کلاس‌ها، ایستگاه اتوبوس، سلف، کتابخانه و مکان‌های مهم")}
-    <div class="card mx-hero" id="mx-hero"></div>
-    ${MapX.admin && MapX.seedNote ? `<div class="mx-note" id="mx-note">
-      <span>📍 مختصات و ساعت‌های این مکان‌ها نمونهٔ اولیه است. با «ویرایش» یا افزودن مکان جدید، دقیقشان کن.</span>
-      <button class="mx-x-mini" data-mx="note-ok" aria-label="بستن">✕</button></div>` : ""}
-    <div class="mx-tabs" id="mx-tabs" role="tablist" aria-label="دسته‌بندی مکان‌ها"></div>
-    <div class="mx-toolbar">
-      <div class="search-box mx-search"><span class="search-ico">${ICON_SEARCH}</span>
-        <input id="mx-q" type="search" value="${mesc(MapX.q)}" placeholder="جستجوی نام، توضیح یا برچسب…" aria-label="جستجوی مکان"></div>
-      <select id="mx-sort" class="input mx-sel" aria-label="مرتب‌سازی">
-        <option value="name">الفبایی</option><option value="cat">بر اساس دسته</option>
-        <option value="near">نزدیک‌ترین به من</option></select>
-      <div class="mx-vt" role="group" aria-label="حالت نمایش">
-        ${MX_VIEWS.map(([v, l, i]) => `<button data-mx="view" data-v="${v}" title="${l}" aria-label="${l}">${mxSvg(i)}</button>`).join("")}
+  <div class="mx-tg v-${MapX.view === "grid" ? "split" : MapX.view}">
+    <aside class="mx-tg-side">
+      <div class="mx-tg-top">
+        <div class="search-box mx-search"><span class="search-ico">${ICON_SEARCH}</span>
+          <input id="mx-q" type="search" value="${mesc(MapX.q)}" placeholder="جستجوی مکان، توضیح یا برچسب…" aria-label="جستجوی مکان"></div>
+        <select id="mx-sort" class="input mx-sel" aria-label="مرتب‌سازی">
+          <option value="name">الفبایی</option><option value="cat">بر اساس دسته</option>
+          <option value="near">نزدیک‌ترین به من</option></select>
       </div>
-      <button class="btn btn-soft btn-sm" data-mx="locate">📍 نزدیک من</button>
-      <button class="btn btn-ghost btn-sm" data-mx="view-save" title="ذخیره نما">💾</button>
-      <button class="btn btn-ghost btn-sm" data-mx="export" title="خروجی JSON">⬇</button>
-      ${MapX.admin ? `<button class="btn btn-primary btn-sm" data-mx="add">+ افزودن مکان</button>` : ""}
-    </div>
-    <div class="mx-saved" id="mx-saved"></div>
-    <div id="mx-bulk"></div>
-    <div class="mx-body" id="mx-body">
+      <div class="mx-tg-cats" id="mx-cats" role="tablist" aria-label="دسته‌بندی مکان‌ها"></div>
+      <div class="mx-tg-places" id="mx-list"></div>
+      <div class="mx-tg-foot">
+        <div class="mx-saved" id="mx-saved"></div>
+        <div class="mx-vt" role="group" aria-label="حالت نمایش">
+          <button data-mx="view" data-v="split" title="نقشه + لیست" aria-label="نقشه و لیست">${mci("grid")}</button>
+          <button data-mx="view" data-v="map" title="فقط نقشه" aria-label="فقط نقشه">${mci("pin")}</button>
+          <button data-mx="view" data-v="list" title="فقط لیست" aria-label="فقط لیست">${mci("menu")}</button>
+        </div>
+      </div>
+    </aside>
+    <div class="mx-tg-main">
+      <div class="mx-nc-anchor"></div>
+      <div id="mx-bulk"></div>
       <div class="mx-mapcard" id="mx-mapcard">
         <div class="mx-mapstage">
           <div id="mx-map" class="mx-map"></div>
@@ -7079,11 +7436,12 @@ async function renderMap() {
           <div class="mx-mapbtns">
             <button class="btn btn-ghost btn-sm" data-mx="fit">⤢ نمایش همه</button>
             <button class="btn btn-ghost btn-sm" data-mx="locate">📍 من</button>
+            ${MapX.admin ? `<button class="btn btn-primary btn-sm" data-mx="add">+ افزودن مکان</button>` : ""}
           </div>
         </div>
       </div>
-      <div class="mx-listcol"><div class="mx-list" id="mx-list"></div></div>
-    </div>`;
+    </div>
+  </div>`;
   document.getElementById("mx-sort").value = MapX.sort;
   mxPaintAll();
   requestAnimationFrame(mxInitMap);
@@ -7115,13 +7473,18 @@ function mxPaintHero() {
     </div>`;
 }
 function mxPaintTabs() {
-  const box = document.getElementById("mx-tabs"); if (!box) return;
-  const pill = (id, title, icon, n) => `<button class="mx-tab ${MapX.tab === id ? "on" : ""} c-${id}" data-mx="tab" data-v="${id}" role="tab" aria-selected="${MapX.tab === id}">
-    <span class="mx-tab-ico">${icon}</span>${mesc(title)} <b>${mfa(n)}</b></button>`;
+  const box = document.getElementById("mx-cats"); if (!box) return;
+  const row = (id, title, icon, n, hue) =>
+    `<button type="button" class="mx-catrow ${MapX.tab === id ? "on" : ""}" data-mx="tab" data-v="${id}" role="tab" aria-selected="${MapX.tab === id}" style="--c:var(${hue})">
+      <span class="mx-catrow-ico">${icon}</span>
+      <span class="mx-catrow-txt"><b>${mesc(title)}</b></span>
+      <span class="mx-catrow-n">${mfa(n)}</span></button>`;
+  const catIco = (c) => (typeof mxCatIcon === "function" ? mxCatIcon(c) : mci(c.icon));
   const mineN = MapX.places.filter((p) => (p.myCourses || []).length).length;
-  box.innerHTML = pill("all", "همه", mxSvg("grid"), MapX.places.length)
-    + (mineN ? pill("mine", "کلاس‌های من", mxSvg("cap"), mineN) : "")
-    + MapX.cats.map((c) => pill(c.id, c.title, mxCatIcon(c), MapX.places.filter((p) => p.cat === c.id).length)).join("");
+  box.innerHTML =
+    row("all", "همه مکان‌ها", mci("grid"), MapX.places.length, "--primary") +
+    (mineN ? row("mine", "کلاس‌های من", mci("cap"), mineN, "--mx-mine") : "") +
+    MapX.cats.map((c) => row(c.id, c.title, catIco(c), MapX.places.filter((p) => p.cat === c.id).length, `--mx-${c.id}, var(--primary)`)).join("");
 }
 function mxPaintSaved() {
   const box = document.getElementById("mx-saved"); if (!box) return;
@@ -7666,6 +8029,82 @@ function mxPaintPanel(p) {
       <button class="lq-btn lq-sm" data-mx="copy" data-id="${mesc(p.id)}">📋</button>
     </div>`;
   box.classList.remove("hidden", "is-leaving");
+}
+/* ================= Mobile Map Height — کارت مکان کامل ================= */
+const MxH = { wired: false, raf: 0 };
+const mxhOn = () => window.matchMedia("(max-width: 900px)").matches;
+
+function mxhBase() {
+  return Math.round(Math.max(380, Math.min(600, window.innerHeight * 0.58)));
+}
+function mxhNeed() {
+  const panel = document.getElementById("mx-panel");
+  if (!panel || panel.classList.contains("hidden")) return 0;
+  const head = panel.querySelector(".mx-panel-head");
+  const body = panel.querySelector(".mx-panel-body");
+  const acts = panel.querySelector(".mx-panel-acts");
+  const inner = (head ? head.offsetHeight : 0)
+    + (body ? body.scrollHeight : 0)
+    + (acts ? acts.offsetHeight : 0) + 46;
+  return inner + 26 + 132; /* حاشیه‌های پنل + نواری از نقشه که بالای کارت دیده می‌ماند */
+}
+function mxhInvalidate() {
+  if (!MapX.map) return;
+  let n = 0;
+  const step = () => {
+    try { MapX.map.invalidateSize(); } catch (_) {}
+    if (++n < 14) MxH.raf = requestAnimationFrame(step);
+  };
+  cancelAnimationFrame(MxH.raf);
+  MxH.raf = requestAnimationFrame(step);
+}
+function mxhApply() {
+  const map = document.getElementById("mx-map");
+  if (!map) return;
+  if (!mxhOn()) {
+    map.style.removeProperty("height");
+    document.body.classList.remove("mx-card-open");
+    return;
+  }
+  const open = !!document.querySelector("#mx-panel:not(.hidden)");
+  document.body.classList.toggle("mx-card-open", open);
+  const cap = Math.max(430, window.innerHeight - 168);
+  const h = Math.round(Math.min(cap, Math.max(mxhBase(), open ? mxhNeed() : 0)));
+  if (map.style.getPropertyValue("height") !== h + "px") {
+    map.style.setProperty("height", h + "px", "important");
+    mxhInvalidate();
+  }
+}
+
+const _mxPaintPanelH = mxPaintPanel;
+mxPaintPanel = function (p) {
+  _mxPaintPanelH(p);
+  requestAnimationFrame(mxhApply);
+};
+const _mxClosePanelH = mxClosePanel;
+mxClosePanel = function () {
+  _mxClosePanelH();
+  document.body.classList.remove("mx-card-open");
+  setTimeout(mxhApply, 220);
+};
+const _mxInitMapH = mxInitMap;
+mxInitMap = function () {
+  _mxInitMapH();
+  setTimeout(mxhApply, 60);
+};
+
+if (!MxH.wired) {
+  MxH.wired = true;
+  let t = 0;
+  window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(mxhApply, 140); }, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(mxhApply, 320));
+  window.addEventListener("hashchange", () => {
+    document.body.classList.remove("mx-card-open");
+    setTimeout(mxhApply, 120);
+  });
+  const mq = window.matchMedia("(max-width: 900px)");
+  const onMq = () => setTimeout(mxhApply, 120);
+  mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
 }
 function mxSelectPlace(id) {
   const p = mxFind(id); if (!p) return;
@@ -8361,6 +8800,181 @@ function mx3Wire() {
   window.__mapTeardown = function () { _td(); if (MapX._tick) { clearInterval(MapX._tick); MapX._tick = null; } };
 }
 mx3Wire();
+/* ---- هم‌زمانی هایلایت ردیف با انتخاب روی نقشه ---- */
+const _mxSelRowSync = (id) => {
+  document.querySelectorAll("#mx-list .mx-row").forEach((r) =>
+    r.classList.toggle("is-sel", !!id && String(r.dataset.mxCard) === String(id)));
+};
+if (typeof mxSelectPlace === "function" && !mxSelectPlace.__v5) {
+  const _mxSel5 = mxSelectPlace;
+  mxSelectPlace = function (id) { _mxSel5(id); _mxSelRowSync(id); };
+  mxSelectPlace.__v5 = true;
+}
+if (typeof mxClosePanel === "function" && !mxClosePanel.__v5) {
+  const _mxClose5 = mxClosePanel;
+  mxClosePanel = function () { _mxClose5(); _mxSelRowSync(null); };
+  mxClosePanel.__v5 = true;
+}
+if (typeof mxPaintList === "function" && !mxPaintList.__v5) {
+  const _mxList5 = mxPaintList;
+  mxPaintList = function () { _mxList5(); _mxSelRowSync(MapX.selected); };
+  mxPaintList.__v5 = true;
+}
+/* ================= Map Telegram Layout v2 — سازگاری‌ها ================= */
+{
+  const tgEl = () => document.querySelector(".mx-tg");
+
+  if (typeof mx3TickCd !== "function") {
+    window.mx3TickCd = function () {
+      const el = document.getElementById("mx3-nc-cd");
+      const b = (typeof mx3NextClass === "function") ? mx3NextClass() : null;
+      if (!el || !b) return;
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      if (b.ongoing) { el.textContent = "در جریان است"; el.classList.add("is-live"); }
+      else {
+        const d = b.a - nowMin;
+        el.classList.remove("is-live");
+        el.textContent = d <= 60 ? mfa(d) + " دقیقه تا کلاس" : mfa(Math.round(d / 60)) + " ساعت تا کلاس";
+      }
+    };
+  }
+
+  if (typeof fxCompact === "function" && !fxCompact.__tgSafe) {
+    const _fx = fxCompact;
+    fxCompact = function () { if (tgEl()) return; return _fx(); };
+    fxCompact.__tgSafe = true;
+  }
+
+  if (typeof window.mxmApply === "function" && !window.mxmApply.__tgSafe) {
+    const _ma = window.mxmApply;
+    window.mxmApply = function () { if (tgEl()) return; return _ma(); };
+    window.mxmApply.__tgSafe = true;
+  }
+
+  /* یک ظرف اسکرول واحد + سرصفحه‌های چسبان + سوییچ نمای شناور */
+  function tgStructure() {
+    const side = document.querySelector(".mx-tg-side");
+    if (!side) return;
+    let sc = side.querySelector(":scope > .mx-tg-scroll");
+    if (!sc) {
+      sc = document.createElement("div");
+      sc.className = "mx-tg-scroll";
+      side.insertBefore(sc, side.querySelector(".mx-tg-foot") || null);
+    }
+    const cats = document.getElementById("mx-cats");
+    const places = document.getElementById("mx-list");
+    const mk = (key, label) => {
+      let h = sc.querySelector(`:scope > .mx-tg-sec[data-sec="${key}"]`);
+      if (!h) {
+        h = document.createElement("div");
+        h.className = "mx-tg-sec"; h.dataset.sec = key;
+        h.innerHTML = `<span>${label}</span><b data-tgn="${key}">۰</b>`;
+      }
+      return h;
+    };
+    const hc = mk("cats", "دسته‌ها"), hp = mk("places", "مکان‌ها");
+    if (hc.parentElement !== sc) sc.appendChild(hc);
+    if (cats && cats.parentElement !== sc) sc.appendChild(cats);
+    if (hp.parentElement !== sc) sc.appendChild(hp);
+    if (places && places.parentElement !== sc) sc.appendChild(places);
+
+    const btns = document.querySelector(".mx-tg-main .mx-mapbtns");
+    if (btns && !btns.querySelector(".mx-vt-float")) {
+      const vt = document.createElement("div");
+      vt.className = "mx-vt mx-vt-float";
+      vt.setAttribute("role", "group");
+      vt.setAttribute("aria-label", "حالت نمایش");
+      vt.innerHTML = [["split", "grid", "نقشه و لیست"], ["map", "pin", "فقط نقشه"], ["list", "menu", "فقط لیست"]]
+        .map(([v, i, l]) => `<button data-mx="view" data-v="${v}" title="${l}" aria-label="${l}">${mci(i)}</button>`).join("");
+      btns.appendChild(vt);
+    }
+  }
+
+  function tgCounts() {
+    const n = document.querySelector('[data-tgn="places"]');
+    if (n) n.textContent = mfa(mxFiltered().length);
+    const c = document.querySelector('[data-tgn="cats"]');
+    if (c) c.textContent = mfa(1 + (MapX.myCount ? 1 : 0) + (MapX.cats || []).length);
+  }
+
+  if (!mxPaintAll.__tgSafe) {
+    const _pa = mxPaintAll;
+    mxPaintAll = function () { tgStructure(); _pa(); tgCounts(); };
+    mxPaintAll.__tgSafe = true;
+  }
+
+  if (!mxPaintList.__tgSafe) {
+    const _pl = mxPaintList;
+    mxPaintList = function () { _pl(); if (tgEl()) tgCounts(); };
+    mxPaintList.__tgSafe = true;
+  }
+
+  if (!mxPaintView.__tgSafe) {
+    const _pv = mxPaintView;
+    mxPaintView = function () {
+      _pv();
+      const tg = tgEl(); if (!tg) return;
+      const v = MapX.view === "grid" ? "split" : MapX.view;
+      tg.classList.remove("v-split", "v-map", "v-list");
+      tg.classList.add("v-" + v);
+      const mc = document.getElementById("mx-mapcard");
+      if (mc) { mc.style.display = ""; mc.style.position = ""; mc.style.width = ""; mc.style.maxWidth = ""; }
+      const mp = document.getElementById("mx-map");
+      if (mp) { mp.style.height = ""; mp.style.width = ""; mp.style.minHeight = ""; }
+      const bd = document.getElementById("mx-body");
+      if (bd) { bd.style.display = ""; bd.style.flexDirection = ""; bd.style.gap = ""; bd.style.gridTemplateColumns = ""; }
+      const lc = tg.querySelector(".mx-listcol");
+      if (lc) { lc.style.display = ""; lc.style.width = ""; lc.style.maxHeight = ""; lc.style.overflow = ""; lc.style.padding = ""; }
+      document.querySelectorAll(".mx-vt button").forEach((b) => {
+        const on = b.dataset.v === v;
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+      });
+      setTimeout(() => { try { if (MapX.map) MapX.map.invalidateSize(); } catch (_) {} }, 240);
+    };
+    mxPaintView.__tgSafe = true;
+  }
+
+  if (!mx3PaintBanner.__tgSafe) {
+    const _bn = mx3PaintBanner;
+    mx3PaintBanner = function () {
+      const host = document.querySelector(".mx-nc-anchor");
+      if (!host) return _bn();
+      let bc = document.getElementById("mx-nextclass");
+      const b = mx3NextClass();
+      const key = b ? b.p.id + "|" + b.a : "";
+      if (!b) { if (bc) { bc.classList.add("hidden"); bc.innerHTML = ""; } MapX._ncKey = ""; return; }
+      if (!bc) { bc = document.createElement("div"); bc.id = "mx-nextclass"; host.appendChild(bc); }
+      if (MapX._ncKey !== key) {
+        MapX._ncKey = key;
+        bc.classList.remove("hidden");
+        bc.innerHTML = '<div class="mx3-nc"><span class="mx3-nc-ico">' + mci("cap") + '</span>' +
+          '<div class="mx3-nc-body"><b>' + mesc(b.s.course_name || "کلاس بعدی") + '</b>' +
+          '<small>' + mesc(b.p.name) + (b.s.room ? ' · ' + mesc(b.s.room) : '') + ' · ' + mfa(b.s.start) +
+          (b.s.end ? '–' + mfa(b.s.end) : '') + '</small></div>' +
+          '<span class="mx3-nc-cd" id="mx3-nc-cd"></span>' +
+          '<div class="mx3-nc-acts"><button class="btn btn-soft btn-sm" data-mx3="nc-show" data-id="' + mesc(b.p.id) + '">نمایش روی نقشه</button>' +
+          '<a class="btn btn-primary btn-sm" href="https://nshn.ir/?lat=' + b.p.lat + '&lng=' + b.p.lng +
+          '" target="_blank" rel="noopener noreferrer">' + ICON_NESHAN + ' مسیریابی</a></div></div>';
+      }
+      mx3TickCd();
+    };
+    mx3PaintBanner.__tgSafe = true;
+  }
+
+  if (!window.__tgMq) {
+    window.__tgMq = true;
+    const mq = window.matchMedia("(max-width: 980px)");
+    const onMq = () => {
+      if (typeof currentRoute === "function" && currentRoute() === "map") renderMap();
+    };
+    mq.addEventListener ? mq.addEventListener("change", onMq) : mq.addListener(onMq);
+    window.addEventListener("resize", () => {
+      if (!tgEl()) return;
+      clearTimeout(window.__tgRz);
+      window.__tgRz = setTimeout(() => { try { if (MapX.map) MapX.map.invalidateSize(); } catch (_) {} }, 200);
+    }, { passive: true });
+  }
+}
 mxSvgWire();
 /* =========================================================================
 Map Mobile v4 — تک‌هدر، چیدمان قطعی، بدون تداخل نام (IIFE + guard)
@@ -13406,6 +14020,1001 @@ function landWire() {
   });
 }
 landWire();
+// ---------- Donate (حمایت اختیاری از پروژه) ----------
+const DN_CARD = "6219861878879344";
+const DN_HOLDER = "محمد اسدی";
+const DN_COSTS = [
+  { id: "vps",    label: "سرور و میزبانی",   n: 650000, hue: "--dn-c1", ang: "45deg" },
+  { id: "cdn",    label: "پهنای باند و ترافیک", n: 150000, hue: "--dn-c2", ang: "90deg" },
+  { id: "backup", label: "پشتیبان‌گیری روزانه", n: 100000, hue: "--dn-c3", ang: "135deg" },
+  { id: "domain", label: "دامنه و گواهی SSL",  n: 100000, hue: "--dn-c4", ang: "20deg" },
+];
+const DN_PRESETS = [50000, 100000, 250000, 500000];
+const Don = { wired: false, amount: 100000, base: "all", face: "navy", tilt: true, obs: null, raf: 0, tx: 0, ty: 0, cx: 0, cy: 0 };
+
+const dnfa = (n) => faDigits(String(n));
+const dnsep = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "٬");
+const dnmoney = (n) => dnfa(dnsep(n));
+const dnesc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function dnnorm(s) {
+  return String(s || "")
+    .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[^\d]/g, "");
+}
+function dntotal() { return Don.base === "server" ? DN_COSTS[0].n : DN_COSTS.reduce((a, c) => a + c.n, 0); }
+function dntoast(m) { if (typeof libToast === "function") return libToast(m); if (typeof toast === "function") toast(m); }
+function dncopy(text, msg) {
+  const done = () => dntoast(msg);
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
+  else { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); done(); }
+}
+function dnGuilloche() {
+  let p = "";
+  for (let i = 0; i < 26; i++) {
+    const r = 26 + i * 7.4;
+    p += `<ellipse cx="200" cy="126" rx="${r.toFixed(1)}" ry="${(r * 0.6).toFixed(1)}" transform="rotate(${i * 13} 200 126)"/>`;
+  }
+  return `<svg class="dn-guilloche" viewBox="0 0 400 252" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width=".55">${p}</g></svg>`;
+}
+function dnFlash() {
+  const card = document.getElementById("dn-card"), pill = document.getElementById("dn-pill");
+  if (!card) return;
+  card.classList.add("is-copied");
+  if (pill) pill.innerHTML = `${mci("check-circle")} کپی شد`;
+  clearTimeout(Don._flash);
+  Don._flash = setTimeout(() => {
+    const c = document.getElementById("dn-card"), p = document.getElementById("dn-pill");
+    if (c) c.classList.remove("is-copied");
+    if (p) p.innerHTML = `${mci("clipboard")} کپی`;
+  }, 1600);
+}
+function dnPaint() {
+  const total = dntotal(), a = Don.amount;
+  const days = total ? a / (total / 30) : 0;
+  const pct = total ? (a / total) * 100 : 0;
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+
+  const ring = document.getElementById("dn-ring");
+  if (ring) ring.style.setProperty("--p", Math.min(100, pct).toFixed(1));
+  set("dn-ring-n", dnfa(Math.round(pct)) + "٪");
+  set("dn-days", days >= 10 ? dnfa(Math.round(days)) : dnfa(days.toFixed(1).replace(/\.0$/, "")).replace(".", "٫"));
+  set("dn-amount-out", dnmoney(a));
+  set("dn-total-n", dnmoney(total) + " تومان");
+
+  const range = document.getElementById("dn-range");
+  if (range && document.activeElement !== range) range.value = String(Math.min(1000000, a));
+  const inp = document.getElementById("dn-input");
+  if (inp && document.activeElement !== inp) inp.value = String(a);
+
+  document.querySelectorAll(".dn-chip[data-dn='preset']").forEach((b) => b.classList.toggle("on", +b.dataset.v === a));
+  document.querySelectorAll(".dn-face").forEach((b) => b.classList.toggle("on", b.dataset.v === Don.face));
+  const card = document.getElementById("dn-card");
+  if (card) card.dataset.face = Don.face;
+  const tl = document.getElementById("dn-tilt"); if (tl) tl.checked = Don.tilt;
+  const bs = document.getElementById("dn-base"); if (bs) bs.value = Don.base;
+
+  document.querySelectorAll(".dn-bar i, .dn-lg").forEach((el) => {
+    el.classList.toggle("is-dim", Don.base === "server" && el.dataset.cost !== "vps");
+  });
+
+  const cover = document.getElementById("dn-cover");
+  if (cover) {
+    if (a <= 0) cover.innerHTML = "مبلغی انتخاب نشده — همین که از ابزار استفاده می‌کنی کافی است.";
+    else if (pct >= 100) cover.innerHTML = `این مبلغ <b>بیش از یک ماه</b> از ${Don.base === "server" ? "هزینهٔ سرور" : "کل هزینه‌ها"} را پوشش می‌دهد. ممنون که هستی.`;
+    else cover.innerHTML = `یعنی حدود <b>${dnfa(Math.round(pct))}٪</b> از ${Don.base === "server" ? "هزینهٔ سرور" : "هزینهٔ یک ماه"} — یا ${dnfa(Math.max(1, Math.round(days * 24)))} ساعت روشن ماندن سامانه.`;
+  }
+}
+function dnSetAmount(v) {
+  Don.amount = Math.max(0, Math.min(20000000, Math.round(v || 0)));
+  dnPaint();
+}
+function dnTilt() {
+  const card = document.getElementById("dn-card");
+  if (!card || !window.matchMedia("(hover:hover)").matches) return;
+  if (document.body.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const loop = () => {
+    if (!document.contains(card)) { Don.raf = 0; return; }
+    Don.cx += (Don.tx - Don.cx) * 0.12;
+    Don.cy += (Don.ty - Don.cy) * 0.12;
+    card.style.setProperty("--ry", (Don.cx * 7).toFixed(2) + "deg");
+    card.style.setProperty("--rx", (-Don.cy * 5).toFixed(2) + "deg");
+    if (Math.abs(Don.tx - Don.cx) > 0.001 || Math.abs(Don.ty - Don.cy) > 0.001) Don.raf = requestAnimationFrame(loop);
+    else Don.raf = 0;
+  };
+  card.addEventListener("pointermove", (e) => {
+    if (!Don.tilt) return;
+    const r = card.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    Don.tx = (px - 0.5) * 2; Don.ty = (py - 0.5) * 2;
+    card.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
+    card.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+    if (!Don.raf) Don.raf = requestAnimationFrame(loop);
+  });
+  card.addEventListener("pointerleave", () => { Don.tx = 0; Don.ty = 0; if (!Don.raf) Don.raf = requestAnimationFrame(loop); });
+}
+function dnReveal() {
+  const els = document.querySelectorAll(".dn-rv");
+  if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("is-in")); return; }
+  if (Don.obs) { try { Don.obs.disconnect(); } catch (_) {} }
+  Don.obs = new IntersectionObserver((es) => {
+    es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-in"); Don.obs.unobserve(en.target); } });
+  }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+  els.forEach((e) => Don.obs.observe(e));
+}
+function dnTeardown() {
+  if (Don.obs) { try { Don.obs.disconnect(); } catch (_) {} Don.obs = null; }
+  if (Don.raf) { cancelAnimationFrame(Don.raf); Don.raf = 0; }
+  clearTimeout(Don._flash);
+  Don.tx = Don.ty = Don.cx = Don.cy = 0;
+}
+window.__donTeardown = dnTeardown;
+
+async function renderDonate() {
+  dnTeardown();
+  if (window.MHCtx) MHCtx.identity("حمایت از پروژه", "اختیاری · کمک هزینهٔ سرور", "heart", "--dn-warm");
+  const total = DN_COSTS.reduce((a, c) => a + c.n, 0);
+  const groups = DN_CARD.match(/.{1,4}/g) || [DN_CARD];
+
+  contentEl.innerHTML = `<div class="dn">
+    <div class="dn-bg" aria-hidden="true"><i class="dn-aur a"></i><i class="dn-aur b"></i><i class="dn-grain"></i></div>
+
+    <header class="dn-panel dn-hero dn-rv" style="--i:0">
+      <span class="dn-kicker">${mci("shield")} متن‌باز · بدون تبلیغ · بدون ردیاب</span>
+      <h1>این سامانه رایگان است<br><em>و رایگان می‌ماند.</em></h1>
+      <p class="dn-lead">هیچ بخش پولی، هیچ تبلیغی و هیچ حساب ویژه‌ای وجود ندارد. همهٔ امکانات برای همه باز است و باز می‌ماند. تنها چیزی که هزینه دارد، <b>سرور و دامنه</b> است تا این ابزار روشن بماند. اگر خواستی در این هزینه شریک شوی، این صفحه اینجاست — و اگر نه، هیچ اتفاقی نمی‌افتد.</p>
+      <div class="dn-vows">
+        ${[["check-circle", "همهٔ امکانات رایگان"], ["lock", "بدون سطح پولی"], ["eye", "بدون تبلیغ و ردیاب"], ["code", "متن‌باز و قابل بازبینی"]]
+          .map(([i, t]) => `<span class="dn-vow">${mci(i)}${t}</span>`).join("")}
+      </div>
+    </header>
+
+    <section class="dn-panel dn-card-sec dn-rv" style="--i:1">
+      <div class="dn-card-wrap">
+        <div class="dn-card" id="dn-card" data-face="navy" role="button" tabindex="0" aria-label="کپی شماره کارت ${DN_CARD}">
+          ${dnGuilloche()}
+          <div class="dn-card-top">
+            <svg class="dn-chip" viewBox="0 0 40 30" aria-hidden="true">
+              <defs><linearGradient id="dnChipG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f7e2a6"/><stop offset=".5" stop-color="#c9a24a"/><stop offset="1" stop-color="#f2d693"/>
+              </linearGradient></defs>
+              <rect x="1" y="1" width="38" height="28" rx="5" fill="url(#dnChipG)"/>
+              <g stroke="rgba(70,48,12,.5)" stroke-width="1.1" fill="none">
+                <path d="M13 1v28M27 1v28M1 10h38M1 20h38"/><rect x="13" y="10" width="14" height="10" rx="2"/>
+              </g>
+            </svg>
+            <span class="dn-net">شتاب
+              <svg class="dn-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <path d="M8.5 8.5a5 5 0 0 1 0 7"/><path d="M12 6a9 9 0 0 1 0 12"/><path d="M15.5 3.5a13 13 0 0 1 0 17"/>
+              </svg>
+            </span>
+          </div>
+          <div class="dn-num" dir="ltr">${groups.map((g, i) => `<span style="--i:${i}">${g}</span>`).join("")}</div>
+          <div class="dn-card-foot">
+            <span class="dn-holder"><small>به نام</small><b>${dnesc(DN_HOLDER)}</b></span>
+            <span class="dn-pill" id="dn-pill">${mci("clipboard")} کپی</span>
+          </div>
+          <i class="dn-sheen"></i>
+        </div>
+        <p class="dn-card-hint">${mci("clipboard")} برای کپی، روی کارت بزن</p>
+      </div>
+
+      <div class="dn-side">
+        <h2>کارت به کارت</h2>
+        <p>ساده‌ترین راه، انتقال از اپلیکیشن بانکی خودت است. مبلغ کاملاً دلخواه است و هیچ حداقلی وجود ندارد. کمک مالی هیچ قابلیتی را باز نمی‌کند؛ فقط چراغ سرور را روشن نگه می‌دارد.</p>
+        <div class="dn-acts">
+          <button type="button" class="dn-btn is-main" data-dn="copy">${mci("clipboard")} کپی شماره کارت</button>
+          <button type="button" class="dn-btn" data-dn="copyraw">${mci("copy")} بدون فاصله</button>
+          <button type="button" class="dn-btn" data-dn="dl">${mci("download")} ذخیره اطلاعات</button>
+          <button type="button" class="dn-btn" data-dn="share">${mci("send")} اشتراک صفحه</button>
+        </div>
+        <div class="dn-kv">
+          <div><span>شماره کارت</span><b dir="ltr">${DN_CARD}</b></div>
+          <div><span>به نام</span><b>${dnesc(DN_HOLDER)}</b></div>
+          <div><span>شبکه</span><b>شتاب · کارت به کارت</b></div>
+        </div>
+        <div class="dn-faces">
+          <span class="dn-faces-l">ظاهر کارت</span>
+          <button type="button" class="dn-face on" data-dn="face" data-v="navy" aria-label="سرمه‌ای"></button>
+          <button type="button" class="dn-face" data-dn="face" data-v="copper" aria-label="مسی"></button>
+          <button type="button" class="dn-face" data-dn="face" data-v="plum" aria-label="بنفش"></button>
+          <label class="dn-tilt"><input type="checkbox" id="dn-tilt" checked><span>حرکت کارت</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="dn-calc-sec">
+      <div class="dn-panel dn-rv" style="--i:2">
+        <h3 class="dn-h">${mci("sliders")} چقدر کمک می‌کند؟</h3>
+        <p class="dn-sub">یک مبلغ را جابه‌جا کن تا ببینی چند روز از هزینهٔ ماهانه را پوشش می‌دهد. این فقط یک برآورد است، نه درخواست.</p>
+        <div class="dn-tools">
+          <div class="dn-amt">
+            <button type="button" class="dn-step" data-dn="step" data-v="-10000" aria-label="ده هزار تومان کمتر">−</button>
+            <input id="dn-input" class="dn-input" type="text" inputmode="numeric" dir="ltr" value="100000" aria-label="مبلغ دلخواه به تومان">
+            <button type="button" class="dn-step" data-dn="step" data-v="10000" aria-label="ده هزار تومان بیشتر">+</button>
+            <span class="dn-unit">تومان</span>
+          </div>
+          <input type="range" id="dn-range" class="dn-range" min="0" max="2000000" step="10000" value="100000" aria-label="مبلغ حمایت">
+          <div class="dn-ticks"><span>۰</span><span>۱ میلیون</span><span>۲ میلیون</span></div>
+          <div class="dn-chips">
+            ${DN_PRESETS.map((v) => `<button type="button" class="dn-chip${v === 100000 ? " on" : ""}" data-dn="preset" data-v="${v}">${dnfa(dnsep(v / 1000))} هزار</button>`).join("")}
+          </div>
+          <div class="dn-row">
+            <span class="dn-row-l">مبنای محاسبه</span>
+            <select id="dn-base" class="dn-sel" aria-label="مبنای محاسبه">
+              <option value="all">کل هزینهٔ ماهانه</option>
+              <option value="server">فقط سرور</option>
+            </select>
+            <button type="button" class="dn-btn" data-dn="reset">${mci("refresh")} بازنشانی</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dn-panel dn-out dn-rv" style="--i:3">
+        <div class="dn-ring" id="dn-ring" style="--p:14"><i id="dn-ring-n">۱۴٪</i></div>
+        <div class="dn-days"><span id="dn-days">۴</span><small>روز روشن ماندن سامانه</small></div>
+        <p class="dn-cover" id="dn-cover"></p>
+      </div>
+    </section>
+
+    <section class="dn-panel dn-rv" style="--i:4">
+      <h3 class="dn-h">${mci("chart")} هزینهٔ ماهانه کجا می‌رود</h3>
+      <p class="dn-sub">برآورد تقریبی نگهداری این سرویس. هیچ هزینه‌ای صرف تبلیغات یا جذب کاربر نمی‌شود.</p>
+      <div class="dn-bar">
+        ${DN_COSTS.map((c) => `<i data-cost="${c.id}" style="flex:${c.n};background:var(${c.hue});--ang:${c.ang}" title="${dnesc(c.label)}"></i>`).join("")}
+      </div>
+      <div class="dn-legend">
+        ${DN_COSTS.map((c) => `<div class="dn-lg" data-cost="${c.id}" style="--h:var(${c.hue})">
+          <i class="dn-lg-dot"></i><span class="dn-lg-t">${dnesc(c.label)}</span><span class="dn-lg-v">${dnmoney(c.n)}</span>
+        </div>`).join("")}
+      </div>
+      <div class="dn-total"><span>مجموع برآورد ماهانه</span><b id="dn-total-n">${dnmoney(total)} تومان</b></div>
+      <p class="dn-note">اعداد تقریبی و بر پایهٔ مصرف فعلی‌اند؛ با تغییر تعداد کاربران یا تعرفهٔ میزبانی جابه‌جا می‌شوند.</p>
+    </section>
+
+    <section class="dn-panel dn-rv" style="--i:5">
+      <h3 class="dn-h">${mci("heart")} راه‌هایی که پول نمی‌خواهند</h3>
+      <p class="dn-sub">اگر کمک مالی برایت مقدور نیست — یا نمی‌خواهی — این‌ها به همان اندازه ارزشمندند.</p>
+      <div class="dn-ways">
+        <a class="dn-way" href="#/support" style="--h:var(--dn-c2)">
+          <span class="dn-way-ico">${mci("headset")}</span><b>گزارش یک باگ</b><small>یک گزارش دقیق، ساعت‌ها آزمون و خطا را حذف می‌کند.</small></a>
+        <a class="dn-way" href="#/support" style="--h:var(--dn-c3)">
+          <span class="dn-way-ico">${mci("spark")}</span><b>پیشنهاد یک قابلیت</b><small>مسئله را بگو، نه راه‌حل را؛ با هم طراحی‌اش می‌کنیم.</small></a>
+        <a class="dn-way" href="#/help" style="--h:var(--dn-c4)">
+          <span class="dn-way-ico">${mci("users")}</span><b>معرفی به هم‌کلاسی</b><small>بهترین کمک، این است که ابزار به دست کسی برسد که لازم دارد.</small></a>
+        <a class="dn-way" href="https://github.com/Asadix85" target="_blank" rel="noopener noreferrer" style="--h:var(--dn-c5)">
+          <span class="dn-way-ico">${mci("code")}</span><b>مشارکت در کد</b><small>مخزن باز است؛ یک issue بردار و pull request بفرست.</small></a>
+      </div>
+    </section>
+
+    <section class="dn-panel dn-rv" style="--i:6">
+      <h3 class="dn-h">${mci("help")} چند نکتهٔ کوتاه</h3>
+      <div class="dn-faq">
+        <details class="dn-q" open><summary><b>کمک مالی اجباری است؟</b>${mci("arrow")}</summary>
+          <div>نه. هیچ بخشی از سامانه پشت پرداخت نیست و نخواهد بود. اگر امروز نمی‌توانی یا نمی‌خواهی، همه‌چیز دقیقاً مثل قبل کار می‌کند.</div></details>
+        <details class="dn-q"><summary><b>با کمک مالی چیزی باز می‌شود؟</b>${mci("arrow")}</summary>
+          <div>خیر. هیچ قابلیت ویژه، صف سریع‌تر یا حساب ممتازی وجود ندارد. کمک فقط هزینهٔ زیرساخت مشترک را پوشش می‌دهد.</div></details>
+        <details class="dn-q"><summary><b>پول دقیقاً کجا خرج می‌شود؟</b>${mci("arrow")}</summary>
+          <div>سرور، دامنه، گواهی امنیتی، پشتیبان‌گیری و ترافیک. جدول بالا برآورد ماهانهٔ همین اقلام است. هزینهٔ تبلیغات یا جذب کاربر صفر است.</div></details>
+        <details class="dn-q"><summary><b>اگر مبلغ از هزینهٔ ماهانه بیشتر شود؟</b>${mci("arrow")}</summary>
+          <div>مازاد برای ماه‌های بعد و ارتقای سرور نگه داشته می‌شود تا در دورهٔ امتحانات که بار بالاست، سرویس کند نشود.</div></details>
+        <details class="dn-q"><summary><b>اطلاعات پرداخت من ذخیره می‌شود؟</b>${mci("arrow")}</summary>
+          <div>نه. انتقال مستقیماً در شبکهٔ بانکی انجام می‌شود و این سامانه هیچ دسترسی به اطلاعات کارت یا تراکنش تو ندارد؛ چیزی هم ثبت نمی‌کند.</div></details>
+      </div>
+    </section>
+
+    <footer class="dn-foot dn-rv" style="--i:7">
+      <p>همین که از این ابزار استفاده می‌کنی، دلیل ساخته‌شدنش را کامل می‌کند. کمک مالی فقط یک گزینهٔ اضافه است، نه یک انتظار.</p>
+      <div class="dn-foot-links">
+        <a class="dn-btn" href="#/about">${mci("spark")} دربارهٔ پروژه</a>
+        <a class="dn-btn" href="#/help">${mci("book")} راهنما و حریم خصوصی</a>
+        <a class="dn-btn" href="#/">${mci("arrow")} بازگشت به داشبورد</a>
+      </div>
+    </footer>
+  </div>`;
+
+  dnPaint();
+  dnTilt();
+  dnReveal();
+  donWire();
+}
+
+function donWire() {
+  if (Don.wired) return; Don.wired = true;
+
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-dn]");
+    if (!el) {
+      if (e.target.closest("#dn-card")) { dncopy(DN_CARD, "شماره کارت کپی شد"); dnFlash(); }
+      return;
+    }
+    const act = el.dataset.dn, v = el.dataset.v;
+    if (act === "copy") { dncopy(DN_CARD.match(/.{1,4}/g).join(" "), "شماره کارت کپی شد"); dnFlash(); return; }
+    if (act === "copyraw") { dncopy(DN_CARD, "شماره کارت بدون فاصله کپی شد"); dnFlash(); return; }
+    if (act === "preset") { dnSetAmount(+v); return; }
+    if (act === "step") { dnSetAmount(Don.amount + (+v)); return; }
+    if (act === "face") { Don.face = v; dnPaint(); return; }
+    if (act === "reset") { Don.amount = 100000; Don.base = "all"; Don.face = "navy"; Don.tilt = true; dnPaint(); return; }
+    if (act === "dl") {
+      const txt = [
+        "UImate — حمایت اختیاری از پروژه",
+        "این سامانه رایگان است و رایگان می‌ماند.",
+        "",
+        "شماره کارت: " + DN_CARD,
+        "به نام: " + DN_HOLDER,
+        "شبکه: شتاب (کارت به کارت)",
+        "",
+        "کمک مالی اختیاری است و هیچ قابلیتی را باز نمی‌کند.",
+        "برآورد هزینهٔ ماهانه: " + dnsep(DN_COSTS.reduce((a, c) => a + c.n, 0)) + " تومان",
+        "",
+        location.origin + location.pathname + "#/donate",
+      ].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
+      a.download = "uimate-card.txt"; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      dntoast("اطلاعات کارت ذخیره شد");
+      return;
+    }
+    if (act === "share") {
+      const url = location.origin + location.pathname + "#/donate";
+      if (navigator.share) navigator.share({ title: "حمایت از UImate", text: "این سامانه رایگان است؛ کمک مالی اختیاری است.", url }).catch(() => {});
+      else dncopy(url, "پیوند صفحه کپی شد");
+      return;
+    }
+  });
+
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "dn-range") { dnSetAmount(+e.target.value); return; }
+    if (e.target.id === "dn-input") {
+      const n = dnnorm(e.target.value);
+      Don.amount = Math.max(0, Math.min(10000000, parseInt(n || "0", 10) || 0));
+      dnPaint();
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "dn-base") { Don.base = e.target.value; dnPaint(); }
+    if (e.target.id === "dn-tilt") {
+      Don.tilt = e.target.checked;
+      if (!Don.tilt) {
+        Don.tx = Don.ty = 0;
+        const c = document.getElementById("dn-card");
+        if (c) { c.style.setProperty("--rx", "0deg"); c.style.setProperty("--ry", "0deg"); }
+      }
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.id === "dn-card") {
+      e.preventDefault(); dncopy(DN_CARD, "شماره کارت کپی شد"); dnFlash();
+    }
+  });
+}
+/* =========================================================================
+Dashboard Mobile v2 — خودبسنده، هوک روی renderDashboard
+========================================================================= */
+(function () {
+"use strict";
+if (window.__DM2__) return;
+window.__DM2__ = true;
+
+const MQ = window.matchMedia("(max-width: 900px)");
+const S = {
+  tab: localStorage.getItem("dm2:tab") || "today",
+  df: "open",
+  dismissed: JSON.parse(localStorage.getItem("dm2:dismissed") || "[]"),
+  d: null, me: null, as: [], ev: [], un: [], ch: [], sync: {}, lib: 0,
+  tick: null, poll: null, wired: false, layer: null, swiped: false,
+};
+const on = () => MQ.matches;
+const live = () => on() && !!document.getElementById("dm2");
+const fa = (n) => (typeof faDigits === "function" ? faDigits(String(n)) : String(n));
+const xe = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ic = (n) => (typeof mci === "function" ? mci(n) : "");
+const pad = (n) => String(n).padStart(2, "0");
+const WD = ["شنبه", "یک‌شنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه"];
+const TABS = [["today", "clock", "امروز"], ["dead", "alarm", "مهلت‌ها"], ["posts", "message-circle", "پیام‌ها"], ["term", "trend", "پیشرفت"]];
+const DF = [["open", "همه باز"], ["today", "امروز"], ["week", "این هفته"], ["over", "عقب‌افتاده"]];
+
+function today() { const n = new Date(); return g2d(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+function pdt(v) {
+  const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  if (!m) return null;
+  const H = +(m[4] || 0), M = +(m[5] || 0);
+  return { jdn: g2d(+m[1], +m[2], +m[3]), ms: new Date(+m[1], +m[2] - 1, +m[3], H, M).getTime(), min: H * 60 + M, hasTime: !!m[4], time: m[4] ? `${m[4]}:${m[5]}` : "" };
+}
+function jal(jdn) { const j = d2j(jdn); return `${fa(j.jd)} ${J_MONTHS[j.jm - 1]}`; }
+function termWeek() {
+  const t = today(), j = d2j(t);
+  const start = j.jm >= 7 ? j2d(j.jy, 7, 1) : j2d(j.jy, 11, 1);
+  return Math.max(1, Math.min(20, Math.floor((t - start) / 7) + 1));
+}
+function dur(ms) {
+  const s = Math.abs(ms - Date.now()) / 1000;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${fa(d)} روز${h ? ` و ${fa(h)} ساعت` : ""}`;
+  if (h > 0) return `${fa(h)} ساعت${m ? ` و ${fa(m)} دقیقه` : ""}`;
+  return `${fa(Math.max(1, m))} دقیقه`;
+}
+const left = (ms) => (ms == null ? "" : ms < Date.now() ? `${dur(ms)} گذشته` : `${dur(ms)} مانده`);
+function when(p) {
+  if (!p) return "";
+  const t = today();
+  if (p.jdn === t) return p.hasTime ? `امروز ${fa(p.time)}` : "امروز";
+  if (p.jdn === t + 1) return p.hasTime ? `فردا ${fa(p.time)}` : "فردا";
+  return `${WD[jWeekday(p.jdn)]} ${jal(p.jdn)}`;
+}
+function ago(iso) {
+  const s0 = String(iso ?? "").trim().replace(" ", "T");
+  const t = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s0) ? s0 : s0 + "Z");
+  if (Number.isNaN(t)) return "";
+  const s = Math.floor((Date.now() - t) / 1000);
+  if (s < 45) return "همین الان";
+  if (s < 3600) return `${fa(Math.max(1, Math.floor(s / 60)))} دقیقه پیش`;
+  if (s < 86400) return `${fa(Math.floor(s / 3600))} ساعت پیش`;
+  return `${fa(Math.floor(s / 86400))} روز پیش`;
+}
+const cut = (s, n = 34) => { const t = String(s || ""); return t.length > n ? t.slice(0, n) + "…" : t; };
+const over = (a) => !a.is_done && (a.is_expired || (pdt(a.deadline)?.ms ?? Infinity) < Date.now());
+const hueOf = (ms) => (ms == null ? "var(--primary)" : (ms - Date.now()) / 3600e3 < 24 ? "var(--danger)" : (ms - Date.now()) / 3600e3 < 48 ? "var(--dm2-amber)" : "var(--primary)");
+const tt = (m, o) => (typeof libToast === "function" ? libToast(m, o) : typeof toast === "function" ? toast(m) : null);
+
+/* ---------- لایه ---------- */
+function closeLayer() {
+  const w = S.layer; if (!w) return; S.layer = null;
+  w.classList.add("is-leaving");
+  setTimeout(() => w.remove(), 300);
+  document.body.classList.remove("dm2-locked");
+}
+function openLayer(title, html, mount) {
+  closeLayer();
+  const prev = document.activeElement;
+  const w = document.createElement("div");
+  w.className = "dm2-layer";
+  w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", title);
+  w.innerHTML = `<div class="dm2-scrim"></div>
+    <div class="dm2-sheet"><i class="dm2-grip"></i>
+      <div class="dm2-shead"><b>${xe(title)}</b><button type="button" class="dm2-x" data-dm2="close" aria-label="بستن">${ic("x")}</button></div>
+      <div class="dm2-sbody">${html}</div></div>`;
+  document.body.appendChild(w);
+  document.body.classList.add("dm2-locked");
+  S.layer = w;
+  w.querySelector(".dm2-scrim").addEventListener("click", closeLayer);
+  const sheet = w.querySelector(".dm2-sheet");
+  let sy = 0, dy = 0, drag = false;
+  [w.querySelector(".dm2-grip"), w.querySelector(".dm2-shead")].forEach((h) => {
+    h.addEventListener("pointerdown", (e) => { drag = true; sy = e.clientY; dy = 0; sheet.style.transition = "none"; try { h.setPointerCapture(e.pointerId); } catch (_) {} });
+    h.addEventListener("pointermove", (e) => { if (!drag) return; dy = Math.max(0, e.clientY - sy); sheet.style.transform = `translateY(${dy}px)`; });
+    const up = () => { if (!drag) return; drag = false; sheet.style.transition = ""; sheet.style.transform = ""; if (dy > 90) closeLayer(); };
+    h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+  w.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const f = [...sheet.querySelectorAll('a[href],button:not(:disabled),input,select,textarea')].filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { f[f.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { f[0].focus(); e.preventDefault(); }
+  });
+  requestAnimationFrame(() => w.classList.add("is-open"));
+  if (mount) mount(w);
+  return w;
+}
+
+/* ---------- داده ---------- */
+async function load() {
+  const [d, a, e, u, s, c, me, lib] = await Promise.all([
+    api("/dashboard").catch(() => null),
+    api("/assignments").catch(() => []),
+    api("/events").catch(() => []),
+    api("/posts?new_only=true").catch(() => []),
+    api("/sync/status").catch(() => ({})),
+    api("/changes?limit=80").catch(() => []),
+    api("/auth/status").catch(() => null),
+    api("/library/courses?scope=all").catch(() => ({ courses: [] })),
+  ]);
+  if (!d) throw new Error("داشبورد در دسترس نیست");
+  S.d = d; S.d.stats = d.stats || {}; S.d.alerts = d.alerts || []; S.d.recent_posts = d.recent_posts || [];
+  S.as = Array.isArray(a) ? a : [];
+  S.ev = Array.isArray(e) ? e : [];
+  S.un = Array.isArray(u) ? u : [];
+  S.ch = Array.isArray(c) ? c : [];
+  S.sync = s || {}; S.me = me;
+  S.lib = (lib.courses || []).reduce((n, x) => n + (x.item_count || 0), 0);
+}
+function firstName() {
+  const full = (S.me && (S.me.full_name || S.me.username)) || S.d?.stats?.full_name || "";
+  const f = String(full).trim().split(/\s+/)[0] || "";
+  return f && f.length <= 22 ? f : "";
+}
+function since() {
+  const ls = S.sync.last_sync || S.d?.last_sync;
+  const s0 = String(ls?.at ?? "").trim().replace(" ", "T");
+  const t = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s0) ? s0 : s0 + "Z");
+  return Number.isNaN(t) ? Date.now() - 864e5 : t;
+}
+function pulse() {
+  const cutT = since(), meta = { content: ["folder", "محتوا", "var(--primary)"], assignment: ["list-checks", "تکلیف", "var(--dm2-amber)"], post: ["message-circle", "پیام", "var(--accent)"], event: ["calendar", "رویداد", "var(--info)"] };
+  const n = {};
+  S.ch.forEach((c) => { if ((Date.parse(String(c.detected_at || "").replace(" ", "T")) || 0) > cutT) n[c.entity_type] = (n[c.entity_type] || 0) + 1; });
+  return Object.keys(meta).filter((k) => n[k]).map((k) => ({ n: n[k], icon: meta[k][0], label: meta[k][1], hue: meta[k][2] }));
+}
+function focal() {
+  const t = today(), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const cls = S.ev.map((e) => ({ e, p: pdt(e.start_at) })).filter((x) => x.p && x.p.jdn === t && x.p.hasTime && x.p.min >= nowMin).sort((a, b) => a.p.min - b.p.min)[0];
+  if (cls) return { hue: "var(--info)", kicker: "کلاس بعدی امروز", title: cls.e.title, meta: [fa(cls.p.time), cls.e.course_name || ""].filter(Boolean), ms: cls.p.ms, win: 24 * 3600e3, href: cls.e.url ? proxyUrl(cls.e.url) : null, label: "ورود به جلسه", go: "calendar" };
+  const dd = S.as.filter((a) => !a.is_done && a.deadline).map((a) => ({ a, p: pdt(a.deadline) })).filter((x) => x.p).sort((x, y) => x.p.ms - y.p.ms)[0];
+  if (dd) return { hue: hueOf(dd.p.ms), kicker: dd.p.ms < Date.now() ? "مهلت گذشته" : "نزدیک‌ترین مهلت", title: dd.a.title, meta: [dd.a.course_name || "", jal(dd.p.jdn)].filter(Boolean), ms: dd.p.ms, win: 7 * 864e5, href: dd.a.submit_url ? proxyUrl(dd.a.submit_url) : null, label: "ارسال تکلیف", go: "assignments" };
+  const nx = S.ev.map((e) => ({ e, p: pdt(e.start_at) })).filter((x) => x.p && x.p.ms > Date.now()).sort((a, b) => a.p.ms - b.p.ms)[0];
+  if (nx) return { hue: "var(--primary)", kicker: "رویداد پیش رو", title: nx.e.title, meta: [when(nx.p), nx.e.course_name || ""].filter(Boolean), ms: nx.p.ms, win: 7 * 864e5, href: null, go: "calendar" };
+  return null;
+}
+function insight() {
+  const now = Date.now(), t = today(), h = new Date().getHours(), nowMin = h * 60 + new Date().getMinutes();
+  const open = S.as.filter((a) => !a.is_done);
+  const ov = open.filter(over);
+  const dead = open.map((a) => ({ a, p: pdt(a.deadline) })).filter((x) => x.p).sort((x, y) => x.p.ms - y.p.ms)[0];
+  const evs = S.ev.map((e) => ({ e, p: pdt(e.start_at), pe: pdt(e.end_at) })).filter((x) => x.p);
+  const tEv = evs.filter((x) => x.p.jdn === t);
+  const exam = evs.filter((x) => x.e.event_type === "exam" && x.p.ms > now - 3 * 3600e3).sort((a, b) => a.p.ms - b.p.ms)[0];
+  const liv = tEv.find((x) => x.p.hasTime && x.p.min <= nowMin && (x.pe?.min ?? x.p.min + 90) >= nowMin);
+  const soon = tEv.filter((x) => x.p.hasTime && x.p.min > nowMin && x.p.min - nowMin <= 90).sort((a, b) => a.p.min - b.p.min)[0];
+  const ls = S.sync.last_sync || S.d?.last_sync;
+  const sH = (() => { const s0 = String(ls?.at ?? "").trim().replace(" ", "T"); const x = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s0) ? s0 : s0 + "Z"); return Number.isNaN(x) ? Infinity : (now - x) / 3600e3; })();
+  const nc = pulse().find((x) => x.label === "محتوا")?.n || 0;
+  const I = (tone, icon, text, label, go, extra = {}) => ({ tone, icon, text, label, go, ...extra });
+  if (!ls || ls.status === "never") return I("info", "sprout", "هنوز داده‌ای همگام نشده. یک بار همگام‌سازی بزن تا دستیار بیدار شود و روزت را بچیند.", "همگام‌سازی", null, { sync: true });
+  if (dead && dead.p.ms - now < 6 * 3600e3 && dead.p.ms > now) return I("danger", "flame", `فقط ${dur(dead.p.ms)} تا پایان مهلت «${cut(dead.a.title)}». همین حالا سراغش برو.`, dead.a.submit_url ? "ارسال تکلیف" : "تکالیف", dead.a.submit_url ? null : "assignments", dead.a.submit_url ? { href: proxyUrl(dead.a.submit_url) } : {});
+  if (liv) return I("info", "video", `کلاس «${cut(liv.e.title)}» همین حالا در جریان است.`, liv.e.url ? "ورود به جلسه" : "تقویم", liv.e.url ? null : "calendar", liv.e.url ? { href: proxyUrl(liv.e.url) } : {});
+  if (ov.length) return I("danger", "alarm", `${fa(ov.length)} تکلیف از مهلتش گذشته — از کوچک‌ترینش شروع کن، راه می‌افتی.`, "رسیدگی", "assignments");
+  if (exam && exam.p.ms - now < 24 * 3600e3) return I("warning", "file-text", `آزمون «${cut(exam.e.title)}» ${when(exam.p)} است. مرور خلاصه‌ها بیشتر از خواندن دوباره جواب می‌دهد.`, "تقویم", "calendar");
+  if (dead && dead.p.ms - now < 24 * 3600e3) return I("warning", "zap", `«${cut(dead.a.title)}» را امروز باید ببندی؛ ${dur(dead.p.ms)} مانده.`, dead.a.submit_url ? "ارسال تکلیف" : "تکالیف", dead.a.submit_url ? null : "assignments", dead.a.submit_url ? { href: proxyUrl(dead.a.submit_url) } : {});
+  if (soon) return I("info", "navigation", `${dur(soon.p.ms)} تا کلاس «${cut(soon.e.title)}». اگر مسیر داری، حالا راه بیفت.`, "تقویم", "calendar");
+  if (dead && dead.p.ms - now < 72 * 3600e3) return I("primary", "target", `«${cut(dead.a.title)}» ${dur(dead.p.ms)} دیگر مهلت دارد — اگر امروز شروع کنی، استرس نمی‌گیری.`, "تکالیف", "assignments");
+  if (sH > 24) return I("warning", "refresh", `${ago(ls.at)} از آخرین همگام‌سازی گذشته — ممکن است مهلت یا فایل تازه‌ای آمده باشد.`, "همگام‌سازی", null, { sync: true });
+  if (S.un.length >= 3) return I("accent", "message-circle", `${fa(S.un.length)} پیام خوانده‌نشده روی وال داری — ممکن است مهلت یا تغییری در آن باشد.`, "پیام‌ها", "posts");
+  if (nc >= 2) return I("primary", "folder", `${fa(nc)} فایل تازه روی LMS گذاشته شده — قبل از جلسه یک نگاه بینداز.`, "محتواها", "contents");
+  if (h >= 23 || h < 5) return I("info", "moon", "دیروقت است. خواب کافی فردا بازدهی‌ات را دو برابر می‌کند.", "فردا را ببین", "calendar");
+  if (!tEv.length && !open.length) return I("accent", "cloud-sun", "امروز هیچ کلاس و مهلتی نداری. یک استراحت واقعی حق توست.", "کاوش کتابخانه", "library");
+  if (!open.length) return I("accent", "check-circle", `هیچ تکلیف بازی نداری — ${fa(S.as.filter((a) => a.is_done).length)} تکلیف را بسته‌ای. تمیز کار کردی.`, "تقویم", "calendar");
+  return I("primary", "compass", `${fa(open.length)} تکلیف باز و ${fa(tEv.length)} رویداد امروز؛ روز قابل‌مدیریتی است.`, "تکالیف", "assignments");
+}
+
+/* ---------- رندر ---------- */
+async function render() {
+  teardown();
+  contentEl.innerHTML = `<div class="dm2">
+    <div class="dm2-skel" style="height:210px"></div>
+    <div class="dm2-skelrail">${'<div class="dm2-skel" style="height:96px"></div>'.repeat(4)}</div>
+    <div class="dm2-skel" style="height:260px"></div></div>`;
+  try { await load(); }
+  catch (err) {
+    contentEl.innerHTML = `<div class="dm2"><div class="dm2-empty"><span>${ic("alert")}</span><b>خطا در بارگذاری داشبورد</b>
+      <small>${xe(err.message || "")}</small><button type="button" class="dm2-btn is-main" data-dm2="retry">تلاش مجدد</button></div></div>`;
+    wire(); return;
+  }
+  contentEl.innerHTML = `<div class="dm2" id="dm2">
+    <div id="dm2-alerts"></div>
+    <section class="dm2-hero" id="dm2-hero"></section>
+    <div class="dm2-rail" id="dm2-rail"></div>
+    <div class="dm2-tabs" id="dm2-tabs" role="tablist" aria-label="بخش داشبورد"></div>
+    <div class="dm2-body" id="dm2-body"></div>
+    <button type="button" class="dm2-fab" data-dm2="add" aria-label="افزودن"><span class="dm2-fab-p">+</span><span>افزودن</span></button>
+  </div>`;
+  paint();
+  wire();
+  swipe();
+  S.tick = setInterval(tick, 1000);
+  S.poll = setInterval(async () => {
+    if (!live() || document.hidden) return;
+    const was = !!S.sync.running;
+    try { S.sync = await api("/sync/status"); paintSync(); if (was && !S.sync.running) { await load(); paint(); } } catch (_) {}
+  }, 15000);
+}
+function teardown() {
+  if (S.tick) { clearInterval(S.tick); S.tick = null; }
+  if (S.poll) { clearInterval(S.poll); S.poll = null; }
+  closeLayer();
+}
+function paint() {
+  if (!live()) return;
+  paintAlerts(); paintHero(); paintRail(); paintTabs(); paintBody();
+}
+function paintAlerts() {
+  const box = document.getElementById("dm2-alerts"); if (!box) return;
+  const list = (S.d.alerts || []).filter((a) => !S.dismissed.includes(a.title + (a.deadline_jalali || "")));
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="dm2-alerts">${list.map((a, i) => {
+    const hue = a.level === "danger" ? "var(--danger)" : a.level === "warning" ? "var(--dm2-amber)" : "var(--info)";
+    return `<div class="dm2-alert" style="--hue:${hue}">
+      <span class="dm2-alert-i">${ic(a.kind === "overdue" ? "alarm" : "zap")}</span>
+      <span class="dm2-alert-b"><b>${xe(a.title)}</b><small>${xe(a.message || "")}${a.deadline_jalali ? ` · ${xe(a.deadline_jalali)}` : ""}</small></span>
+      <button type="button" class="dm2-alert-go" data-dm2="go" data-v="assignments">بررسی</button>
+      <button type="button" class="dm2-alert-x" data-dm2="dismiss" data-i="${i}" aria-label="بستن">✕</button></div>`;
+  }).join("")}</div>`;
+}
+function paintHero() {
+  const box = document.getElementById("dm2-hero"); if (!box) return;
+  const n = new Date(), h = n.getHours();
+  const greet = h < 5 ? "شب بخیر" : h < 12 ? "صبح بخیر" : h < 17 ? "ظهر بخیر" : h < 21 ? "عصر بخیر" : "شب بخیر";
+  const name = firstName(), ins = insight(), f = focal(), pl = pulse(), j = d2j(today());
+  const tone = `var(--${ins.tone === "primary" ? "primary" : ins.tone === "warning" ? "dm2-amber" : ins.tone})`;
+  box.style.setProperty("--tone", tone);
+  const act = ins.sync ? `<button type="button" class="dm2-btn is-main" data-dm2="sync">${xe(ins.label)}</button>`
+    : ins.href ? `<a class="dm2-btn is-main" href="${xe(ins.href)}" target="_blank" rel="noopener noreferrer">${xe(ins.label)} ↗</a>`
+    : `<button type="button" class="dm2-btn is-main" data-dm2="go" data-v="${ins.go}">${xe(ins.label)}</button>`;
+  let focus;
+  if (f) {
+    const pct = Math.max(2, Math.min(100, Math.round((1 - Math.max(0, f.ms - Date.now()) / f.win) * 100)));
+    focus = `<div class="dm2-focus" id="dm2-focus" data-ms="${f.ms}" data-win="${f.win}" style="--hue:${f.hue}">
+      <div class="dm2-ring" style="--p:${pct}"><i id="dm2-ring-n">${fa(pct)}٪</i></div>
+      <div class="dm2-fb"><small>${xe(f.kicker)}</small><b>${xe(cut(f.title, 34))}</b>
+        <span class="dm2-fmeta">${f.meta.map((m) => `<em>${xe(m)}</em>`).join("")}</span></div>
+      <div class="dm2-chrono"><b id="dm2-cd" dir="ltr">--:--:--</b><small id="dm2-left">—</small></div>
+    </div>`;
+  } else {
+    focus = `<div class="dm2-focus is-empty"><span class="dm2-eico">${ic("cloud-sun")}</span>
+      <div class="dm2-fb"><small>وضعیت امروز</small><b>همه‌چیز مرتب است</b>
+        <span class="dm2-fmeta"><em>کلاس، مهلت یا رویداد پیش‌رویی نداری</em></span></div></div>`;
+  }
+  box.innerHTML = `<i class="dm2-glow"></i>
+    <div class="dm2-htop"><span class="dm2-kicker">${ic("spark")} بینش امروز</span><span id="dm2-sync"></span></div>
+    <div class="dm2-greet"><h2>${greet}${name ? `، ${xe(name)}` : ""}</h2>
+      <span class="dm2-week">هفتهٔ ${fa(termWeek())}</span></div>
+    <div class="dm2-date">${WD[jWeekday(today())]}، ${fa(j.jd)} ${J_MONTHS[j.jm - 1]} ${fa(j.jy)}</div>
+    <div class="dm2-ins"><span class="dm2-ins-i">${ic(ins.icon)}</span><p>${xe(ins.text)}</p>${act}</div>
+    ${focus}
+    <div class="dm2-pulse"><span class="dm2-pulse-l">از آخرین بازدید</span>
+      ${pl.length ? pl.map((x) => `<button type="button" class="dm2-pchip" style="--hue:${x.hue}" data-dm2="go" data-v="changes">${ic(x.icon)}<b>${fa(x.n)}</b>${x.label}</button>`).join("")
+        : `<span class="dm2-pnone">${ic("check-circle")} چیزی عوض نشده</span>`}</div>`;
+  paintSync(); tick();
+}
+function paintSync() {
+  const box = document.getElementById("dm2-sync"); if (!box) return;
+  const s = S.sync || {};
+  if (s.running) { box.innerHTML = `<span class="dm2-sc s-run"><i></i>${fa(s.progress?.percent ?? 0)}٪</span>`; return; }
+  const ls = s.last_sync || S.d?.last_sync;
+  if (!ls || ls.status === "never") { box.innerHTML = `<button type="button" class="dm2-sc s-warn" data-dm2="sync"><i></i>همگام نشده</button>`; return; }
+  const s0 = String(ls.at ?? "").trim().replace(" ", "T");
+  const t = Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s0) ? s0 : s0 + "Z");
+  const hrs = Number.isNaN(t) ? 999 : (Date.now() - t) / 3600e3;
+  const bad = ls.status === "error";
+  const cls = bad || hrs > 24 ? "s-bad" : hrs > 6 ? "s-warn" : "s-ok";
+  box.innerHTML = `<span class="dm2-sc ${cls}"><i></i>${xe(bad ? "ناموفق" : ago(ls.at))}</span>`;
+}
+function paintRail() {
+  const box = document.getElementById("dm2-rail"); if (!box) return;
+  const t = today(), wk = Date.now() - 7 * 864e5;
+  const open = S.as.filter((a) => !a.is_done).length, ov = S.as.filter(over).length;
+  const td = S.ev.filter((e) => pdt(e.start_at)?.jdn === t).length + S.as.filter((a) => !a.is_done && pdt(a.deadline)?.jdn === t).length;
+  const q = S.as.filter((a) => a.source === "quera" && !a.is_done).length;
+  const nc = S.ch.filter((c) => c.entity_type === "content" && (Date.parse(String(c.detected_at || "").replace(" ", "T")) || 0) > wk).length;
+  const tiles = [
+    ["assignments", "list-checks", open, "تکلیف باز", ov ? `${fa(ov)} عقب‌افتاده` : "همه به‌روز", "--danger", ov > 0],
+    ["calendar", "calendar", td, "امروز", td ? "کلاس و مهلت" : "روز آزاد", "--info", false],
+    ["posts", "message-circle", S.un.length, "خوانده‌نشده", S.un.length ? "پیام تازه" : "همه خوانده شد", "--accent", S.un.length > 0],
+    ["quera", "target", q, "کوئرا باز", q ? "در انتظار" : "چیزی باز نیست", "--primary", false],
+    ["library", "book", S.lib, "منبع", "تاییدشده", "--dm2-violet", false],
+    ["contents", "folder", nc, "محتوای هفته", nc ? "تازه" : "بدون تغییر", "--dm2-amber", nc > 0],
+  ];
+  box.innerHTML = tiles.map(([go, i, n, l, s, c, flag]) =>
+    `<button type="button" class="dm2-tile ${flag ? "is-flag" : ""}" style="--c:var(${c})" data-dm2="go" data-v="${go}">
+      <span class="dm2-tile-i">${ic(i)}</span><b>${fa(n)}</b><span>${l}</span><small>${s}</small></button>`).join("");
+}
+function paintTabs() {
+  const box = document.getElementById("dm2-tabs"); if (!box) return;
+  const ov = S.as.filter(over).length;
+  if (!box.children.length) {
+    box.innerHTML = TABS.map(([k, i, l]) => {
+      const n = k === "dead" ? ov : k === "posts" ? S.un.length : 0;
+      return `<button type="button" role="tab" data-dm2="tab" data-v="${k}" class="${S.tab === k ? "is-on" : ""}" aria-selected="${S.tab === k}">
+        ${ic(i)}<span>${l}</span>${n ? `<b>${fa(n > 9 ? "9+" : n)}</b>` : ""}</button>`;
+    }).join("");
+  } else {
+    [...box.children].forEach((b) => {
+      const k = b.dataset.v, on = k === S.tab;
+      b.classList.toggle("is-on", on); b.setAttribute("aria-selected", String(on));
+      const n = k === "dead" ? ov : k === "posts" ? S.un.length : 0;
+      let badge = b.querySelector("b");
+      if (n && !badge) { badge = document.createElement("b"); b.appendChild(badge); }
+      if (badge) { if (n) badge.textContent = fa(n > 9 ? "9+" : n); else badge.remove(); }
+    });
+  }
+}
+function paintBody() {
+  const box = document.getElementById("dm2-body"); if (!box) return;
+  box.innerHTML = ({ today: secToday, dead: secDead, posts: secPosts, term: secTerm }[S.tab] || secToday)();
+}
+function head(icon, title, right = "") {
+  return `<div class="dm2-bhead"><h3>${ic(icon)} ${title}</h3>${right}</div>`;
+}
+function secToday() {
+  const t = today(), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const items = [];
+  S.ev.forEach((e) => {
+    const p = pdt(e.start_at); if (!p || p.jdn !== t) return;
+    const pe = pdt(e.end_at);
+    items.push({ title: e.title, min: p.hasTime ? p.min : 22 * 60, end: pe?.min ?? null, hasTime: p.hasTime,
+      hue: e.event_type === "exam" ? "var(--dm2-amber)" : "var(--info)", ico: eventMeta(e.event_type).icon,
+      sub: e.course_name || "", href: e.url ? proxyUrl(e.url) : null, kind: "ev" });
+  });
+  S.as.forEach((a) => {
+    if (a.is_done) return; const p = pdt(a.deadline); if (!p || p.jdn !== t) return;
+    items.push({ title: a.title, min: p.hasTime ? p.min : 23 * 60 + 30, end: null, hasTime: p.hasTime,
+      hue: "var(--danger)", ico: "📝", sub: a.course_name || "", href: a.submit_url ? proxyUrl(a.submit_url) : null, kind: "as" });
+  });
+  items.sort((a, b) => a.min - b.min);
+  const h = head("clock", "برنامهٔ امروز", `<span class="dm2-count">${fa(items.length)} مورد</span>`);
+  const add = `<button type="button" class="dm2-add" data-dm2="add"><span class="dm2-add-i">+</span>
+    <span><b>افزودن کار برای امروز</b><small>تکلیف دستی یا رویداد شخصی</small></span></button>`;
+  if (!items.length) {
+    const nx = S.ev.map((e) => ({ e, p: pdt(e.start_at) })).filter((x) => x.p && x.p.jdn > t).sort((a, b) => a.p.ms - b.p.ms)[0];
+    const nd = S.as.filter((a) => !a.is_done).map((a) => ({ a, p: pdt(a.deadline) })).filter((x) => x.p && x.p.jdn > t).sort((x, y) => x.p.ms - y.p.ms)[0];
+    let body;
+    if (nx) body = `<div class="dm2-next"><span class="dm2-next-i">${ic("calendar")}</span>
+      <div><small>کلاس بعدی</small><b>${xe(nx.e.title)}</b><span>${when(nx.p)} · ${left(nx.p.ms)}</span></div>
+      <button type="button" class="dm2-btn is-sm" data-dm2="go" data-v="calendar">تقویم</button></div>`;
+    else if (nd) body = `<div class="dm2-next" style="--hue:var(--danger)"><span class="dm2-next-i">${ic("list-checks")}</span>
+      <div><small>مهلت بعدی</small><b>${xe(nd.a.title)}</b><span>${jal(nd.p.jdn)} · ${left(nd.p.ms)}</span></div>
+      <button type="button" class="dm2-btn is-sm" data-dm2="go" data-v="assignments">تکالیف</button></div>`;
+    else body = `<div class="dm2-empty"><span>${ic("cloud-sun")}</span><b>امروز روز آزادی است</b>
+      <small>هیچ کلاس یا مهلتی پیش رو نداری — استراحت کن یا از کتابخانه چیزی بردار</small>
+      <button type="button" class="dm2-btn is-sm" data-dm2="go" data-v="library">کاوش کتابخانه</button></div>`;
+    return h + add + body;
+  }
+  const hhmm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  let placed = false; const rows = [];
+  items.forEach((it) => {
+    const liv = it.hasTime && it.min <= nowMin && (it.end ?? it.min + 60) >= nowMin;
+    const past = (it.end ?? it.min + 45) < nowMin;
+    if (!placed && it.min > nowMin) { rows.push(`<div class="dm2-now"><i></i><span>الان ${hhmm(nowMin)}</span></div>`); placed = true; }
+    rows.push(`<div class="dm2-ag ${liv ? "is-live" : ""} ${past ? "is-past" : ""}" style="--hue:${it.hue}">
+      <div class="dm2-agt"><b dir="ltr">${it.hasTime ? hhmm(it.min) : "--:--"}</b>
+        <small ${it.end ? 'dir="ltr"' : ""}>${it.end ? hhmm(it.end) : it.kind === "as" ? "مهلت" : "تمام‌روز"}</small></div>
+      <div class="dm2-agrail"><i></i></div>
+      <${it.href ? "a" : "button"} class="dm2-agb" ${it.href ? `href="${xe(it.href)}" target="_blank" rel="noopener noreferrer"` : `type="button" data-dm2="go" data-v="calendar"`}>
+        <span class="dm2-agi">${typeof bdIco === "function" ? bdIco(it.ico) : ic("calendar")}</span>
+        <span class="dm2-agtx"><b>${xe(it.title)}</b>${it.sub ? `<small>${xe(it.sub)}</small>` : ""}</span>
+        ${liv ? `<em class="dm2-live">در جریان</em>` : it.href ? `<em class="dm2-go">↗</em>` : ""}
+      </${it.href ? "a" : "button"}></div>`);
+  });
+  if (!placed) rows.push(`<div class="dm2-now"><i></i><span>الان ${hhmm(nowMin)}</span></div>`);
+  return h + add + `<div class="dm2-agenda">${rows.join("")}</div>`;
+}
+function taskRow(a, p, now) {
+  const ms = p ? p.ms + (p.hasTime ? 0 : 86340000) : null;
+  const lf = ms != null ? ms - now : null;
+  const ov = a.is_expired || (lf != null && lf < 0);
+  const st = ov ? "over" : lf != null && lf < 24 * 3600e3 ? "urgent" : lf != null && lf < 48 * 3600e3 ? "soon" : "idle";
+  const hue = ov || st === "urgent" ? "var(--danger)" : st === "soon" ? "var(--dm2-amber)" : "var(--primary)";
+  const pct = ms == null ? 0 : ov ? 100 : Math.max(5, Math.min(100, Math.round((1 - Math.max(0, lf) / (7 * 864e5)) * 100)));
+  let clock, cap;
+  if (p && p.hasTime) { const [H, M] = p.time.split(":"); clock = `<span>${H}</span><i>:</i><span>${M}</span>`; cap = "مهلت"; }
+  else if (p) { const j = d2j(p.jdn); clock = `<span>${fa(j.jd)}</span>`; cap = J_MONTHS[j.jm - 1]; }
+  else { clock = `<span>--</span><i>:</i><span>--</span>`; cap = "بدون مهلت"; }
+  const tags = [];
+  if (a.source === "quera") tags.push(["کوئرا", "--dm2-violet"]);
+  if (a.is_manual) tags.push(["دستی", "--info"]);
+  if (ov) tags.push(["عقب‌افتاده", "--danger"]);
+  else if (st === "urgent") tags.push(["کمتر از ۲۴ ساعت", "--danger"]);
+  else if (st === "soon") tags.push(["کمتر از ۴۸ ساعت", "--dm2-amber"]);
+  if (a.is_new) tags.push(["جدید", "--accent"]);
+  return `<article class="dm2-task is-${st}" style="--hue:${hue}">
+    <div class="dm2-tchip"><b class="dm2-clock" dir="ltr">${clock}</b><small class="dm2-cap">${cap}</small>
+      <span class="dm2-meter"><i style="--f:${pct}%"></i></span></div>
+    <button type="button" class="dm2-tbody" data-dm2="detail" data-id="${xe(a.id)}">
+      <span class="dm2-ttitle">${xe(a.title)}</span>
+      ${tags.length ? `<span class="dm2-ttags">${tags.map(([l, c]) => `<span class="dm2-tag" style="--tc:var(${c})">${l}</span>`).join("")}</span>` : ""}
+      <span class="dm2-tmeta"><span>${xe(a.course_name || "—")}</span>${ms != null ? `<span class="dm2-rel">${left(ms)}</span>` : ""}</span>
+    </button>
+    <div class="dm2-tacts">
+      ${a.submit_url ? `<a class="dm2-tact" href="${xe(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer" aria-label="ارسال">↗</a>` : ""}
+      <button type="button" class="dm2-tact is-done" data-dm2="done" data-id="${xe(a.id)}" aria-label="انجام شد">✓</button>
+    </div></article>`;
+}
+function secDead() {
+  const now = Date.now(), t = today();
+  const all = S.as.filter((a) => !a.is_done).map((a) => ({ a, p: pdt(a.deadline) })).sort((x, y) => (x.p?.ms ?? Infinity) - (y.p?.ms ?? Infinity));
+  const hit = (x, k) => k === "today" ? (x.p && x.p.jdn === t) : k === "week" ? (x.p && x.p.jdn >= t && x.p.jdn <= t + 6) : k === "over" ? (x.a.is_expired || (x.p && x.p.ms < now)) : true;
+  const list = all.filter((x) => hit(x, S.df)).slice(0, 12);
+  const h = head("alarm", "مهلت‌های نزدیک", `<span class="dm2-count">${fa(all.length)} باز</span>`);
+  const chips = `<div class="dm2-filters">${DF.map(([k, l]) =>
+    `<button type="button" class="dm2-fchip ${S.df === k ? "on" : ""}" data-dm2="df" data-v="${k}">${l}<b>${fa(all.filter((x) => hit(x, k)).length)}</b></button>`).join("")}</div>`;
+  if (!list.length) return h + chips + `<div class="dm2-empty"><span>${ic("party")}</span><b>چیزی در این فیلتر نیست</b>
+    <small>${all.length ? "فیلتر دیگری را امتحان کن" : "همهٔ تکالیف بسته شده‌اند — تمیز کار کردی"}</small>
+    <button type="button" class="dm2-btn is-sm" data-dm2="df" data-v="open">نمایش همه</button></div>`;
+  return h + chips + `<div class="dm2-tasks">${list.map((x) => taskRow(x.a, x.p, now)).join("")}</div>
+    <button type="button" class="dm2-more" data-dm2="go" data-v="assignments">همهٔ تکالیف (${fa(all.length)})</button>`;
+}
+function secPosts() {
+  const list = (S.d.recent_posts || []).slice(0, 8);
+  const h = head("message-circle", "آخرین پیام‌ها", S.un.length ? `<button type="button" class="dm2-link" data-dm2="readall">✓ خواندم</button>` : "");
+  if (!list.length) return h + `<div class="dm2-empty"><span>${ic("message-circle")}</span><b>پیامی نیست</b>
+    <small>بعد از همگام‌سازی، پیام‌های وال اینجا می‌آیند</small>
+    <button type="button" class="dm2-btn is-sm" data-dm2="sync">همگام‌سازی</button></div>`;
+  return h + `<div class="dm2-posts">${list.map((p, i) =>
+    `<button type="button" class="dm2-post ${p.is_new ? "is-new" : ""}" data-dm2="post" data-i="${i}">
+      <span class="dm2-ava">${xe((p.author || "؟").trim().charAt(0))}</span>
+      <span class="dm2-pb"><span class="dm2-ph"><b>${xe(p.author || "—")}</b>${p.is_new ? '<i class="dm2-dot"></i>' : ""}
+        <small>${xe(p.posted_at_jalali || ago(p.posted_at) || "")}</small></span>
+        <span class="dm2-pt">${xe(p.text || "")}</span></span>
+      <span class="dm2-chev">‹</span></button>`).join("")}</div>
+    <button type="button" class="dm2-more" data-dm2="go" data-v="posts">همهٔ پیام‌ها</button>`;
+}
+function secTerm() {
+  const total = S.as.length, done = S.as.filter((a) => a.is_done).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const t = today(), start = t - jWeekday(t);
+  const days = Array.from({ length: 7 }, (_, i) => start + i);
+  const counts = days.map((j) => S.as.filter((a) => !a.is_done && pdt(a.deadline)?.jdn === j).length);
+  const max = Math.max(1, ...counts), ov = S.as.filter(over).length, wk = counts.reduce((a, b) => a + b, 0);
+  return head("trend", "پیشرفت ترم", `<span class="dm2-count">هفتهٔ ${fa(termWeek())}</span>`) +
+    `<div class="dm2-term">
+      <div class="dm2-ttop"><div class="dm2-tring" style="--p:${pct}"><i>${fa(pct)}٪</i></div>
+        <div class="dm2-tnum"><b>${fa(done)} از ${fa(total)}</b><span>تکلیف انجام‌شده</span>
+          <em>${total - done ? `${fa(total - done)} مورد باقی مانده` : "همه انجام شده"}</em></div></div>
+      <div class="dm2-chart">${days.map((j, i) =>
+        `<button type="button" class="dm2-bar ${j === t ? "is-today" : ""}" data-dm2="go" data-v="calendar" title="${WD[i]}">
+          <em>${counts[i] ? fa(counts[i]) : ""}</em>
+          <i style="height:${counts[i] ? Math.max(16, (counts[i] / max) * 100) : 5}%"></i>
+          <b>${WD[i].slice(0, 2)}</b></button>`).join("")}</div>
+      <div class="dm2-tstats">
+        <div class="dm2-tstat" style="--c:var(--danger)"><b>${fa(ov)}</b><span>عقب‌افتاده</span></div>
+        <div class="dm2-tstat" style="--c:var(--dm2-amber)"><b>${fa(wk)}</b><span>این هفته</span></div>
+        <div class="dm2-tstat" style="--c:var(--accent)"><b>${fa(done)}</b><span>بسته‌شده</span></div></div>
+      <button type="button" class="dm2-more" data-dm2="go" data-v="assignments">مدیریت تکالیف</button>
+    </div>`;
+}
+function tick() {
+  const el = document.getElementById("dm2-focus");
+  if (!el || !el.dataset.ms) return;
+  const ms = +el.dataset.ms, win = +el.dataset.win, diff = ms - Date.now();
+  const s = Math.max(0, Math.floor(Math.abs(diff) / 1000));
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const cd = document.getElementById("dm2-cd");
+  if (cd) cd.textContent = d > 0 ? `${d}:${pad(h)}:${pad(m)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
+  const lf = document.getElementById("dm2-left");
+  if (lf) lf.textContent = diff < 0 ? "گذشته" : d > 0 ? `${fa(d)} روز مانده` : "مانده";
+  const pct = Math.max(2, Math.min(100, Math.round((1 - Math.max(0, diff) / win) * 100)));
+  const ring = el.querySelector(".dm2-ring");
+  if (ring) { ring.style.setProperty("--p", pct); ring.style.setProperty("--hue", hueOf(ms)); }
+  const rn = document.getElementById("dm2-ring-n"); if (rn) rn.textContent = `${fa(pct)}٪`;
+}
+
+/* ---------- اکشن ---------- */
+async function markDone(id) {
+  const a = S.as.find((x) => String(x.id) === String(id)); if (!a) return;
+  const before = !!a.is_done;
+  a.is_done = true; paint();
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+  const raw = String(id), isQ = raw.startsWith("quera_");
+  const path = isQ ? `/quera/assignments/${encodeURIComponent(raw.slice(6))}/done?done=true` : `/assignments/${encodeURIComponent(raw)}/done?done=true`;
+  let ok = false;
+  try { const r = await api(path, { method: "POST", body: "{}" }); ok = !(r && r.ok === false); } catch (_) {}
+  if (!ok) { a.is_done = before; paint(); tt("❌ ثبت انجام ناموفق بود"); return; }
+  if (typeof refreshNavBadge === "function") refreshNavBadge();
+  tt("✅ انجام‌شده علامت خورد", { action: "برگردان", dur: 5500, onAction: async () => {
+    a.is_done = before; paint();
+    try { await api(path.replace("done=true", "done=false"), { method: "POST", body: "{}" }); } catch (_) {}
+  }});
+}
+async function readAll() {
+  try {
+    await api("/posts/read", { method: "POST", body: "{}" });
+    S.un = []; (S.d.recent_posts || []).forEach((p) => { p.is_new = false; });
+    paint(); if (typeof refreshNavBadge === "function") refreshNavBadge();
+    tt("✅ همه پیام‌ها خوانده شد");
+  } catch (err) { tt("❌ " + (err.message || "خطا")); }
+}
+function openPost(i) {
+  const p = (S.d.recent_posts || [])[+i]; if (!p) return;
+  openLayer("پیام وال", `<div class="dm2-dwr">
+    <div class="dm2-dwr-h"><span class="dm2-ava lg">${xe((p.author || "؟").trim().charAt(0))}</span>
+      <div><b>${xe(p.author || "—")}</b><small>${xe(p.posted_at_jalali || ago(p.posted_at) || "")}</small></div></div>
+    <p class="dm2-full">${xe(p.text || "")}</p>
+    <button type="button" class="dm2-btn is-main" data-dm2="go" data-v="posts">همهٔ پیام‌ها</button></div>`);
+}
+function openTask(id) {
+  const a = S.as.find((x) => String(x.id) === String(id));
+  if (!a) { location.hash = "#/assignments"; return; }
+  const p = pdt(a.deadline);
+  openLayer("جزئیات تکلیف", `<div class="dm2-dwr">
+    <div class="dm2-dwr-h"><span class="dm2-dwr-i">${ic("list-checks")}</span>
+      <div><b>${xe(a.title)}</b><small>${xe(a.course_name || "—")}</small></div></div>
+    <div class="dm2-kv">
+      ${p ? `<div><span>مهلت</span><b>${jal(p.jdn)}${p.hasTime ? ` · ${fa(p.time)}` : ""}</b></div>
+        <div><span>وضعیت</span><b>${left(p.ms)}</b></div>` : `<div><span>مهلت</span><b>ثبت نشده</b></div>`}
+      <div><span>منبع</span><b>${a.source === "quera" ? "کوئرا" : a.is_manual ? "دستی" : "LMS"}</b></div>
+    </div>
+    ${a.description ? `<p class="dm2-full">${xe(a.description)}</p>` : ""}
+    <div class="dm2-dwr-acts">
+      ${a.submit_url ? `<a class="dm2-btn is-main" href="${xe(proxyUrl(a.submit_url))}" target="_blank" rel="noopener noreferrer">ارسال ↗</a>` : ""}
+      <button type="button" class="dm2-btn" data-dm2="done" data-id="${xe(a.id)}">انجام شد ✓</button>
+      <button type="button" class="dm2-btn" data-dm2="go" data-v="assignments">همهٔ تکالیف</button>
+    </div></div>`);
+}
+function openAdd() {
+  openLayer("افزودن به امروز", `<div class="dm2-choose">
+    <button type="button" class="dm2-choice" style="--c:var(--danger)" data-dm2="add-asg">
+      <span class="dm2-choice-i">${ic("list-checks")}</span>
+      <span><b>تکلیف دستی</b><small>مهلت، درس و توضیح — در تقویم و ICS هم می‌آید</small></span></button>
+    <button type="button" class="dm2-choice" style="--c:var(--info)" data-dm2="add-cal">
+      <span class="dm2-choice-i">${ic("calendar")}</span>
+      <span><b>رویداد امروز</b><small>مطالعه، جلسه یا یادآور شخصی برای همین امروز</small></span></button>
+  </div>`);
+}
+function gstr(jdn) { const g = d2g(jdn); return `${g.gy}-${pad(g.gm)}-${pad(g.gd)}`; }
+
+/* ---------- سیم‌کشی ---------- */
+function wire() {
+  if (S.wired) return; S.wired = true;
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-dm2]"); if (!el) return;
+    if (!live() && !S.layer) return;
+    const act = el.dataset.dm2, v = el.dataset.v;
+    if (act === "close") { closeLayer(); return; }
+    if (act === "go") { closeLayer(); location.hash = v === "dashboard" ? "#/" : "#/" + v; return; }
+    if (act === "retry") { render(); return; }
+    if (act === "sync") { document.getElementById("btn-sync")?.click(); return; }
+    if (act === "tab") {
+      if (S.tab === v) return;
+      S.tab = v; localStorage.setItem("dm2:tab", v);
+      paintBody(); paintTabs(); anim("l"); return;
+    }
+    if (act === "df") { S.df = v; paintBody(); return; }
+    if (act === "done") { closeLayer(); markDone(el.dataset.id); return; }
+    if (act === "readall") { readAll(); return; }
+    if (act === "post") { openPost(el.dataset.i); return; }
+    if (act === "detail") { openTask(el.dataset.id); return; }
+    if (act === "add") { openAdd(); return; }
+    if (act === "add-asg") { closeLayer(); if (typeof asgOpenForm === "function") asgOpenForm(null); else location.hash = "#/assignments"; return; }
+    if (act === "add-cal") { closeLayer(); if (typeof calOpenForm === "function") calOpenForm({ dateStr: gstr(today()) }); else location.hash = "#/calendar"; return; }
+    if (act === "dismiss") {
+      const list = (S.d.alerts || []).filter((a) => !S.dismissed.includes(a.title + (a.deadline_jalali || "")));
+      const a = list[+el.dataset.i];
+      if (a) { S.dismissed.push(a.title + (a.deadline_jalali || "")); S.dismissed = S.dismissed.slice(-25); localStorage.setItem("dm2:dismissed", JSON.stringify(S.dismissed)); }
+      paintAlerts(); return;
+    }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.layer) closeLayer(); });
+  const onMq = () => { teardown(); if (typeof currentRoute === "function" && currentRoute() === "dashboard") renderDashboard(); };
+  MQ.addEventListener ? MQ.addEventListener("change", onMq) : MQ.addListener(onMq);
+  window.addEventListener("hashchange", () => { if (typeof currentRoute === "function" && currentRoute() !== "dashboard") teardown(); });
+}
+function anim(dir) {
+  const b = document.getElementById("dm2-body"); if (!b) return;
+  b.classList.remove("dm2-sl", "dm2-sr"); void b.offsetWidth; b.classList.add(dir === "l" ? "dm2-sl" : "dm2-sr");
+}
+function swipe() {
+  const el = document.getElementById("dm2-body");
+  if (!el || el._dm2sw) return; el._dm2sw = true;
+  let x0 = 0, y0 = 0, t0 = 0, ok = false;
+  el.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { ok = false; return; }
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); ok = true;
+  }, { passive: true });
+  el.addEventListener("touchend", (e) => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Date.now() - t0 > 700 || Math.abs(dx) < 62 || Math.abs(dy) > 44) return;
+    const i = TABS.findIndex((x) => x[0] === S.tab);
+    S.tab = TABS[(i + (dx < 0 ? 1 : -1) + TABS.length) % TABS.length][0];
+    localStorage.setItem("dm2:tab", S.tab);
+    paintBody(); paintTabs(); anim(dx < 0 ? "l" : "r");
+    if (navigator.vibrate) { try { navigator.vibrate(6); } catch (_) {} }
+  }, { passive: true });
+}
+
+/* ---------- هوک ورودی صفحه ---------- */
+const _renderDashboard = renderDashboard;
+renderDashboard = function () {
+  if (on()) return render();
+  teardown();
+  return _renderDashboard.apply(this, arguments);
+};
+window.DashboardMobile = { render, state: S, teardown };
+wire();
+})();
 
 // ---------- Router ----------
 
@@ -13467,6 +15076,7 @@ async function renderPage(route) {
     window.__crsTeardown?.(); window.__mapTeardown?.(); window.__dashTeardown?.();
     window.__chgTeardown?.(); window.__walTeardown?.(); window.__cntTeardown?.();
     window.__supTeardown?.(); window.__docTeardown?.(); window.__landTeardown?.();
+    window.__donTeardown?.();    
   } catch (_) {}
   contentEl.innerHTML = loadingSkeleton();
   try {
@@ -13502,6 +15112,7 @@ async function renderPage(route) {
         settings: renderSettings,
         admin: renderAdmin,
         support: renderSupport,
+        donate: renderDonate,    
         map: renderMap,
         library: renderLibraryCourses,
         "quera-courses": renderQueraCourses,
@@ -15829,6 +17440,7 @@ const ROUTES = {
   quera: ["کوئرا", "target", "--primary"], "quera-courses": ["دروس کوئرا", "target", "--primary"],
   settings: ["تنظیمات", "sliders", "--primary"], admin: ["پنل ادمین", "shield", "--warning"],
   support: ["پشتیبانی", "headset", "--accent"], more: ["سایر", "grid", "--muted"],
+  donate: ["حمایت از پروژه", "heart", "--dn-warm"],
   help: ["راهنما", "help", "--info"], about: ["درباره", "spark", "--accent"], welcome: ["خوش آمدید", "spark", "--primary"],
 };
 const ACTIONS = {
