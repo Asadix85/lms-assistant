@@ -15,14 +15,9 @@ router = APIRouter()
 
 
 def _require_user(request: Request) -> dict:
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        raise HTTPException(401, "ابتدا وارد شوید")
-    user = UserRepository(request.app.state.db).get_user_by_token(token)
-    if not user:
-        raise HTTPException(401, "نشست منقضی شده است")
-    return user
+    from src.web.deps import get_current_user
 
+    return get_current_user(request)
 
 @router.post("/start")
 async def start_sync(request: Request) -> dict:
