@@ -109,8 +109,8 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
             assistant = LMSAssistant(username, password)
             try:
                 authenticated = assistant.login()
-            except Exception:
-                raise HTTPException(status_code=503, detail="ارتباط با سامانه LMS برقرار نشد. دوباره تلاش کنید.")
+            except Exception as exc:
+                raise HTTPException(status_code=503, detail="ارتباط با سامانه LMS برقرار نشد. دوباره تلاش کنید.") from exc
             if not authenticated:
                 raise HTTPException(status_code=401, detail="نام کاربری یا رمز عبور LMS نادرست است.")
 
@@ -158,8 +158,8 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
                         )
             except HTTPException:
                 raise
-            except Exception:
-                raise HTTPException(status_code=409, detail="اتصال حساب تلگرام انجام نشد؛ دوباره تلاش کنید.")
+            except Exception as exc:
+                raise HTTPException(status_code=409, detail="اتصال حساب تلگرام انجام نشد؛ دوباره تلاش کنید.") from exc
 
             repo.save_secrets(
                 user["id"],
