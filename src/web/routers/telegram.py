@@ -275,5 +275,9 @@ async def unlink_telegram(request: Request) -> dict:
     user = get_current_user(request)
     db = request.app.state.db
     db.execute("DELETE FROM telegram_accounts WHERE user_id = ?", (user["id"],))
+    db.execute(
+        "DELETE FROM web_sessions WHERE user_id = ? AND user_agent = 'Telegram Mini App'",
+        (user["id"],),
+    )
     db.connection.commit()
     return {"ok": True}
