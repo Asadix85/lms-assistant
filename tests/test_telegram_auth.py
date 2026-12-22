@@ -10,7 +10,6 @@ import pytest
 
 from src.web.telegram_auth import verify_init_data
 
-
 BOT_TOKEN = "123456:unit-test-token"
 
 
