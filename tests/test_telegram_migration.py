@@ -23,9 +23,14 @@ def test_telegram_tables_are_created_with_unique_identity_constraints():
     assert "telegram_accounts" in tables
     assert "telegram_link_codes" in tables
 
-    account_indexes = {
+    unique_indexes = [
         row[1]
         for row in conn.execute("PRAGMA index_list(telegram_accounts)").fetchall()
-    }
-    assert any("user_id" in index for index in account_indexes)
+        if row[2]
+    ]
+    unique_columns = [
+        [column[2] for column in conn.execute(f"PRAGMA index_info({index})").fetchall()]
+        for index in unique_indexes
+    ]
+    assert ["user_id"] in unique_columns
     conn.close()
