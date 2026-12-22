@@ -34,17 +34,9 @@ router = APIRouter()
 
 
 def _require_user(request: Request) -> dict:
-    from src.storage.repositories.user_repo import UserRepository
-    from src.web.security import SESSION_COOKIE_NAME
+    from src.web.deps import get_current_user
 
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        raise HTTPException(401, "ابتدا وارد شوید")
-    user = UserRepository(request.app.state.db).get_user_by_token(token)
-    if not user:
-        raise HTTPException(401, "نشست منقضی شده است")
-    return user
-
+    return get_current_user(request)
 
 def _repos(request: Request, user_id: str):
     db = request.app.state.db
