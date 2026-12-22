@@ -1,0 +1,53 @@
+name: Telegram Mini App CI
+
+on:
+  push:
+    branches: [feature/telegram-mini-app-v2]
+    paths:
+      - "src/web/telegram_auth.py"
+      - "src/web/routers/telegram.py"
+      - "src/web/deps.py"
+      - "src/web/app.py"
+      - "src/web/routers/**"
+      - "src/storage/migrations.py"
+      - "web/telegram-app.html"
+      - "web/telegram-connect.html"
+      - "web/static/js/telegram-mini-app.js"
+      - "tests/test_telegram_*.py"
+      - ".github/workflows/telegram-mini-app-ci.yml"
+  pull_request:
+    paths:
+      - "src/web/telegram_auth.py"
+      - "src/web/routers/telegram.py"
+      - "src/web/deps.py"
+      - "src/web/app.py"
+      - "src/web/routers/**"
+      - "src/storage/migrations.py"
+      - "web/telegram-app.html"
+      - "web/telegram-connect.html"
+      - "web/static/js/telegram-mini-app.js"
+      - "tests/test_telegram_*.py"
+
+permissions:
+  contents: read
+
+jobs:
+  telegram-mini-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[web,dev]"
+      - name: Lint Telegram implementation
+        run: |
+          ruff check src/web/telegram_auth.py src/web/routers/telegram.py src/web/deps.py src/web/app.py src/storage/migrations.py tests/test_telegram_auth.py tests/test_telegram_migration.py
+      - name: Run Telegram security and migration tests
+        run: pytest tests/test_telegram_auth.py tests/test_telegram_migration.py -q
+      - name: Compile Python modules
+        run: python -m compileall -q src/web/telegram_auth.py src/web/routers/telegram.py
