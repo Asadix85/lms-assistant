@@ -39,3 +39,10 @@ admin_credentials.txt
 # OS files
 .DS_Store
 Thumbs.db
+# Local LMS runtime data and private captures
+data/
+quera_cookie.txt
+debug*.html
+startup-error.txt
+*.db-shm
+*.db-wal
