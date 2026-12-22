@@ -34,9 +34,11 @@ async function api(path, options = {}) {
   }
   const url = inTelegram ? telegram.apiBase + "/api" + path : "/api" + path;
   const res = await fetch(url, {
+    ...options,
+    // Enforce the authentication boundary after caller options:
+    // Telegram never sends cookies and always bypasses shared HTTP caches.
     credentials: inTelegram ? "omit" : "include",
     cache: inTelegram ? "no-store" : (options.cache || "default"),
-    ...options,
     headers,
   });
   if (!res.ok) {
