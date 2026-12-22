@@ -47,8 +47,8 @@ jobs:
           pip install -e ".[web,dev]"
       - name: Lint Telegram implementation
         run: |
-          ruff check src/web/telegram_auth.py src/web/routers/telegram.py src/web/deps.py src/web/app.py src/storage/migrations.py tests/test_telegram_auth.py tests/test_telegram_migration.py
+          ruff check src/web/telegram_auth.py src/web/routers/telegram.py src/web/routers/proxy.py src/web/routers/auth.py src/web/deps.py src/web/app.py src/storage/migrations.py tests/test_telegram_auth.py tests/test_telegram_migration.py
       - name: Run Telegram security and migration tests
         run: pytest tests/test_telegram_auth.py tests/test_telegram_migration.py -q
       - name: Compile Python modules
-        run: python -m compileall -q src/web/telegram_auth.py src/web/routers/telegram.py
+        run: python -m compileall -q src/web/telegram_auth.py src/web/routers/telegram.py src/web/routers/proxy.py src/web/routers/auth.py
