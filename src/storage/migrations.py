@@ -662,6 +662,41 @@ def _migrate_to_12(conn: sqlite3.Connection) -> None:
     )
 
 
+def _migrate_to_13(conn: sqlite3.Connection) -> None:
+    """اعتبارنامه‌های کوتاه‌عمر و یک‌بارمصرف برای ناوبری امن Telegram به پراکسی LMS."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS telegram_proxy_tickets (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            ticket_hash TEXT NOT NULL UNIQUE,
+            target_url TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            consumed_at TEXT,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_tg_proxy_tickets_expiry
+            ON telegram_proxy_tickets(expires_at);
+        CREATE INDEX IF NOT EXISTS idx_tg_proxy_tickets_user
+            ON telegram_proxy_tickets(user_id);
+
+        CREATE TABLE IF NOT EXISTS telegram_proxy_sessions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            expires_at TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_tg_proxy_sessions_expiry
+            ON telegram_proxy_sessions(expires_at);
+        CREATE INDEX IF NOT EXISTS idx_tg_proxy_sessions_user
+            ON telegram_proxy_sessions(user_id);
+        """
+    )
+
+
 MIGRATIONS: list[tuple[int, object]] = [
     (2, _migrate_to_2),
     (3, _migrate_to_3),
@@ -674,6 +709,7 @@ MIGRATIONS: list[tuple[int, object]] = [
     (10, _migrate_to_10),
     (11, _migrate_to_11),
     (12, _migrate_to_12),
+    (13, _migrate_to_13),
 ]
 
 
