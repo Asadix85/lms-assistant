@@ -26,15 +26,9 @@ def _check_url(url: str) -> None:
 
 
 def _assistant_for_request(request: Request):
-    from src.storage.repositories.user_repo import UserRepository
-    from src.web.security import SESSION_COOKIE_NAME
+    from src.web.deps import get_current_user
 
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        raise PermissionError("وارد نشده‌اید")
-    user = UserRepository(request.app.state.db).get_user_by_token(token)
-    if not user:
-        raise PermissionError("نشست منقضی شده است")
+    user = get_current_user(request)
     sm = request.app.state.session
     sm.set_active_user(user["id"])
     return sm.get_assistant(user["id"])
