@@ -25,7 +25,7 @@ on:
       - "src/storage/migrations.py"
       - "web/telegram-app.html"
       - "web/telegram-connect.html"
-      - "web/static/js/telegram-mini-app.js"
+      - "web/static/js/**"
       - "tests/test_telegram_*.py"
       - ".github/workflows/telegram-mini-app-ci.yml"
 
@@ -52,3 +52,7 @@ jobs:
         run: pytest tests/test_telegram_auth.py tests/test_telegram_migration.py tests/test_telegram_proxy_navigation.py -q
       - name: Compile Python modules
         run: python -m compileall -q src/web/telegram_auth.py src/web/routers/telegram.py src/web/routers/proxy.py src/web/routers/auth.py
+      - name: Check shared frontend JavaScript syntax
+        run: |
+          node --check web/static/js/telegram-runtime.js
+          node --check web/static/js/app.js
