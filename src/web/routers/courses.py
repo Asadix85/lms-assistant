@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi import UploadFile, File, Form
+from pydantic import BaseModel, Field
 import logging
 
 from src.storage.repositories import (
@@ -397,7 +398,6 @@ async def list_events(request: Request, upcoming: bool = False) -> list[dict]:
     return result
 
 
-from pydantic import BaseModel
 from datetime import datetime
 
 
