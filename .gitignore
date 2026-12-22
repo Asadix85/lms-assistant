@@ -48,3 +48,5 @@ startup-error.txt
 *.db-wal
 .tgcloud/
 node_modules/
+# Local Telegram Serverless runtime secret (never commit)
+tgcloud/lib/project_config.js
