@@ -24,6 +24,10 @@ class ProxyNavigationTicketBody(BaseModel):
     url: str = Field(..., min_length=1, max_length=4096)
 
 
+class ProxyNavigationExchangeBody(BaseModel):
+    ticket: str = Field(..., min_length=20, max_length=256)
+
+
 def _expires_in_seconds(seconds: int) -> str:
     return (datetime.now(UTC) + timedelta(seconds=seconds)).strftime("%Y-%m-%d %H:%M:%S")
 
@@ -113,16 +117,53 @@ async def create_proxy_navigation_ticket(
             ),
         )
 
-    open_path = "/api/jaam-proxy/open?ticket=" + quote(ticket, safe="")
+    open_path = "/api/jaam-proxy/open#" + quote(ticket, safe="")
     return {"ok": True, "navigation_url": open_path, "expires_in_seconds": PROXY_TICKET_TTL_SECONDS}
 
 
 @router.get("/jaam-proxy/open", name="jaam_proxy_open")
-async def open_proxy_navigation(request: Request, ticket: str):
-    """مصرف اتمیک ticket و تبادل آن با کوکی HttpOnly محدود به پراکسی."""
-    if not ticket or len(ticket) > 256:
-        raise HTTPException(status_code=400, detail="کد ناوبری نامعتبر است")
+async def open_proxy_navigation():
+    """نمای واسط؛ ticket فقط در fragment می‌آید و به سرور/لاگ HTTP ارسال نمی‌شود."""
+    html = """<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>در حال باز کردن LMS</title></head>
+<body><p>در حال برقراری دسترسی امن به سامانه آموزشی…</p>
+<script>
+(async () => {
+  const ticket = location.hash.slice(1);
+  history.replaceState(null, "", location.pathname);
+  if (!ticket) throw new Error("لینک ناوبری معتبر نیست.");
+  const response = await fetch("/api/jaam-proxy/exchange", {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ticket })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.redirect_url) {
+    throw new Error(data.detail || "لینک ناوبری منقضی یا نامعتبر است.");
+  }
+  location.replace(data.redirect_url);
+})().catch((error) => {
+  document.body.textContent = error.message || "باز کردن صفحه LMS ناموفق بود.";
+});
+</script></body></html>"""
+    response = HTMLResponse(content=html, headers={
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+    })
+    return response
 
+
+@router.post("/jaam-proxy/exchange")
+async def exchange_proxy_navigation_ticket(
+    request: Request,
+    body: ProxyNavigationExchangeBody,
+):
+    """مصرف اتمیک ticket و صدور کوکی HttpOnly محدود به پراکسی."""
     db = request.app.state.db
     now = utcnow_iso()
     raw_proxy_token = new_session_token()
@@ -135,11 +176,13 @@ async def open_proxy_navigation(request: Request, ticket: str):
               FROM telegram_proxy_tickets
              WHERE ticket_hash = ? AND consumed_at IS NULL AND expires_at >= ?
             """,
-            (hash_token(ticket), now),
+            (hash_token(body.ticket), now),
         ).fetchone()
         if not row:
             raise HTTPException(status_code=410, detail="لینک ناوبری منقضی یا قبلاً استفاده شده است")
 
+        target_url = str(row["target_url"])
+        _check_url(target_url)
         consumed = conn.execute(
             """
             UPDATE telegram_proxy_tickets SET consumed_at = ?
@@ -149,9 +192,6 @@ async def open_proxy_navigation(request: Request, ticket: str):
         )
         if consumed.rowcount != 1:
             raise HTTPException(status_code=410, detail="لینک ناوبری قبلاً استفاده شده است")
-
-        target_url = str(row["target_url"])
-        _check_url(target_url)
 
         conn.execute(
             """
@@ -167,9 +207,18 @@ async def open_proxy_navigation(request: Request, ticket: str):
                 now,
             ),
         )
+
     redirect_url = "/api/jaam-proxy?url=" + quote(target_url, safe="")
-    response = RedirectResponse(url=redirect_url, status_code=303)
-    secure_cookie = os.environ.get("LMS_COOKIE_SECURE", "").lower() in ("1", "true", "yes") or request.url.scheme == "https"
+    response = Response(
+        content='{"ok":true,"redirect_url":' + __import__("json").dumps(redirect_url) + '}',
+        media_type="application/json",
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
+    secure_cookie = (
+        os.environ.get("LMS_COOKIE_SECURE", "").lower() in ("1", "true", "yes")
+        or request.url.scheme == "https"
+        or os.environ.get("LMS_ENV", "").lower() in ("prod", "production")
+    )
     response.set_cookie(
         key=PROXY_COOKIE_NAME,
         value=raw_proxy_token,
@@ -179,8 +228,6 @@ async def open_proxy_navigation(request: Request, ticket: str):
         max_age=PROXY_SESSION_TTL_SECONDS,
         path="/api/jaam-proxy",
     )
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
 ALLOWED_HOSTS = {"lms3.ui.ac.ir", "lms4.ui.ac.ir", "lms5.ui.ac.ir"}
