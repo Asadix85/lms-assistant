@@ -81,7 +81,7 @@
     if (!availableCourses.length) {
       const empty = document.createElement("p");
       empty.className = "empty";
-      empty.textContent = "هنوز درسی ثبت نشده؛ ابتدا همگام‌سازی کن.";
+      empty.textContent = "فعلاً افزودن تمرین دستی برای درس‌های LMS در دسترس است.";
       root.append(empty);
       return;
     }
@@ -110,7 +110,7 @@
 
   async function loadManualCourses() {
     try {
-      availableCourses = await api("/courses");
+      availableCourses = (await api("/courses")).filter((course) => course.source !== "quera");
       renderCourseOptions();
     } catch (error) {
       setStatus("#manual-status", "دریافت فهرست درس‌ها ناموفق بود: " + error.message, "error");
