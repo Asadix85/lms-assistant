@@ -69,6 +69,7 @@ A normal browser navigation cannot attach the Mini App's in-memory Bearer token.
 - Only LMS URLs accepted by the existing proxy host allowlist can be ticketed.
 - The random ticket is stored as a hash, expires after 60 seconds, and is consumed once inside a database transaction.
 - The ticket is carried in the navigation URL fragment, which is not sent in HTTP requests or Referer headers; the intermediary page removes it from browser history before exchanging it.
+- After successful exchange, the stored LMS target URL is blanked in the same transaction so it is not retained with the consumed ticket.
 - Ticket exchange creates a separate random proxy credential, stores only its hash, and sets an HttpOnly, SameSite=Lax cookie scoped to `/api/jaam-proxy`.
 - The proxy credential expires server-side after 15 minutes. It is revoked on Telegram logout, relink, and unlink.
 - The original 24-hour Mini App Bearer token is never placed in a URL or cookie.
