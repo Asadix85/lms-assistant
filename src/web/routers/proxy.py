@@ -1,19 +1,36 @@
 """پروکسی معکوس LMS — فقط میزبان‌های مجاز (ضد SSRF)."""
 import os
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote, urljoin, urlparse
 
+from bs4 import BeautifulSoup
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
-from bs4 import BeautifulSoup
 from loguru import logger
-from urllib.parse import urljoin, quote, urlparse
-import re
+from pydantic import BaseModel, Field
 
 from src.web.security import hash_token, new_session_token, utcnow_iso
 
 router = APIRouter()
+
+ALLOWED_HOSTS = {"lms3.ui.ac.ir", "lms4.ui.ac.ir", "lms5.ui.ac.ir"}
+MAX_STATIC_BYTES = 20 * 1024 * 1024
+SAFE_STATIC_PREFIXES = (
+    "text/css", "application/javascript", "text/javascript",
+    "image/", "font/", "application/font", "application/octet-stream",
+)
+
+
+def _check_url(url: str) -> None:
+    """فقط http(s) و فقط میزبان‌های LMS دانشگاه."""
+    p = urlparse(url or "")
+    if p.scheme not in ("http", "https"):
+        raise HTTPException(400, "پروتکل لینک مجاز نیست")
+    if (p.hostname or "").lower() not in ALLOWED_HOSTS:
+        raise HTTPException(403, "این میزبان در فهرست مجاز نیست")
+
 
 PROXY_COOKIE_NAME = "uimate_telegram_proxy"
 PROXY_TICKET_TTL_SECONDS = 60
@@ -228,23 +245,6 @@ async def exchange_proxy_navigation_ticket(
         path="/api/jaam-proxy",
     )
     return response
-
-ALLOWED_HOSTS = {"lms3.ui.ac.ir", "lms4.ui.ac.ir", "lms5.ui.ac.ir"}
-MAX_STATIC_BYTES = 20 * 1024 * 1024
-SAFE_STATIC_PREFIXES = (
-    "text/css", "application/javascript", "text/javascript",
-    "image/", "font/", "application/font", "application/octet-stream",
-)
-
-
-def _check_url(url: str) -> None:
-    """فقط http(s) و فقط میزبان‌های LMS دانشگاه."""
-    p = urlparse(url or "")
-    if p.scheme not in ("http", "https"):
-        raise HTTPException(400, "پروتکل لینک مجاز نیست")
-    if (p.hostname or "").lower() not in ALLOWED_HOSTS:
-        raise HTTPException(403, "این میزبان در فهرست مجاز نیست")
-
 
 def _err_page(msg: str, code: int) -> HTMLResponse:
     return HTMLResponse(
