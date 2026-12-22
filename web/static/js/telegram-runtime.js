@@ -225,6 +225,41 @@
     });
   }
 
+  // Browser navigation cannot attach the in-memory Bearer token. Exchange
+  // only LMS proxy page links for a one-time, short-lived navigation ticket.
+  document.addEventListener("click", async (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target?.closest?.('a[href]');
+    if (!link || link.hasAttribute("download")) return;
+
+    let target;
+    try { target = new URL(link.href, window.location.href); } catch (_) { return; }
+    let apiOrigin;
+    try { apiOrigin = new URL(apiBase).origin; } catch (_) { return; }
+    if (target.origin !== apiOrigin || target.pathname !== "/api/jaam-proxy" || !target.searchParams.has("url")) return;
+
+    event.preventDefault();
+    try {
+      const response = await fetch(apiBase + "/api/jaam-proxy/navigation-ticket", {
+        method: "POST",
+        credentials: "omit",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + accessToken,
+        },
+        body: JSON.stringify({ url: target.searchParams.get("url") }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.navigation_url) {
+        throw new Error(data.detail || "باز کردن صفحه LMS ناموفق بود.");
+      }
+      window.location.assign(data.navigation_url);
+    } catch (error) {
+      window.alert(error.message || "باز کردن صفحه LMS ناموفق بود.");
+    }
+  });
+
   // Download-only API links need an authenticated fetch because an anchor
   // navigation cannot attach the in-memory Bearer token.
   document.addEventListener("click", async (event) => {
