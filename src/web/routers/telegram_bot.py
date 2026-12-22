@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import hmac
 import os
-from html import escape
 from datetime import datetime
+from html import escape
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
