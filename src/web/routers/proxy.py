@@ -200,14 +200,6 @@ def _check_url(url: str) -> None:
         raise HTTPException(403, "این میزبان در فهرست مجاز نیست")
 
 
-def _assistant_for_request(request: Request):
-    from src.web.deps import get_current_user
-
-    user = get_current_user(request)
-    sm = request.app.state.session
-    return sm.get_assistant(user["id"])
-
-
 def _err_page(msg: str, code: int) -> HTMLResponse:
     return HTMLResponse(
         f"<h1>درخواست مجاز نیست</h1><p>{msg}</p>",
