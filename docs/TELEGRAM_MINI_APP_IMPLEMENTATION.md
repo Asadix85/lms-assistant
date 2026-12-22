@@ -2,22 +2,40 @@
 
 ## Architecture
 
-- The existing FastAPI application remains the single backend and canonical data source.
-- The Mini App is served by the same FastAPI origin at `/telegram-app`; no separate frontend framework or database is introduced.
-- The Telegram web client sends the raw `Telegram.WebApp.initData` string to FastAPI. The backend verifies its HMAC using `TELEGRAM_BOT_TOKEN`, checks `auth_date`, and never trusts `initDataUnsafe`.
+- The existing Uimate HTML/CSS/JavaScript frontend is the single shared UI. Telegram does not use a parallel dashboard page.
+- Telegram Serverless hosts the static contents of the `web/` directory. FastAPI remains the canonical API, authentication backend, and data source.
+- SQLite remains the canonical database. No LMS data is copied into Telegram Serverless storage.
+- The shared frontend loads `telegram-runtime.js` before `app.js`. The runtime detects Telegram, verifies the raw `Telegram.WebApp.initData` through FastAPI, and keeps the returned short-lived Bearer token in memory only.
+- In a normal browser, the existing cookie-based API behavior remains unchanged.
+- In Telegram, API requests target the configured `uimate-api-base` origin, omit cookies, and send the Bearer token.
+- The backend verifies the Telegram initData HMAC and freshness. It never trusts `initDataUnsafe`.
 - An already-authenticated Uimate website session creates a short-lived, one-time linking code at `POST /api/telegram/link-code`. The user enters it in the Mini App once.
-- The verified Telegram numeric user ID is mapped to one Uimate user in `telegram_accounts`. Subsequent launches authenticate with fresh Telegram initData and do not require another code.
-- FastAPI issues a short-lived-in-practice Bearer session stored as a hashed token in the existing `web_sessions` table. The client keeps it in memory only. On the next launch, fresh Telegram initData is exchanged for a new token; the previous Telegram Mini App token is revoked.
-- Existing cookie-based website sessions continue to work. Shared user dependencies now accept either the existing cookie or an Authorization Bearer token.
-- Sync progress uses polling from the Mini App because EventSource cannot attach the custom Authorization header used here.
+- Sync progress uses polling in Telegram because EventSource cannot attach the custom Authorization header used here.
+- Service Worker registration is disabled in Telegram mode to avoid stale/cross-origin application caching.
+
+## Static hosting
+
+Configure the Telegram Serverless project to publish the existing frontend directory:
+
+```json
+{
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
+  "static": {
+    "source": "web"
+  }
+}
+```
+
+Do not run a build step or introduce a second frontend framework for this arrangement.
+
+The HTML uses root-relative asset paths such as `/static/js/app.js`, so the static host must publish `web/` as the site root.
 
 ## First-run account linking
 
-1. Sign in to Uimate in a normal browser.
-2. Open **سایر صفحات → اتصال تلگرام**, or navigate to `/telegram-connect`.
-3. Generate the one-time code. It expires after ten minutes and can be used once.
-4. Open the Uimate Mini App from the Telegram bot and enter the code.
-5. On later launches, Telegram identity is verified and the app signs in automatically.
+1. Sign in to Uimate in a normal browser at `https://uimate.ir`.
+2. Open `https://uimate.ir/telegram-connect` and generate the one-time code.
+3. Return to the Uimate Mini App in Telegram and enter the code in the shared frontend's authentication gate.
+4. On later launches, fresh Telegram initData is exchanged for a new access token automatically.
 
 The linking code is a bearer secret: do not share it or put it in logs, analytics, URLs, or support messages.
 
@@ -27,11 +45,11 @@ Set the following secret in the FastAPI hosting environment:
 
 - `TELEGRAM_BOT_TOKEN`: the token of the bot that owns this Mini App. Store it only in the hosting provider's secret/environment settings; never commit it.
 
-Then configure the bot's Main Mini App or menu button with this HTTPS URL:
+Set `LMS_CORS_ORIGINS` on the FastAPI host to include the exact HTTPS origin assigned to the Telegram Serverless static app. Keep the existing allowed origins and add the Serverless origin; do not use a wildcard with credentials enabled.
 
-- `https://uimate.ir/telegram-app`
+Set the frontend API origin in `web/index.html` using the `uimate-api-base` meta tag. The current production API origin is `https://uimate.ir`.
 
-The BotFather setup is a manual Telegram-side step. Do not enable public launch until the production environment has the bot token and HTTPS configuration.
+Then configure the bot's Main Mini App or menu button to use the HTTPS URL assigned to the Telegram Serverless static app. Do not point the bot back to the legacy FastAPI `/telegram-app` page.
 
 ## Security boundaries
 
@@ -39,21 +57,22 @@ The BotFather setup is a manual Telegram-side step. Do not enable public launch 
 - The server verifies the HMAC and a ten-minute freshness window on every launch.
 - Link codes are stored as SHA-256 hashes, expire after ten minutes, and are consumed atomically.
 - One Telegram identity maps to at most one Uimate account, and one Uimate account maps to at most one Telegram identity.
-- The Mini App token expires after 24 hours, is not written to localStorage or sessionStorage, and is rotated on each new launch.
-- Unlinking removes the Telegram identity mapping. Existing sessions should be revoked separately if the user suspects compromise.
-- Do not re-enable the legacy shared-chat notification jobs. Notifications require an explicit per-user delivery design and opt-in.
+- The Mini App access token expires after 24 hours, is not written to localStorage or sessionStorage, and is rotated on each new launch.
+- Telegram logout revokes the Telegram Bearer session without clearing the browser's website cookie or tearing down the user's shared LMS assistant.
+- Do not re-enable legacy shared-chat notification jobs. Notifications require an explicit per-user delivery design and opt-in.
 
 ## Current MVP scope
 
-Included:
-- Telegram initData verification.
-- One-time linking from an authenticated Uimate website session.
-- Re-authentication on later launches.
-- Bearer support across existing user APIs.
-- Dashboard counts, upcoming assignments/events, and sync start/status polling.
+Included in this integration step:
+- Shared Uimate frontend as the Telegram static app.
+- Telegram initData authentication and first-run linking gate.
+- Bearer-authenticated API calls from the shared frontend.
+- Cookie authentication retained for normal website sessions.
+- Telegram sync polling and Service Worker exclusion.
 
-Not yet included:
-- Telegram bot menu/Main Mini App setup.
-- Per-user Telegram notifications and preferences.
-- Full navigation parity with the website.
-- Production rollout and end-to-end testing inside Telegram.
+Still requiring verification before public launch:
+- Exact Serverless static-app origin and FastAPI CORS configuration.
+- Any direct-download or LMS proxy workflows that navigate outside the API helper.
+- Full end-to-end testing inside the actual Telegram client.
+- Bot Main Mini App/menu configuration.
+- Production environment secret configuration.

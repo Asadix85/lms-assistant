@@ -30,7 +30,6 @@ def _assistant_for_request(request: Request):
 
     user = get_current_user(request)
     sm = request.app.state.session
-    sm.set_active_user(user["id"])
     return sm.get_assistant(user["id"])
 
 

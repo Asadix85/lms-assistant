@@ -21,7 +21,6 @@ def _require_user(request: Request) -> dict:
 async def start_sync(request: Request) -> dict:
     user = _require_user(request)
     session = request.app.state.session
-    session.set_active_user(user["id"])
     try:
         started = session.start_lms_sync(user["id"])
     except PermissionError as e:
@@ -35,7 +34,6 @@ async def start_sync(request: Request) -> dict:
 async def sync_status(request: Request) -> dict:
     user = _require_user(request)
     session = request.app.state.session
-    session.set_active_user(user["id"])
     p = session.latest_progress_for(user["id"])
     last_mem = session.last_result_for(user["id"])
     last = session.get_last_sync(user["id"])
@@ -66,7 +64,6 @@ async def sync_status(request: Request) -> dict:
 async def stream_sync(request: Request) -> StreamingResponse:
     user = _require_user(request)
     session = request.app.state.session
-    session.set_active_user(user["id"])
     queue = session.subscribe(user["id"])
 
     async def event_gen():

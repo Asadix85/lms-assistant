@@ -25,9 +25,17 @@ function proxyUrl(url) {
 }
 
 async function api(path, options = {}) {
+  const telegram = window.UimateTelegram;
+  if (telegram?.isTelegram) await telegram.ready;
+  const inTelegram = !!telegram?.isTelegram;
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  const res = await fetch("/api" + path, {
-    credentials: "include",
+  if (inTelegram && telegram.accessToken) {
+    headers.Authorization = "Bearer " + telegram.accessToken;
+  }
+  const url = inTelegram ? telegram.apiBase + "/api" + path : "/api" + path;
+  const res = await fetch(url, {
+    credentials: inTelegram ? "omit" : "include",
+    cache: inTelegram ? "no-store" : (options.cache || "default"),
     ...options,
     headers,
   });
@@ -567,6 +575,7 @@ const PHASE_LABELS = {
 };
 
 let eventSource = null;
+let syncPollTimer = null;
 function setSyncUI(visible, percent = 0, label = "") {
   $("#sync-progress").classList.toggle("hidden", !visible);
   $("#sync-status-pill").classList.toggle("hidden", !visible);
@@ -597,6 +606,44 @@ $("#btn-sync").addEventListener("click", async () => {
 
 function listenSyncEvents() {
   if (eventSource) eventSource.close();
+  if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+
+  // Telegram WebView cannot attach a custom Authorization header to EventSource.
+  if (window.UimateTelegram?.isTelegram) {
+    syncPollTimer = setInterval(async () => {
+      try {
+        const status = await api("/sync/status");
+        const p = status.progress;
+        if (p) {
+          const phase = p.phase || "idle";
+          const extra = p.total > 0 ? ` (${p.current}/${p.total})` : "";
+          setSyncUI(!!status.running, p.percent ?? 0,
+            `${PHASE_LABELS[phase] || phase}${extra} — ${p.message || ""}`);
+        }
+        if (!status.running) {
+          clearInterval(syncPollTimer);
+          syncPollTimer = null;
+          setSyncButton(false);
+          setSyncUI(false);
+          const result = status.last_result;
+          toast(result?.error
+            ? "❌ " + result.error
+            : "✅ همگام‌سازی پایان یافت" + (result?.summary ? " — " + result.summary : ""));
+          _courseNames = null;
+          renderPage(currentRoute());
+          refreshNavBadge();
+        }
+      } catch (error) {
+        clearInterval(syncPollTimer);
+        syncPollTimer = null;
+        setSyncButton(false);
+        setSyncUI(false);
+        toast("❌ دریافت وضعیت همگام‌سازی ناموفق بود");
+      }
+    }, 2000);
+    return;
+  }
+
   eventSource = new EventSource("/api/sync/stream");
 
   eventSource.addEventListener("progress", (e) => {
@@ -15182,7 +15229,7 @@ document.querySelectorAll(".nav-item").forEach((el) => {
   uimateBrandSync(); uimateChrome();
 })();
 // PWA: ثبت Service Worker
-if ("serviceWorker" in navigator) {
+if (!window.UimateTelegram?.isTelegram && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   });

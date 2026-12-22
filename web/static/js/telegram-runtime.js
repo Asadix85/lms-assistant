@@ -1,0 +1,158 @@
+/* Telegram Mini App adapter for the shared Uimate frontend.
+ * The short-lived access token is intentionally memory-only.
+ */
+"use strict";
+
+(() => {
+  const tg = window.Telegram?.WebApp;
+  const initData = typeof tg?.initData === "string" ? tg.initData : "";
+  const isTelegram = !!(tg && initData);
+  const meta = document.querySelector('meta[name="uimate-api-base"]');
+  const apiBase = (meta?.content || window.location.origin).replace(/\/$/, "");
+
+  if (!isTelegram) {
+    window.UimateTelegram = Object.freeze({
+      isTelegram: false,
+      apiBase,
+      accessToken: null,
+      ready: Promise.resolve(),
+    });
+    return;
+  }
+
+  try { tg.ready(); tg.expand(); } catch (_) {}
+
+  let accessToken = null;
+  let resolveReady;
+  let rejectReady;
+  const ready = new Promise((resolve, reject) => {
+    resolveReady = resolve;
+    rejectReady = reject;
+  });
+
+  window.UimateTelegram = {
+    isTelegram: true,
+    apiBase,
+    get accessToken() { return accessToken; },
+    ready,
+  };
+
+  function makeGate() {
+    let root = document.getElementById("uimate-telegram-auth-gate");
+    if (root) return root;
+    root = document.createElement("div");
+    root.id = "uimate-telegram-auth-gate";
+    root.dir = "rtl";
+    root.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#0b1428;color:#edf3ff;display:grid;place-items:center;padding:20px;font-family:Tahoma,Arial,sans-serif";
+    const panel = document.createElement("section");
+    panel.style.cssText = "width:min(100%,440px);padding:26px;border:1px solid #ffffff26;border-radius:22px;background:#14213b;box-shadow:0 20px 70px #0008";
+    const title = document.createElement("h2");
+    title.textContent = "اتصال امن به Uimate";
+    title.style.cssText = "margin:0 0 10px;font-size:20px";
+    const description = document.createElement("p");
+    description.textContent = "برای ورود اولیه، در سایت Uimate وارد حساب خودت شو و از صفحه اتصال تلگرام یک کد یک‌بارمصرف بگیر.";
+    description.style.cssText = "line-height:1.9;color:#b9c7df;font-size:14px";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "باز کردن صفحه اتصال Uimate";
+    open.style.cssText = "width:100%;padding:13px;border:0;border-radius:12px;background:#4f7cff;color:white;font:inherit;font-weight:bold;margin:8px 0;cursor:pointer";
+    open.addEventListener("click", () => {
+      const url = apiBase + "/telegram-connect";
+      try { tg.openLink(url); } catch (_) { window.open(url, "_blank", "noopener"); }
+    });
+    const input = document.createElement("input");
+    input.type = "text";
+    input.inputMode = "text";
+    input.autocomplete = "one-time-code";
+    input.maxLength = 8;
+    input.placeholder = "کد ۸ رقمی";
+    input.setAttribute("aria-label", "کد اتصال");
+    input.style.cssText = "width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #ffffff35;background:#0b1428;color:white;text-align:center;letter-spacing:5px;font-size:20px;margin:10px 0;direction:ltr";
+    input.addEventListener("input", () => { input.value = input.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 8); });
+    const submit = document.createElement("button");
+    submit.type = "button";
+    submit.textContent = "اتصال حساب";
+    submit.style.cssText = "width:100%;padding:13px;border:0;border-radius:12px;background:#2563eb;color:white;font:inherit;font-weight:bold;cursor:pointer";
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.style.cssText = "min-height:24px;color:#ffb4b4;font-size:13px;line-height:1.8";
+    const note = document.createElement("p");
+    note.textContent = "کد فقط ۱۰ دقیقه اعتبار دارد و یک‌بار قابل استفاده است. آن را برای هیچ‌کس ارسال نکن.";
+    note.style.cssText = "color:#92a4c4;font-size:12px;line-height:1.8";
+    panel.append(title, description, open, input, submit, status, note);
+    root.append(panel);
+    document.body.append(root);
+    root._codeInput = input;
+    root._submit = submit;
+    root._status = status;
+    return root;
+  }
+
+  async function exchange(linkCode) {
+    const response = await fetch(apiBase + "/api/telegram/auth", {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ init_data: initData, ...(linkCode ? { link_code: linkCode } : {}) }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.detail || "ورود به Uimate ناموفق بود.");
+      error.status = response.status;
+      throw error;
+    }
+    if (!data.access_token) throw new Error("سرور توکن دسترسی معتبری برنگرداند.");
+    accessToken = data.access_token;
+    const gate = document.getElementById("uimate-telegram-auth-gate");
+    if (gate) gate.remove();
+    resolveReady();
+  }
+
+  async function start() {
+    try {
+      await exchange("");
+      return;
+    } catch (error) {
+      if (error.status !== 400) {
+        const gate = makeGate();
+        gate._status.textContent = error.message || "ارتباط با سرور برقرار نشد. دوباره تلاش کن.";
+        gate._submit.textContent = "تلاش دوباره";
+        gate._submit.addEventListener("click", () => {
+          gate._submit.disabled = true;
+          exchange("").catch((e) => { gate._status.textContent = e.message; })
+            .finally(() => { gate._submit.disabled = false; });
+        }, { once: true });
+        return;
+      }
+    }
+
+    const gate = makeGate();
+    gate._status.textContent = "حساب تلگرام هنوز متصل نیست. کد اتصال سایت را وارد کن.";
+    const submitCode = async () => {
+      const code = gate._codeInput.value.trim();
+      if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) {
+        gate._status.textContent = "کد باید دقیقاً ۸ حرف یا رقم معتبر باشد.";
+        return;
+      }
+      gate._submit.disabled = true;
+      gate._status.textContent = "در حال اتصال حساب…";
+      try {
+        await exchange(code);
+      } catch (error) {
+        gate._status.textContent = error.message;
+      } finally {
+        gate._submit.disabled = false;
+      }
+    };
+    gate._submit.addEventListener("click", submitCode);
+    gate._codeInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") submitCode();
+    });
+  }
+
+  start().catch((error) => {
+    const gate = makeGate();
+    gate._status.textContent = error.message || "خطای غیرمنتظره در ورود.";
+  });
+})();
