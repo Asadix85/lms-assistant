@@ -31,6 +31,7 @@ from src.web.routers import (
     support,
     sync,
     telegram,
+    telegram_bot,
 )
 from src.web.routers import settings as settings_router
 from src.web.security import enforce_production_security
@@ -144,6 +145,7 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(telegram.router, prefix="/api/telegram", tags=["telegram"])
+app.include_router(telegram_bot.router, prefix="/api/telegram/bot", tags=["telegram-bot"])
 app.include_router(account.router, prefix="/api/account", tags=["account"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(support.router, prefix="/api/support", tags=["support"])
