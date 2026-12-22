@@ -254,7 +254,7 @@
       if (!response.ok || !data.navigation_url) {
         throw new Error(data.detail || "باز کردن صفحه LMS ناموفق بود.");
       }
-      window.location.assign(data.navigation_url);
+      window.location.assign(apiBase + data.navigation_url);
     } catch (error) {
       window.alert(error.message || "باز کردن صفحه LMS ناموفق بود.");
     }
