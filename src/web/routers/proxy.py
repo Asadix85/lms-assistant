@@ -170,7 +170,7 @@ async def open_proxy_navigation():
     response = HTMLResponse(content=html, headers={
         "Cache-Control": "no-store",
         "Referrer-Policy": "no-referrer",
-        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+        "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'",
         "X-Content-Type-Options": "nosniff",
     })
     return response
