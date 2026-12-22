@@ -91,16 +91,11 @@ def ensure_local_admin(db: Database) -> None:
     try:
         CREDENTIALS_FILE.parent.mkdir(parents=True, exist_ok=True)
         CREDENTIALS_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        logger.warning("=== ادمین محلی ساخته شد ===")
-        logger.warning("username: {}", username)
-        logger.warning("password: {}", password)
-        logger.warning("فایل: {}", CREDENTIALS_FILE.resolve())
+        logger.info("ادمین محلی ساخته شد؛ مشخصات ورود فقط در فایل محلی credentials ذخیره شد: {}", CREDENTIALS_FILE.resolve())
     except Exception as e:
         # حتی اگر فایل نوشته نشود، در لاگ چاپ می‌شود
         logger.error(
             "نوشتن admin_credentials.txt ناموفق ({}). "
-            "یوزرنیم={} رمز={} — همین را ذخیره کن.",
+            "برای امنیت، مشخصات ورود در لاگ ثبت نمی‌شوند؛ بازیابی دسترسی باید از مسیر امن انجام شود.",
             e,
-            username,
-            password,
         )
