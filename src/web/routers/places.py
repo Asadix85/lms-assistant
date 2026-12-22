@@ -11,8 +11,6 @@ from loguru import logger
 from pydantic import BaseModel, Field
 
 from src.data import campus_places
-from src.storage.repositories.user_repo import UserRepository
-from src.web.security import SESSION_COOKIE_NAME
 
 router = APIRouter()
 
