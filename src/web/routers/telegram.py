@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -29,6 +30,11 @@ class TelegramAuthBody(BaseModel):
 @router.post("/link-code")
 async def create_link_code(request: Request) -> dict:
     """ساخت کد کوتاه‌عمر از نشست وبِ از قبل احرازشده."""
+    origin = request.headers.get("origin")
+    request_host = request.headers.get("host", "").lower()
+    if not origin or urlsplit(origin).netloc.lower() != request_host:
+        raise HTTPException(status_code=403, detail="درخواست از مبدأ نامعتبر رد شد.")
+
     user = get_current_user(request)
     db = request.app.state.db
     code = new_link_code()
