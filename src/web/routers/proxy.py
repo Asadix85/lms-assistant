@@ -75,9 +75,9 @@ def _assistant_for_request(request: Request):
             raise
         user = _proxy_cookie_user(request)
         if not user:
-            raise HTTPException(status_code=401, detail="نشست پراکسی منقضی یا نامعتبر است")
+            raise HTTPException(status_code=401, detail="نشست پراکسی منقضی یا نامعتبر است") from exc
         if int(user.get("is_active") if user.get("is_active") is not None else 1) == 0:
-            raise HTTPException(status_code=403, detail="حساب شما غیرفعال شده است")
+            raise HTTPException(status_code=403, detail="حساب شما غیرفعال شده است") from exc
     sm = request.app.state.session
     return sm.get_assistant(user["id"])
 
