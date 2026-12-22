@@ -2,10 +2,7 @@
 
 from fastapi import APIRouter, Request
 
-from fastapi import HTTPException
 from src.storage.repositories import SettingRepository
-from src.storage.repositories.user_repo import UserRepository
-from src.web.security import SESSION_COOKIE_NAME
 
 router = APIRouter()
 
