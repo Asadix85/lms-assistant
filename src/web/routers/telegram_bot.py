@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hmac
 import os
+from html import escape
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Request
@@ -55,22 +56,22 @@ async def telegram_bot_action(request: Request, body: BotAction) -> dict:
 
     if action == "assignments":
         rows = AssignmentRepository(db, uid).get_upcoming(limit=12)
-        lines = [f"• <b>{a.title}</b> — {_date(a.deadline)}" for a in rows]
+        lines = [f"• <b>{escape(str(a.title))}</b> — {_date(a.deadline)}" for a in rows]
         return {"ok": True, "title": "📋 تکالیف", "text": "\n".join(lines) or "تکلیف بازی وجود ندارد."}
 
     if action == "posts":
         rows = PostRepository(db, uid).get_all()[:10]
-        lines = [f"• <b>{p.author or 'بدون نام'}</b>: {(p.text or '').strip()[:240]}" for p in rows]
+        lines = [f"• <b>{escape(str(p.author or 'بدون نام'))}</b>: {escape(str(p.text or '').strip()[:240])}" for p in rows]
         return {"ok": True, "title": "📢 پیام‌های وال", "text": "\n\n".join(lines) or "پیامی ثبت نشده است."}
 
     if action == "events":
         rows = EventRepository(db, uid).get_all()[:12]
-        lines = [f"• <b>{e.title}</b> — {_date(e.start_at)}" for e in rows]
+        lines = [f"• <b>{escape(str(e.title))}</b> — {_date(e.start_at)}" for e in rows]
         return {"ok": True, "title": "📅 رویدادها و مهلت‌ها", "text": "\n".join(lines) or "رویدادی ثبت نشده است."}
 
     if action == "courses":
         rows = CourseRepository(db, uid).get_all()
-        lines = [f"• {c.name}" for c in rows[:30]]
+        lines = [f"• {escape(str(c.name))}" for c in rows[:30]]
         return {"ok": True, "title": "📚 درس‌های من", "text": "\n".join(lines) or "درسی ثبت نشده است."}
 
     if action == "manual":
@@ -81,7 +82,7 @@ async def telegram_bot_action(request: Request, body: BotAction) -> dict:
         return {"ok": bool(started), "title": "🔄 همگام‌سازی", "text": "همگام‌سازی شروع شد." if started else "همگام‌سازی از قبل در حال اجراست."}
 
     if action == "settings":
-        return {"ok": True, "title": "⚙️ تنظیمات ربات", "text": f"حساب متصل: <b>{user.get('full_name') or user.get('lms_username') or 'کاربر'}</b>\nبرای مدیریت اتصال یا تنظیمات کامل، مینی‌اپ را باز کن."}
+        return {"ok": True, "title": "⚙️ تنظیمات ربات", "text": f"حساب متصل: <b>{escape(str(user.get('full_name') or user.get('lms_username') or 'کاربر'))}</b>\nبرای مدیریت اتصال یا تنظیمات کامل، مینی‌اپ را باز کن."}
 
     if action == "logout":
         db.execute("DELETE FROM telegram_accounts WHERE telegram_user_id = ?", (str(body.telegram_user_id),))
