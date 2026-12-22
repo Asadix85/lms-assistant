@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from src.storage.repositories.user_repo import UserRepository
 from src.web.deps import get_current_user
 from src.web.security import new_session_token, utcnow_iso
+from src.web.rate_limit import SlidingWindowLimiter
 from src.web.telegram_auth import (
     bot_token,
     expires_sql,
@@ -20,6 +21,8 @@ from src.web.telegram_auth import (
 )
 
 router = APIRouter()
+telegram_link_ip_limiter = SlidingWindowLimiter(max_calls=8, window_seconds=15 * 60)
+telegram_link_user_limiter = SlidingWindowLimiter(max_calls=5, window_seconds=15 * 60)
 
 
 class TelegramAuthBody(BaseModel):
@@ -112,6 +115,18 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
                 "role": user.get("role") or "user",
             },
         }
+
+    forwarded_for = request.headers.get("x-forwarded-for", "")
+    client_ip = forwarded_for.split(",")[0].strip() if forwarded_for else (
+        request.client.host if request.client else "unknown"
+    )
+    ip_key = f"telegram-link-ip:{client_ip}"
+    user_key = f"telegram-link-user:{identity['telegram_user_id']}"
+    if not telegram_link_ip_limiter.allow(ip_key) or not telegram_link_user_limiter.allow(user_key):
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد تلاش‌های اتصال زیاد است. کمی بعد دوباره امتحان کنید.",
+        )
 
     code_hash = hash_link_code(body.link_code)
     now = utcnow_iso()
