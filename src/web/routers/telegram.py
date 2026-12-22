@@ -10,10 +10,10 @@ from pydantic import BaseModel, Field
 
 from src.services.lms_assistant import LMSAssistant
 from src.storage.repositories.user_repo import UserRepository
-from src.web.lms_cookies import dump_httpx_cookies
-from src.web.routers.auth import _maybe_bootstrap_admin
 from src.web.deps import get_current_user
+from src.web.lms_cookies import dump_httpx_cookies
 from src.web.rate_limit import SlidingWindowLimiter
+from src.web.routers.auth import _maybe_bootstrap_admin
 from src.web.security import new_session_token, utcnow_iso
 from src.web.telegram_auth import (
     bot_token,
