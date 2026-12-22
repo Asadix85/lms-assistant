@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 from bs4 import BeautifulSoup
 from loguru import logger
@@ -209,9 +209,8 @@ async def exchange_proxy_navigation_ticket(
         )
 
     redirect_url = "/api/jaam-proxy?url=" + quote(target_url, safe="")
-    response = Response(
-        content='{"ok":true,"redirect_url":' + __import__("json").dumps(redirect_url) + '}',
-        media_type="application/json",
+    response = JSONResponse(
+        content={"ok": True, "redirect_url": redirect_url},
         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
     )
     secure_cookie = (
