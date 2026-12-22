@@ -31,6 +31,7 @@ from src.web.routers import (
     support,
     sync,
     telegram,
+    telegram_bot,
 )
 from src.web.routers import settings as settings_router
 from src.web.security import enforce_production_security
