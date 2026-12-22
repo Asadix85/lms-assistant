@@ -93,10 +93,11 @@ def test_ticket_exchange_sets_scoped_cookie_and_is_single_use(tmp_path):
         assert "Max-Age=900" in cookie
 
         consumed = db.fetch_one(
-            "SELECT consumed_at FROM telegram_proxy_tickets WHERE ticket_hash = ?",
+            "SELECT consumed_at, target_url FROM telegram_proxy_tickets WHERE ticket_hash = ?",
             (hash_token(ticket),),
         )
         assert consumed and consumed["consumed_at"]
+        assert consumed["target_url"] == ""
 
         replay = client.post("/api/jaam-proxy/exchange", json={"ticket": ticket})
         assert replay.status_code == 410
