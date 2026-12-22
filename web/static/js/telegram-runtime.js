@@ -118,10 +118,10 @@
         const gate = makeGate();
         gate._status.textContent = error.message || "ارتباط با سرور برقرار نشد. دوباره تلاش کن.";
         const expired = error.status === 401;
-        gate._submit.textContent = expired ? "بازگشایی مجدد مینی‌اپ" : "تلاش دوباره";
+        gate._submit.textContent = expired ? "بستن و باز کردن دوباره مینی‌اپ" : "تلاش دوباره";
         gate._submit.addEventListener("click", () => {
           if (expired) {
-            window.location.reload();
+            try { tg.close(); } catch (_) { window.location.reload(); }
             return;
           }
           gate._submit.disabled = true;
