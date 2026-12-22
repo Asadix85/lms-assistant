@@ -8,8 +8,6 @@ import json
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from src.storage.repositories.user_repo import UserRepository
-from src.web.security import SESSION_COOKIE_NAME
 
 router = APIRouter()
 
