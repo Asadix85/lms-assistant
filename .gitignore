@@ -27,3 +27,10 @@ build/
 
 # Sensitive credentials
 /admin_credentials.txt
+# Local LMS runtime data and private captures
+data/
+quera_cookie.txt
+debug*.html
+startup-error.txt
+*.db-shm
+*.db-wal
