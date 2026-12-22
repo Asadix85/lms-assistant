@@ -97,30 +97,11 @@ async def cb_stats(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data == "refresh")
 async def cb_refresh(callback: CallbackQuery) -> None:
-    """نمایش آخرین زمان sync از جدول settings."""
-    import sqlite3
-    from pathlib import Path
-
-    last_sync = "نامشخص"
-    try:
-        conn = sqlite3.connect(str(Path("data/lms.db")))
-        conn.row_factory = sqlite3.Row
-        # آخرین sync موفق را از جدول settings هر کاربر پیدا کن
-        row = conn.execute(
-            "SELECT value, user_id FROM settings WHERE key = 'last_sync_at' "
-            "ORDER BY value DESC LIMIT 1"
-        ).fetchone()
-        if row and row["value"]:
-            last_sync = row["value"][:16].replace("T", " ")
-        conn.close()
-    except Exception:
-        pass
-
+    """نمایش وضعیت sync فقط پس از اتصال امن حساب تلگرام."""
     text = (
-        "🔄 <b>به‌روزرسانی</b>\n\n"
-        f"🕒 آخرین sync: <code>{last_sync}</code>\n\n"
-        "برای اجرای sync کامل، از دکمهٔ «همگام‌سازی» در داشبورد وب استفاده کن. "
-        "این دکمه فقط زمان آخرین sync را نشان می‌دهد."
+        "🔄 <b>وضعیت همگام‌سازی</b>\n\n"
+        "برای نمایش وضعیت شخصی، ابتدا باید حساب تلگرام به حساب Uimate متصل شود. "
+        "این قابلیت هنوز فعال نشده است؛ فعلاً از داشبورد وب استفاده کن."
     )
     try:
         await callback.message.edit_text(
@@ -128,4 +109,4 @@ async def cb_refresh(callback: CallbackQuery) -> None:
         )
     except Exception:
         await callback.message.answer(text, reply_markup=back_button(), parse_mode="HTML")
-    await callback.answer("ℹ️ وضعیت بارگذاری شد")
+    await callback.answer("ℹ️ اتصال حساب لازم است")
