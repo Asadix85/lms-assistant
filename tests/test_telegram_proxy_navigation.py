@@ -134,6 +134,20 @@ def test_navigation_ticket_requires_telegram_bearer_session(tmp_path):
             json={"url": "https://example.com/"},
         )
         assert invalid_host.status_code == 403
+
+        invalid_port = client.post(
+            "/api/jaam-proxy/navigation-ticket",
+            headers={"Authorization": f"Bearer {raw_token}"},
+            json={"url": "https://lms4.ui.ac.ir:8443/mod/jaam/view.php?id=42"},
+        )
+        assert invalid_port.status_code == 400
+
+        embedded_credentials = client.post(
+            "/api/jaam-proxy/navigation-ticket",
+            headers={"Authorization": f"Bearer {raw_token}"},
+            json={"url": "https://student:secret@lms4.ui.ac.ir/mod/jaam/view.php?id=42"},
+        )
+        assert embedded_credentials.status_code == 400
     finally:
         client.close()
         db.close()
