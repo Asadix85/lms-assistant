@@ -97,6 +97,8 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
             "DELETE FROM web_sessions WHERE user_id = ? AND user_agent = 'Telegram Mini App'",
             (user_id,),
         )
+        db.execute("DELETE FROM telegram_proxy_sessions WHERE user_id = ?", (user_id,))
+        db.execute("DELETE FROM telegram_proxy_tickets WHERE user_id = ?", (user_id,))
         db.connection.commit()
         access_token = new_session_token()
         UserRepository(db).create_session(
@@ -222,6 +224,8 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
         "DELETE FROM web_sessions WHERE user_id = ? AND user_agent = 'Telegram Mini App'",
         (user_id,),
     )
+    db.execute("DELETE FROM telegram_proxy_sessions WHERE user_id = ?", (user_id,))
+    db.execute("DELETE FROM telegram_proxy_tickets WHERE user_id = ?", (user_id,))
     db.connection.commit()
     access_token = new_session_token()
     repo.create_session(
@@ -277,5 +281,7 @@ async def unlink_telegram(request: Request) -> dict:
         "DELETE FROM web_sessions WHERE user_id = ? AND user_agent = 'Telegram Mini App'",
         (user["id"],),
     )
+    db.execute("DELETE FROM telegram_proxy_sessions WHERE user_id = ?", (user["id"],))
+    db.execute("DELETE FROM telegram_proxy_tickets WHERE user_id = ?", (user["id"],))
     db.connection.commit()
     return {"ok": True}
