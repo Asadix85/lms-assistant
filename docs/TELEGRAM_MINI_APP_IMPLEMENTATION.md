@@ -35,7 +35,7 @@ The BotFather setup is a manual Telegram-side step. Do not enable public launch 
 
 ## Security boundaries
 
-- Never authenticate from `initDataUnsafe`; it is only used client-side to prefill the optional start parameter.
+- Never authenticate from `initDataUnsafe`; account-linking codes are entered manually and are never placed in Telegram start parameters or URLs.
 - The server verifies the HMAC and a ten-minute freshness window on every launch.
 - Link codes are stored as SHA-256 hashes, expire after ten minutes, and are consumed atomically.
 - One Telegram identity maps to at most one Uimate account, and one Uimate account maps to at most one Telegram identity.
