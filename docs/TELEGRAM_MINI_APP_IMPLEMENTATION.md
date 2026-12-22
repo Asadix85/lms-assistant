@@ -61,11 +61,18 @@ The shared runtime now integrates the Telegram WebApp presentation APIs:
 
 These behaviors still require visual verification in current iOS and Android Telegram clients before release.
 
-## Known navigation-authentication gap
+## Telegram proxy navigation authentication
 
-The shared API helper and download handler can attach the in-memory Bearer token. A normal browser navigation to an LMS proxy URL cannot attach that header. The current `/api/jaam-proxy` and `/api/jaam-proxy/static` routes authenticate from request headers/cookies, so direct LMS/Jaam proxy navigation from the Mini App is not yet supported.
+A normal browser navigation cannot attach the Mini App's in-memory Bearer token. The Mini App therefore intercepts first-party LMS proxy page links and requests a short-lived navigation ticket from FastAPI.
 
-Do not put the Bearer token in a URL, query string, fragment, or JavaScript-readable cookie. The safe follow-up design is a short-lived, single-use navigation ticket exchanged server-side for a narrowly scoped HttpOnly cookie, with database-backed expiry/consumption and tests. Until that is implemented, treat LMS proxy navigation as a launch blocker rather than weakening authentication.
+- Ticket creation requires a valid Bearer session whose server-side `user_agent` is exactly `Telegram Mini App`.
+- Only LMS URLs accepted by the existing proxy host allowlist can be ticketed.
+- The random ticket is stored as a hash, expires after 60 seconds, and is consumed once inside a database transaction.
+- Ticket exchange creates a separate random proxy credential, stores only its hash, and sets an HttpOnly, SameSite=Lax cookie scoped to `/api/jaam-proxy`.
+- The proxy credential expires server-side after 15 minutes. It is revoked on Telegram logout, relink, and unlink.
+- The original 24-hour Mini App Bearer token is never placed in a URL or cookie.
+
+This supports ordinary first-click navigation to LMS proxy pages and subsequent links/assets served under the proxy path. It does not yet establish compatibility with every LMS form submission, popup, or JavaScript-driven navigation pattern; those need verification in the actual Telegram client. Production must use HTTPS and set `LMS_COOKIE_SECURE=1`.
 
 ## Security boundaries
 
