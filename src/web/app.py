@@ -17,7 +17,7 @@ from loguru import logger
 from config.settings import settings
 from src.storage.database import Database
 from src.storage.migrations import migrate
-from src.web.routers import account, admin, auth, courses, library, proxy, quera, support
+from src.web.routers import account, admin, auth, courses, library, proxy, quera, support, telegram
 from src.web.routers import settings as settings_router
 from src.web.routers import sync
 from src.web.admin_bootstrap import ensure_local_admin
@@ -132,6 +132,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+app.include_router(telegram.router, prefix="/api/telegram", tags=["telegram"])
 app.include_router(account.router, prefix="/api/account", tags=["account"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 app.include_router(support.router, prefix="/api/support", tags=["support"])
@@ -150,6 +151,16 @@ if ASSETS_DIR.exists():
 @app.get("/", include_in_schema=False)
 async def index() -> FileResponse:
     return FileResponse(str(WEB_DIR / "index.html"))
+
+
+@app.get("/telegram-app", include_in_schema=False)
+async def telegram_mini_app() -> FileResponse:
+    return FileResponse(str(WEB_DIR / "telegram-app.html"))
+
+
+@app.get("/telegram-connect", include_in_schema=False)
+async def telegram_connect_page() -> FileResponse:
+    return FileResponse(str(WEB_DIR / "telegram-connect.html"))
 
 
 @app.get("/manifest.webmanifest", include_in_schema=False)
@@ -177,6 +188,9 @@ async def maintenance_middleware(request: Request, call_next):
     allow_prefixes = (
         "/static",
         "/api/auth",
+        "/api/telegram",
+        "/telegram-app",
+        "/telegram-connect",
         "/api/admin",
         "/docs",
         "/openapi.json",
