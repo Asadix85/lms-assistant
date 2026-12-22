@@ -203,7 +203,7 @@ async def exchange_proxy_navigation_ticket(
         _check_url(target_url)
         consumed = conn.execute(
             """
-            UPDATE telegram_proxy_tickets SET consumed_at = ?
+            UPDATE telegram_proxy_tickets SET consumed_at = ?, target_url = ''
              WHERE id = ? AND consumed_at IS NULL AND expires_at >= ?
             """,
             (now, row["id"], now),
