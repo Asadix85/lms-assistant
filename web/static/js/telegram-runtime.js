@@ -117,12 +117,17 @@
       if (error.status !== 400) {
         const gate = makeGate();
         gate._status.textContent = error.message || "ارتباط با سرور برقرار نشد. دوباره تلاش کن.";
-        gate._submit.textContent = "تلاش دوباره";
+        const expired = error.status === 401;
+        gate._submit.textContent = expired ? "بازگشایی مجدد مینی‌اپ" : "تلاش دوباره";
         gate._submit.addEventListener("click", () => {
+          if (expired) {
+            window.location.reload();
+            return;
+          }
           gate._submit.disabled = true;
-          exchange("").catch((e) => { gate._status.textContent = e.message; })
+          start().catch((e) => { gate._status.textContent = e.message; })
             .finally(() => { gate._submit.disabled = false; });
-        }, { once: true });
+        });
         return;
       }
     }
@@ -150,6 +155,33 @@
       if (event.key === "Enter") submitCode();
     });
   }
+
+  // Download-only API links need an authenticated fetch because an anchor
+  // navigation cannot attach the in-memory Bearer token.
+  document.addEventListener("click", async (event) => {
+    const link = event.target?.closest?.('a[download][href^="/api/"]');
+    if (!link || !link.download) return;
+    event.preventDefault();
+    try {
+      const response = await fetch(apiBase + link.getAttribute("href"), {
+        credentials: "omit",
+        cache: "no-store",
+        headers: { Authorization: "Bearer " + accessToken },
+      });
+      if (!response.ok) throw new Error("دانلود ناموفق بود.");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const temp = document.createElement("a");
+      temp.href = objectUrl;
+      temp.download = link.download;
+      document.body.append(temp);
+      temp.click();
+      temp.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (error) {
+      window.alert(error.message || "دانلود ناموفق بود.");
+    }
+  });
 
   start().catch((error) => {
     const gate = makeGate();
