@@ -8,19 +8,28 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from loguru import logger
 
 from config.settings import settings
 from src.storage.database import Database
 from src.storage.migrations import migrate
-from src.web.routers import account, admin, auth, courses, library, proxy, quera, support, telegram
-from src.web.routers import settings as settings_router
-from src.web.routers import sync
 from src.web.admin_bootstrap import ensure_local_admin
+from src.web.routers import (
+    account,
+    admin,
+    auth,
+    courses,
+    library,
+    proxy,
+    quera,
+    settings as settings_router,
+    support,
+    sync,
+    telegram,
+)
 from src.web.backup_service import BackupScheduler, restore_instructions
 from src.web.security import enforce_production_security
 from src.web.session import SessionManager
