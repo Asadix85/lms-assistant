@@ -10,8 +10,8 @@ from pydantic import BaseModel, Field
 
 from src.storage.repositories.user_repo import UserRepository
 from src.web.deps import get_current_user
-from src.web.security import new_session_token, utcnow_iso
 from src.web.rate_limit import SlidingWindowLimiter
+from src.web.security import new_session_token, utcnow_iso
 from src.web.telegram_auth import (
     bot_token,
     expires_sql,
