@@ -39,7 +39,7 @@ The BotFather setup is a manual Telegram-side step. Do not enable public launch 
 - The server verifies the HMAC and a ten-minute freshness window on every launch.
 - Link codes are stored as SHA-256 hashes, expire after ten minutes, and are consumed atomically.
 - One Telegram identity maps to at most one Uimate account, and one Uimate account maps to at most one Telegram identity.
-- The Mini App token is not written to localStorage or sessionStorage.
+- The Mini App token expires after 24 hours, is not written to localStorage or sessionStorage, and is rotated on each new launch.
 - Unlinking removes the Telegram identity mapping. Existing sessions should be revoked separately if the user suspects compromise.
 - Do not re-enable the legacy shared-chat notification jobs. Notifications require an explicit per-user delivery design and opt-in.
 
