@@ -93,7 +93,7 @@ These behaviors still require visual verification in current iOS and Android Tel
 A normal browser navigation cannot attach the Mini App's in-memory Bearer token. The Mini App therefore intercepts first-party LMS proxy page links and requests a short-lived navigation ticket from FastAPI.
 
 - Ticket creation requires a valid Bearer session whose server-side `user_agent` is exactly `Telegram Mini App`.
-- Only LMS URLs accepted by the existing proxy host allowlist can be ticketed.
+- Only LMS URLs accepted by the existing proxy host allowlist can be ticketed. The validator also rejects embedded URL credentials and nonstandard ports (only the normal HTTP/HTTPS ports are accepted).
 - The random ticket is stored as a hash, expires after 60 seconds, and is consumed once inside a database transaction.
 - The ticket is carried in the navigation URL fragment, which is not sent in HTTP requests or Referer headers; the intermediary page removes it from browser history before exchanging it.
 - After successful exchange, the stored LMS target URL is blanked in the same transaction so it is not retained with the consumed ticket.
