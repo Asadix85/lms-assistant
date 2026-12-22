@@ -239,6 +239,11 @@ async def logout(request: Request, response: Response) -> dict:
         repo.delete_session_by_token(token)
         # Logging out of a Mini App must not tear down the user's shared LMS
         # assistant or invalidate a separate website session.
+        if user and is_bearer:
+            db = request.app.state.db
+            db.execute("DELETE FROM telegram_proxy_sessions WHERE user_id = ?", (user["id"],))
+            db.execute("DELETE FROM telegram_proxy_tickets WHERE user_id = ?", (user["id"],))
+            db.connection.commit()
         if user and not is_bearer:
             _session_mgr(request).logout_user(user["id"])
     if not is_bearer:
