@@ -72,6 +72,93 @@
     }
   }
 
+  let availableCourses = [];
+  let selectedCourseId = "";
+
+  function renderCourseOptions() {
+    const root = $("#course-options");
+    root.replaceChildren();
+    if (!availableCourses.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "فعلاً افزودن تمرین دستی برای درس‌های LMS در دسترس است.";
+      root.append(empty);
+      return;
+    }
+    for (const course of availableCourses) {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "course-option";
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", String(course.id === selectedCourseId));
+      const name = document.createElement("span");
+      name.textContent = course.name || "درس بدون نام";
+      const source = document.createElement("small");
+      source.textContent = course.source === "quera" ? "کوئرا" : "LMS";
+      option.append(name, source);
+      option.addEventListener("click", () => {
+        selectedCourseId = String(course.id);
+        $("#manual-course-id").value = selectedCourseId;
+        $("#course-picker-button").textContent = "📘 " + (course.name || "درس انتخاب‌شده");
+        $("#course-options").classList.add("hidden");
+        $("#course-picker-button").setAttribute("aria-expanded", "false");
+        renderCourseOptions();
+      });
+      root.append(option);
+    }
+  }
+
+  async function loadManualCourses() {
+    try {
+      availableCourses = (await api("/courses")).filter((course) => course.source !== "quera");
+      renderCourseOptions();
+    } catch (error) {
+      setStatus("#manual-status", "دریافت فهرست درس‌ها ناموفق بود: " + error.message, "error");
+    }
+  }
+
+  function resetManualForm() {
+    $("#manual-form").reset();
+    selectedCourseId = "";
+    $("#manual-course-id").value = "";
+    $("#course-picker-button").textContent = "📚 انتخاب درس";
+    $("#course-options").classList.add("hidden");
+    $("#course-picker-button").setAttribute("aria-expanded", "false");
+    setStatus("#manual-status", "");
+    renderCourseOptions();
+  }
+
+  async function saveManualAssignment(event) {
+    event.preventDefault();
+    const title = $("#manual-title").value.trim();
+    if (!title) return setStatus("#manual-status", "عنوان تمرین را وارد کن.", "error");
+    if (!selectedCourseId) return setStatus("#manual-status", "ابتدا یک درس انتخاب کن.", "error");
+    const date = $("#manual-date").value;
+    const time = $("#manual-time").value;
+    if (date && !time) return setStatus("#manual-status", "ساعت ددلاین را هم مشخص کن.", "error");
+    const button = $("#manual-save");
+    button.disabled = true;
+    setStatus("#manual-status", "در حال ثبت تمرین…");
+    try {
+      const payload = {
+        title,
+        description: $("#manual-description").value.trim(),
+        course_id: selectedCourseId,
+        ...(date ? { date, time } : {}),
+      };
+      await api("/assignments/manual", { method: "POST", body: JSON.stringify(payload) });
+      setStatus("#manual-status", "تمرین با موفقیت ثبت شد. ✓", "success");
+      await loadDashboard();
+      resetManualForm();
+      $("#manual-form").classList.add("hidden");
+      $("#manual-toggle").setAttribute("aria-expanded", "false");
+    } catch (error) {
+      setStatus("#manual-status", error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadDashboard() {
     setStatus("#global-status", "در حال دریافت اطلاعات…");
     const [dashboard, me] = await Promise.all([
@@ -165,6 +252,26 @@
       setStatus("#sync-status", error.message, "error");
     }
   }
+
+  $("#manual-toggle").addEventListener("click", async () => {
+    const form = $("#manual-form");
+    const opening = form.classList.contains("hidden");
+    form.classList.toggle("hidden", !opening);
+    $("#manual-toggle").setAttribute("aria-expanded", String(opening));
+    if (opening && !availableCourses.length) await loadManualCourses();
+  });
+  $("#course-picker-button").addEventListener("click", () => {
+    const root = $("#course-options");
+    const opening = root.classList.contains("hidden");
+    root.classList.toggle("hidden", !opening);
+    $("#course-picker-button").setAttribute("aria-expanded", String(opening));
+  });
+  $("#manual-form").addEventListener("submit", saveManualAssignment);
+  $("#manual-cancel").addEventListener("click", () => {
+    resetManualForm();
+    $("#manual-form").classList.add("hidden");
+    $("#manual-toggle").setAttribute("aria-expanded", "false");
+  });
 
   $("#connect").addEventListener("click", () => {
     const code = $("#code").value.trim().toUpperCase();

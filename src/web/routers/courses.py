@@ -2,6 +2,8 @@
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi import UploadFile, File, Form
+from pydantic import BaseModel, Field
+from datetime import datetime
 import logging
 
 from src.storage.repositories import (
@@ -37,6 +39,14 @@ def _require_user(request: Request) -> dict:
     from src.web.deps import get_current_user
 
     return get_current_user(request)
+
+class ManualAssignmentBody(BaseModel):
+    title: str = Field(..., min_length=1, max_length=240)
+    description: str = Field(default="", max_length=5000)
+    course_id: str = Field(..., min_length=1, max_length=128)
+    date: str | None = None  # YYYY-MM-DD
+    time: str | None = None  # HH:MM
+
 
 def _repos(request: Request, user_id: str):
     db = request.app.state.db
@@ -302,6 +312,54 @@ async def list_contents(request: Request, new_only: bool = False) -> list[dict]:
         })
     return result
 
+# === Manual assignments ===
+
+
+@router.post("/assignments/manual")
+async def add_manual_assignment(request: Request, body: ManualAssignmentBody) -> dict:
+    """ثبت تکلیف دستی فقط در فضای کاربر احراز هویت‌شده."""
+    user = _require_user(request)
+    db = request.app.state.db
+
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="عنوان تمرین الزامی است")
+
+    course_id = body.course_id.strip()
+    course = CourseRepository(db, user["id"]).get_by_id(course_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="درس انتخاب‌شده پیدا نشد")
+
+    deadline = None
+    if body.date or body.time:
+        if not body.date or not body.time:
+            raise HTTPException(status_code=400, detail="برای ثبت ددلاین، تاریخ و ساعت را با هم وارد کنید")
+        try:
+            deadline = datetime.strptime(f"{body.date} {body.time}", "%Y-%m-%d %H:%M")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="تاریخ یا ساعت معتبر نیست") from exc
+
+    from uuid import uuid4
+    from src.models.assignment import Assignment
+
+    now = datetime.now()
+    assignment_id = f"manual_{int(now.timestamp())}_{uuid4().hex[:8]}"
+    AssignmentRepository(db, user["id"]).save(Assignment(
+        id=assignment_id,
+        course_id=course_id,
+        title=title,
+        description=body.description.strip(),
+        start_at=now,
+        deadline=deadline,
+        is_new=True,
+        is_manual=True,
+        is_done=False,
+        first_seen_at=now,
+        last_seen_at=now,
+    ))
+    return {"ok": True, "id": assignment_id, "course_name": course.name}
+
+
 # === Events ===
 
 @router.get("/events")
@@ -341,7 +399,6 @@ async def list_events(request: Request, upcoming: bool = False) -> list[dict]:
     return result
 
 
-from pydantic import BaseModel
 from datetime import datetime
 
 

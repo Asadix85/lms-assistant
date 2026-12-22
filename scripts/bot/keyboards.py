@@ -1,10 +1,23 @@
 """دکمه‌های inline بات — چیدمان بهینه برای موبایل."""
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+import os
+
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+
+MINI_APP_URL = os.environ.get(
+    "TELEGRAM_MINI_APP_URL",
+    "https://app8931423726.tgcloud.ai/",
+)
 
 
 def main_dashboard() -> InlineKeyboardMarkup:
     """داشبورد اصلی — ۲ ستون × ۳ ردیف."""
     keyboard = [
+        [
+            InlineKeyboardButton(
+                text="🚀 ورود به مینی‌اپ Uimate",
+                web_app=WebAppInfo(url=MINI_APP_URL),
+            ),
+        ],
         [
             InlineKeyboardButton(text="📋 تکالیف امروز", callback_data="today"),
             InlineKeyboardButton(text="📅 ددلاین‌های هفته", callback_data="week"),

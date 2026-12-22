@@ -15,6 +15,15 @@
     .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{margin:0}.stat strong{font-size:24px;display:block;line-height:1.4}.stat span{color:var(--muted);font-size:12px}
     .list{display:grid;gap:8px}.item{margin:0;padding:12px 14px}.item b{display:block}.item small{color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.status{font-size:12px;color:var(--muted);min-height:24px}.error{color:#ff8b8b}.success{color:#75d9a0}.actions{display:flex;gap:8px}.actions button{flex:1}
     .empty{color:var(--muted);text-align:center;padding:16px}.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px}.bar span{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+    .manual-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--panel)),var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
+    .manual-form{display:grid;gap:12px;margin-top:14px}.field-label{display:block;font-size:12px;color:var(--muted);margin:0 2px 5px}
+    .glass-field,.glass-select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;background:color-mix(in srgb,var(--panel) 78%,transparent);color:var(--text);font:inherit;outline:none}
+    .glass-field:focus,.glass-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+    textarea.glass-field{resize:vertical;min-height:78px}.course-picker{position:relative}.course-options{display:grid;gap:7px;max-height:220px;overflow:auto;margin-top:8px}
+    .course-option{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:right;background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--line);color:var(--text);font-weight:500}
+    .course-option[aria-selected="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--panel))}
+    .date-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.manual-hint{font-size:11px;color:var(--muted);margin:0}
+    .manual-actions{display:flex;gap:8px}.manual-actions button{flex:1}.manual-status{min-height:22px;font-size:12px}
   </style>
 </head>
 <body>
@@ -34,6 +43,40 @@
       <div class="actions"><button id="sync" class="button-wide">همگام‌سازی LMS</button></div>
       <div id="sync-status" class="status"></div><div class="bar"><span id="progress"></span></div>
     </div>
+    <section class="panel">
+      <button id="manual-toggle" class="manual-toggle" type="button" aria-expanded="false">
+        <span>✍️ افزودن تمرین دستی</span><span aria-hidden="true">＋</span>
+      </button>
+      <form id="manual-form" class="manual-form hidden">
+        <div>
+          <label class="field-label" for="manual-title">عنوان تمرین</label>
+          <input id="manual-title" class="glass-field" maxlength="240" required placeholder="مثلاً حل تمرین سری سوم">
+        </div>
+        <div class="course-picker">
+          <span class="field-label">درس مربوطه</span>
+          <button id="course-picker-button" class="glass-select" type="button" aria-expanded="false">📚 انتخاب درس</button>
+          <div id="course-options" class="course-options hidden" role="listbox" aria-label="انتخاب درس"></div>
+          <input id="manual-course-id" type="hidden">
+        </div>
+        <div>
+          <span class="field-label">ددلاین (اختیاری)</span>
+          <div class="date-grid">
+            <input id="manual-date" class="glass-field" type="date" aria-label="تاریخ ددلاین">
+            <input id="manual-time" class="glass-field" type="time" aria-label="ساعت ددلاین" value="23:59">
+          </div>
+          <p class="manual-hint">اگر ددلاین ندارد، تاریخ را خالی بگذار.</p>
+        </div>
+        <div>
+          <label class="field-label" for="manual-description">توضیحات (اختیاری)</label>
+          <textarea id="manual-description" class="glass-field" maxlength="5000" rows="2" placeholder="جزئیات یا نکات تمرین…"></textarea>
+        </div>
+        <div class="manual-actions">
+          <button id="manual-save" type="submit">ثبت تمرین</button>
+          <button id="manual-cancel" class="secondary" type="button">انصراف</button>
+        </div>
+        <p id="manual-status" class="manual-status" role="status"></p>
+      </form>
+    </section>
     <div class="stats">
       <div class="stat"><strong id="courses">۰</strong><span>درس‌ها</span></div>
       <div class="stat"><strong id="pending">۰</strong><span>تکالیف باز</span></div>
