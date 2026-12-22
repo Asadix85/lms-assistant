@@ -68,16 +68,17 @@ def _proxy_cookie_user(request: Request) -> dict | None:
 def _assistant_for_request(request: Request):
     from src.web.deps import get_current_user
 
-    try:
-        user = get_current_user(request)
-    except HTTPException as exc:
-        if exc.status_code != 401:
-            raise
+    # Prefer the scoped proxy credential when present. This prevents a different
+    # site-wide cookie session from silently overriding the Telegram ticket's user.
+    if request.cookies.get(PROXY_COOKIE_NAME):
         user = _proxy_cookie_user(request)
         if not user:
-            raise HTTPException(status_code=401, detail="نشست پراکسی منقضی یا نامعتبر است") from exc
+            raise HTTPException(status_code=401, detail="نشست پراکسی منقضی یا نامعتبر است")
         if int(user.get("is_active") if user.get("is_active") is not None else 1) == 0:
-            raise HTTPException(status_code=403, detail="حساب شما غیرفعال شده است") from exc
+            raise HTTPException(status_code=403, detail="حساب شما غیرفعال شده است")
+    else:
+        user = get_current_user(request)
+
     sm = request.app.state.session
     return sm.get_assistant(user["id"])
 
