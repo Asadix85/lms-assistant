@@ -100,14 +100,14 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
         db.connection.commit()
         access_token = new_session_token()
         UserRepository(db).create_session(
-            user_id, access_token, user_agent="Telegram Mini App", days=30
+            user_id, access_token, user_agent="Telegram Mini App", days=1
         )
         request.app.state.session.set_active_user(user_id)
         return {
             "ok": True,
             "access_token": access_token,
             "token_type": "Bearer",
-            "expires_in": 30 * 24 * 60 * 60,
+            "expires_in": 24 * 60 * 60,
             "user": {
                 "id": user["id"],
                 "full_name": user.get("full_name") or "",
@@ -229,7 +229,7 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
         user_id,
         access_token,
         user_agent="Telegram Mini App",
-        days=30,
+        days=1,
     )
     request.app.state.session.set_active_user(user_id)
 
@@ -237,7 +237,7 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
         "ok": True,
         "access_token": access_token,
         "token_type": "Bearer",
-        "expires_in": 30 * 24 * 60 * 60,
+        "expires_in": 24 * 60 * 60,
         "user": {
             "id": user["id"],
             "full_name": user.get("full_name") or "",
