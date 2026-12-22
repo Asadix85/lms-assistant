@@ -51,6 +51,9 @@ Do not run a build step or introduce a second frontend framework for this arrang
 
 The HTML uses root-relative asset paths such as `/static/js/app.js`, so the static host must publish `web/` as the site root.
 
+The local CLI project is already linked to Serverless app `app8931423726`. After confirming `npx tgcloud status` shows the expected static source, deploy **only** the static directory with `npx tgcloud push web/`. This targeted push avoids publishing the CLI's locally scaffolded starter handler/schema; do not use an unqualified full-project push for this static-only integration. The CLI prints the hosted URL after deployment.
+
+
 Static response headers are configured in `tgcloud.jsonc`: use `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff` globally, and disable caching for `/index.html` and `/static/js/*` so Telegram users receive runtime updates. Do not add `X-Frame-Options` or a restrictive `frame-ancestors` policy: Telegram Web may render the Mini App in an iframe.
 
 
