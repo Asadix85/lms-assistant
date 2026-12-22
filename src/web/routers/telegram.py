@@ -190,9 +190,13 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
             }
 
         user_id = str(linked["user_id"])
-        user = UserRepository(db).get_by_id(user_id)
+        repo = UserRepository(db)
+        user = repo.get_by_id(user_id)
         if not user or int(user.get("is_active") if user.get("is_active") is not None else 1) == 0:
             raise HTTPException(status_code=403, detail="حساب Uimate فعال نیست.")
+        # Re-evaluate environment-configured admin access on every Telegram login.
+        # This also upgrades already-linked accounts after LMS_ADMIN_USERNAMES changes.
+        user = _maybe_bootstrap_admin(repo, user)
         now = utcnow_iso()
         db.execute(
             "UPDATE telegram_accounts SET username = ?, first_name = ?, last_seen_at = ? WHERE telegram_user_id = ?",
