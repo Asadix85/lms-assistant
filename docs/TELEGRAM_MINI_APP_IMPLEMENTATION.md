@@ -21,7 +21,28 @@ Configure the Telegram Serverless project to publish the existing frontend direc
 {
   "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
   "static": {
-    "source": "web"
+    "source": "web",
+    "headers": [
+      {
+        "path": "/*",
+        "set": {
+          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff"
+        }
+      },
+      {
+        "path": "/index.html",
+        "set": {
+          "Cache-Control": "no-cache"
+        }
+      },
+      {
+        "path": "/static/js/*",
+        "set": {
+          "Cache-Control": "no-cache"
+        }
+      }
+    ]
   }
 }
 ```
@@ -29,6 +50,9 @@ Configure the Telegram Serverless project to publish the existing frontend direc
 Do not run a build step or introduce a second frontend framework for this arrangement.
 
 The HTML uses root-relative asset paths such as `/static/js/app.js`, so the static host must publish `web/` as the site root.
+
+Static response headers are configured in `tgcloud.jsonc`: use `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff` globally, and disable caching for `/index.html` and `/static/js/*` so Telegram users receive runtime updates. Do not add `X-Frame-Options` or a restrictive `frame-ancestors` policy: Telegram Web may render the Mini App in an iframe.
+
 
 ## First-run account linking
 
@@ -45,7 +69,7 @@ Set the following secret in the FastAPI hosting environment:
 
 - `TELEGRAM_BOT_TOKEN`: the token of the bot that owns this Mini App. Store it only in the hosting provider's secret/environment settings; never commit it.
 
-Set `LMS_CORS_ORIGINS` on the FastAPI host to include the exact HTTPS origin assigned to the Telegram Serverless static app. Keep the existing allowed origins and add the Serverless origin; do not use a wildcard with credentials enabled.
+Set `LMS_CORS_ORIGINS` on the FastAPI host to include the exact HTTPS origin assigned to the Telegram Serverless static app. Keep the existing allowed origins and add the Serverless origin; do not use a wildcard with credentials enabled. The linked Serverless app ID observed during local CLI setup is `app8931423726`, so its expected origin is `https://app8931423726.tgcloud.ai` (confirm the exact URL printed by `tgcloud push` before saving the environment variable).
 
 Set the frontend API origin in `web/index.html` using the `uimate-api-base` meta tag. The current production API origin is `https://uimate.ir`.
 
