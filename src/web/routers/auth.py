@@ -6,13 +6,14 @@ import os
 
 from fastapi import APIRouter, Request, Response
 from loguru import logger
+from pydantic import BaseModel, Field
 
 from src.services.lms_assistant import LMSAssistant
 from src.storage.repositories.user_repo import UserRepository
+from src.web.deps import get_optional_user, get_raw_session_token
 from src.web.lms_cookies import dump_httpx_cookies
 from src.web.rate_limit import login_ip_limiter, login_user_limiter
 from src.web.schemas import LoginRequest, SessionStatus
-from src.web.deps import get_optional_user, get_raw_session_token
 from src.web.security import (
     SESSION_COOKIE_NAME,
     SESSION_DAYS,
@@ -249,9 +250,6 @@ async def logout(request: Request, response: Response) -> dict:
     if not is_bearer:
         _clear_session_cookie(response)
     return {"ok": True}
-
-
-from pydantic import BaseModel, Field
 
 
 class LocalLoginRequest(BaseModel):
