@@ -23,7 +23,7 @@ router = APIRouter()
 
 class TelegramAuthBody(BaseModel):
     init_data: str = Field(..., min_length=1, max_length=16_384)
-    link_code: str = Field(..., min_length=8, max_length=8, pattern="^[A-HJ-NP-Z2-9]{8}$")
+    link_code: str | None = Field(default=None, min_length=8, max_length=8, pattern="^[A-HJ-NP-Z2-9]{8}$")
 
 
 @router.post("/link-code")
@@ -63,6 +63,50 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
         raise HTTPException(status_code=401, detail=str(exc)) from exc
 
     db = request.app.state.db
+
+    # اتصال قبلی: در هر بار باز شدن Mini App با initData تازه، نشست کوتاه‌چرخه صادر کن.
+    if not body.link_code:
+        linked = db.fetch_one(
+            "SELECT user_id FROM telegram_accounts WHERE telegram_user_id = ?",
+            (identity["telegram_user_id"],),
+        )
+        if not linked:
+            raise HTTPException(
+                status_code=400,
+                detail="این تلگرام هنوز به Uimate متصل نیست. ابتدا از سایت کد اتصال بگیرید.",
+            )
+        user_id = str(linked["user_id"])
+        user = UserRepository(db).get_by_id(user_id)
+        if not user or int(user.get("is_active") if user.get("is_active") is not None else 1) == 0:
+            raise HTTPException(status_code=403, detail="حساب Uimate فعال نیست.")
+        now = utcnow_iso()
+        db.execute(
+            "UPDATE telegram_accounts SET username = ?, first_name = ?, last_seen_at = ? WHERE telegram_user_id = ?",
+            (identity["username"], identity["first_name"], now, identity["telegram_user_id"]),
+        )
+        db.execute(
+            "DELETE FROM web_sessions WHERE user_id = ? AND user_agent = 'Telegram Mini App'",
+            (user_id,),
+        )
+        db.connection.commit()
+        access_token = new_session_token()
+        UserRepository(db).create_session(
+            user_id, access_token, user_agent="Telegram Mini App", days=30
+        )
+        request.app.state.session.set_active_user(user_id)
+        return {
+            "ok": True,
+            "access_token": access_token,
+            "token_type": "Bearer",
+            "expires_in": 30 * 24 * 60 * 60,
+            "user": {
+                "id": user["id"],
+                "full_name": user.get("full_name") or "",
+                "username": user.get("lms_username") or "",
+                "role": user.get("role") or "user",
+            },
+        }
+
     code_hash = hash_link_code(body.link_code)
     now = utcnow_iso()
     user_id: str | None = None
@@ -154,6 +198,11 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
     if not user or int(user.get("is_active") if user.get("is_active") is not None else 1) == 0:
         raise HTTPException(status_code=403, detail="حساب Uimate فعال نیست.")
 
+    db.execute(
+        "DELETE FROM web_sessions WHERE user_id = ? AND user_agent = 'Telegram Mini App'",
+        (user_id,),
+    )
+    db.connection.commit()
     access_token = new_session_token()
     repo.create_session(
         user_id,
