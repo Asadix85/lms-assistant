@@ -2,7 +2,7 @@ name: Telegram Mini App CI
 
 on:
   push:
-    branches: [feature/telegram-mini-app-v2]
+    branches: [feature/telegram-mini-app-v2, chore/track-tgcloud-runtime]
     paths:
       - "src/web/telegram_auth.py"
       - "src/web/routers/**"
