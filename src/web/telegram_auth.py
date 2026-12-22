@@ -7,12 +7,12 @@ import hmac
 import json
 import os
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl
 
 
 def utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def utcnow_sql() -> str:
@@ -60,7 +60,7 @@ def verify_init_data(
         auth_date = int(data["auth_date"])
         telegram_user = json.loads(data["user"])
         telegram_user_id = str(int(telegram_user["id"]))
-    except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+    except (KeyError, TypeError, ValueError) as exc:
         raise ValueError("اطلاعات کاربر تلگرام ناقص است.") from exc
 
     now = int(utcnow().timestamp())
