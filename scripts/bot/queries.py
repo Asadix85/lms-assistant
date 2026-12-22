@@ -1,4 +1,4 @@
-"""کوئری‌های SQLite برای بات تلگرام — per-user با fallback تک‌کاربره."""
+"""کوئری‌های SQLite برای بات تلگرام — فقط با هویت صریح کاربر."""
 from __future__ import annotations
 
 import sqlite3
@@ -17,14 +17,10 @@ def _connect() -> sqlite3.Connection:
 
 
 def _resolve_user_id(conn: sqlite3.Connection, user_id: str | None) -> str | None:
-    """اگر user_id داده نشد، آخرین کاربر sync شده را برگردان. اگر هیچ نبود، None."""
-    if user_id:
-        row = conn.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
-        return row["id"] if row else None
-    row = conn.execute(
-        "SELECT id FROM users WHERE is_active = 1 "
-        "ORDER BY last_login_at DESC NULLS LAST LIMIT 1"
-    ).fetchone()
+    """بدون user_id صریح هرگز حساب دیگری را انتخاب نکن."""
+    if not user_id:
+        return None
+    row = conn.execute("SELECT id FROM users WHERE id = ?", (user_id,)).fetchone()
     return row["id"] if row else None
 
 
@@ -42,7 +38,7 @@ def get_today_assignments(user_id: str | None = None) -> str:
     uid = _resolve_user_id(conn, user_id)
     if not uid:
         conn.close()
-        return "📋 <b>تکالیف امروز</b>\n\nکاربری یافت نشد."
+        return "📋 <b>تکالیف امروز</b>\n\nحساب تلگرام هنوز به حساب Uimate متصل نشده است. برای مشاهده اطلاعات شخصی از داشبورد وب استفاده کن."
 
     today_start = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     today_end = today_start + timedelta(days=1)
@@ -79,7 +75,7 @@ def get_week_deadlines(user_id: str | None = None) -> str:
     uid = _resolve_user_id(conn, user_id)
     if not uid:
         conn.close()
-        return "📅 <b>ددلاین‌های هفته</b>\n\nکاربری یافت نشد."
+        return "📅 <b>ددلاین‌های هفته</b>\n\nحساب تلگرام هنوز به حساب Uimate متصل نشده است. برای مشاهده اطلاعات شخصی از داشبورد وب استفاده کن."
 
     now = datetime.now()
     week_later = now + timedelta(days=7)
@@ -118,7 +114,7 @@ def get_quera_assignments(user_id: str | None = None) -> str:
     uid = _resolve_user_id(conn, user_id)
     if not uid:
         conn.close()
-        return "🎯 <b>تمرین‌های Quera</b>\n\nکاربری یافت نشد."
+        return "🎯 <b>تمرین‌های Quera</b>\n\nحساب تلگرام هنوز به حساب Uimate متصل نشده است. برای مشاهده اطلاعات شخصی از داشبورد وب استفاده کن."
 
     if not _has_column(conn, "quera_assignments", "id"):
         conn.close()
@@ -155,7 +151,7 @@ def get_recent_posts(user_id: str | None = None) -> str:
     uid = _resolve_user_id(conn, user_id)
     if not uid:
         conn.close()
-        return "📢 <b>پست‌های اخیر</b>\n\nکاربری یافت نشد."
+        return "📢 <b>پست‌های اخیر</b>\n\nحساب تلگرام هنوز به حساب Uimate متصل نشده است. برای مشاهده اطلاعات شخصی از داشبورد وب استفاده کن."
 
     cols = "id, author, text, posted_at_jalali, course_name"
     try:
@@ -191,7 +187,7 @@ def get_stats(user_id: str | None = None) -> str:
     uid = _resolve_user_id(conn, user_id)
     if not uid:
         conn.close()
-        return "📊 <b>آمار</b>\n\nکاربری یافت نشد."
+        return "📊 <b>آمار</b>\n\nحساب تلگرام هنوز به حساب Uimate متصل نشده است. برای مشاهده اطلاعات شخصی از داشبورد وب استفاده کن."
 
     def _count(table: str, where: str = "") -> int:
         try:
