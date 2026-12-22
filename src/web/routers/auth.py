@@ -6,9 +6,11 @@ import os
 
 from fastapi import APIRouter, Request, Response
 from loguru import logger
+from pydantic import BaseModel, Field
 
 from src.services.lms_assistant import LMSAssistant
 from src.storage.repositories.user_repo import UserRepository
+from src.web.deps import get_optional_user, get_raw_session_token
 from src.web.lms_cookies import dump_httpx_cookies
 from src.web.rate_limit import login_ip_limiter, login_user_limiter
 from src.web.schemas import LoginRequest, SessionStatus
@@ -97,16 +99,7 @@ def _clear_session_cookie(response: Response) -> None:
 @router.get("/status", response_model=SessionStatus)
 async def status(request: Request) -> SessionStatus:
     repo = _user_repo(request)
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        return SessionStatus(
-            lms_logged_in=False,
-            quera_logged_in=False,
-            full_name=None,
-            username=None,
-        )
-
-    user = repo.get_user_by_token(token)
+    user = get_optional_user(request)
     if not user:
         return SessionStatus(
             lms_logged_in=False,
@@ -124,7 +117,11 @@ async def status(request: Request) -> SessionStatus:
         )
 
     sm = _session_mgr(request)
-    sm.set_active_user(user["id"])
+    # Bearer sessions belong to the Telegram Mini App; do not mutate the
+    # process-wide active-user pointer for a cross-origin API request.
+    authorization = request.headers.get("authorization", "")
+    if not authorization.lower().startswith("bearer "):
+        sm.set_active_user(user["id"])
     secrets = repo.load_secrets(user["id"])
     lms_live = sm.is_lms_live(user["id"])
     return SessionStatus(
@@ -236,17 +233,23 @@ async def login(request: Request, body: LoginRequest, response: Response) -> dic
 @router.post("/logout")
 async def logout(request: Request, response: Response) -> dict:
     repo = _user_repo(request)
-    token = request.cookies.get(SESSION_COOKIE_NAME)
+    token = get_raw_session_token(request)
+    is_bearer = request.headers.get("authorization", "").lower().startswith("bearer ")
     if token:
         user = repo.get_user_by_token(token)
         repo.delete_session_by_token(token)
-        if user:
+        # Logging out of a Mini App must not tear down the user's shared LMS
+        # assistant or invalidate a separate website session.
+        if user and is_bearer:
+            db = request.app.state.db
+            db.execute("DELETE FROM telegram_proxy_sessions WHERE user_id = ?", (user["id"],))
+            db.execute("DELETE FROM telegram_proxy_tickets WHERE user_id = ?", (user["id"],))
+            db.connection.commit()
+        if user and not is_bearer:
             _session_mgr(request).logout_user(user["id"])
-    _clear_session_cookie(response)
+    if not is_bearer:
+        _clear_session_cookie(response)
     return {"ok": True}
-
-
-from pydantic import BaseModel, Field
 
 
 class LocalLoginRequest(BaseModel):

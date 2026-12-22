@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17243b">
+  <title>Uimate | دستیار دانشگاه</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root{color-scheme:light dark;--bg:var(--tg-theme-bg-color,#101827);--panel:var(--tg-theme-secondary-bg-color,#1a2940);--text:var(--tg-theme-text-color,#f2f5fb);--muted:var(--tg-theme-hint-color,#9baac0);--accent:var(--tg-theme-button-color,#4d7cff);--line:color-mix(in srgb,var(--text) 12%,transparent)}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.8 Tahoma,Arial,sans-serif;padding:calc(16px + var(--tg-content-safe-area-inset-top,0px)) 14px calc(24px + var(--tg-content-safe-area-inset-bottom,0px));}
+    main{max-width:680px;margin:auto}.brand{display:flex;align-items:center;gap:12px;margin:4px 2px 20px}.logo{width:42px;height:42px;border-radius:14px;background:var(--accent);display:grid;place-items:center;font-size:22px}.brand b{font-size:18px}.brand small{display:block;color:var(--muted);font-size:11px}
+    .panel,.stat,.item{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}.panel h2{font-size:16px;margin:0 0 8px}.muted{color:var(--muted)}.input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;background:var(--bg);color:var(--text);font:inherit;direction:ltr;text-align:center;letter-spacing:4px;font-weight:700}
+    button{border:0;border-radius:12px;padding:12px 16px;background:var(--accent);color:var(--tg-theme-button-text-color,#fff);font:inherit;font-weight:700;cursor:pointer}.button-wide{width:100%;margin-top:10px}.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}button:disabled{opacity:.55}.hidden{display:none!important}
+    .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{margin:0}.stat strong{font-size:24px;display:block;line-height:1.4}.stat span{color:var(--muted);font-size:12px}
+    .list{display:grid;gap:8px}.item{margin:0;padding:12px 14px}.item b{display:block}.item small{color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.status{font-size:12px;color:var(--muted);min-height:24px}.error{color:#ff8b8b}.success{color:#75d9a0}.actions{display:flex;gap:8px}.actions button{flex:1}
+    .empty{color:var(--muted);text-align:center;padding:16px}.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px}.bar span{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+  </style>
+</head>
+<body>
+<main>
+  <header class="brand"><span class="logo">🎓</span><div><b>Uimate</b><small>دستیار دانشگاه اصفهان</small></div></header>
+  <section id="auth" class="panel">
+    <h2>اتصال حساب Uimate</h2>
+    <p class="muted">برای دسترسی امن، یک کد یک‌بارمصرف از صفحه اتصال در سایت Uimate بگیر.</p>
+    <input id="code" class="input" maxlength="8" autocomplete="one-time-code" placeholder="کد ۸ رقمی">
+    <button id="connect" class="button-wide">اتصال حساب</button>
+    <p id="auth-status" class="status" role="status"></p>
+  </section>
+  <section id="app" class="hidden">
+    <div class="panel">
+      <div class="row"><div><b id="name">دانشجو</b><div id="username" class="muted"></div></div><button id="refresh" class="secondary">↻ تازه‌سازی</button></div>
+      <p id="last-sync" class="muted"></p>
+      <div class="actions"><button id="sync" class="button-wide">همگام‌سازی LMS</button></div>
+      <div id="sync-status" class="status"></div><div class="bar"><span id="progress"></span></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong id="courses">۰</strong><span>درس‌ها</span></div>
+      <div class="stat"><strong id="pending">۰</strong><span>تکالیف باز</span></div>
+      <div class="stat"><strong id="events">۰</strong><span>رویدادها</span></div>
+      <div class="stat"><strong id="overdue">۰</strong><span>تکالیف عقب‌افتاده</span></div>
+    </div>
+    <section class="panel"><h2>تکالیف نزدیک</h2><div id="assignments" class="list"></div></section>
+    <section class="panel"><h2>رویدادهای پیش‌رو</h2><div id="upcoming" class="list"></div></section>
+    <p class="muted">اطلاعات فقط از حساب متصل‌شده‌ی خودت نمایش داده می‌شود.</p>
+  </section>
+  <p id="global-status" class="status" role="status"></p>
+</main>
+<script src="/static/js/telegram-mini-app.js"></script>
+</body>
+</html>

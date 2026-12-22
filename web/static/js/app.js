@@ -24,11 +24,29 @@ function proxyUrl(url) {
   return `/api/jaam-proxy?url=${encodeURIComponent(url)}`;
 }
 
+function openProxyInNewTab(url) {
+  const telegram = window.UimateTelegram;
+  if (telegram?.isTelegram && typeof telegram.openProxy === "function") {
+    return telegram.openProxy(url);
+  }
+  return window.open(proxyUrl(url), "_blank", "noopener");
+}
+
 async function api(path, options = {}) {
+  const telegram = window.UimateTelegram;
+  if (telegram?.isTelegram) await telegram.ready;
+  const inTelegram = !!telegram?.isTelegram;
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
-  const res = await fetch("/api" + path, {
-    credentials: "include",
+  if (inTelegram && telegram.accessToken) {
+    headers.Authorization = "Bearer " + telegram.accessToken;
+  }
+  const url = inTelegram ? telegram.apiBase + "/api" + path : "/api" + path;
+  const res = await fetch(url, {
     ...options,
+    // Enforce the authentication boundary after caller options:
+    // Telegram never sends cookies and always bypasses shared HTTP caches.
+    credentials: inTelegram ? "omit" : "include",
+    cache: inTelegram ? "no-store" : (options.cache || "default"),
     headers,
   });
   if (!res.ok) {
@@ -567,6 +585,7 @@ const PHASE_LABELS = {
 };
 
 let eventSource = null;
+let syncPollTimer = null;
 function setSyncUI(visible, percent = 0, label = "") {
   $("#sync-progress").classList.toggle("hidden", !visible);
   $("#sync-status-pill").classList.toggle("hidden", !visible);
@@ -597,6 +616,44 @@ $("#btn-sync").addEventListener("click", async () => {
 
 function listenSyncEvents() {
   if (eventSource) eventSource.close();
+  if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+
+  // Telegram WebView cannot attach a custom Authorization header to EventSource.
+  if (window.UimateTelegram?.isTelegram) {
+    syncPollTimer = setInterval(async () => {
+      try {
+        const status = await api("/sync/status");
+        const p = status.progress;
+        if (p) {
+          const phase = p.phase || "idle";
+          const extra = p.total > 0 ? ` (${p.current}/${p.total})` : "";
+          setSyncUI(!!status.running, p.percent ?? 0,
+            `${PHASE_LABELS[phase] || phase}${extra} — ${p.message || ""}`);
+        }
+        if (!status.running) {
+          clearInterval(syncPollTimer);
+          syncPollTimer = null;
+          setSyncButton(false);
+          setSyncUI(false);
+          const result = status.last_result;
+          toast(result?.error
+            ? "❌ " + result.error
+            : "✅ همگام‌سازی پایان یافت" + (result?.summary ? " — " + result.summary : ""));
+          _courseNames = null;
+          renderPage(currentRoute());
+          refreshNavBadge();
+        }
+      } catch (error) {
+        clearInterval(syncPollTimer);
+        syncPollTimer = null;
+        setSyncButton(false);
+        setSyncUI(false);
+        toast("❌ دریافت وضعیت همگام‌سازی ناموفق بود");
+      }
+    }, 2000);
+    return;
+  }
+
   eventSource = new EventSource("/api/sync/stream");
 
   eventSource.addEventListener("progress", (e) => {
@@ -5294,6 +5351,7 @@ const MORE_ITEMS = [
   { g: "account", page: "support", href: "#/support", icon: "headset", c: "--accent", t: "پشتیبانی", d: "گزارش باگ و پیگیری تیکت", badge: "tickets" },
   { g: "account", page: "help", href: "#/help", icon: "help", c: "--info", t: "راهنما", d: "حریم خصوصی و شروع کار" },
   { g: "account", page: "about", href: "#/about", icon: "spark", c: "--mx-metro", t: "درباره ما", d: "پروژه و سازنده" },
+  { g: "account", page: "telegram-connect", href: "/telegram-connect", icon: "send", c: "--info", t: "اتصال تلگرام", d: "اتصال امن مینی‌اپ به حساب Uimate" },
 
   { g: "export", page: "ics", href: "/api/calendar.ics", icon: "download", c: "--accent", t: "خروجی تقویم (ICS)", d: "تقویم گوشی و گوگل", dl: true },
   { g: "export", page: "lms", href: "https://lms4.ui.ac.ir/pages/nodemain", icon: "ext", c: "--primary", t: "پنل اصلی LMS", d: "ورود به سامانهٔ دانشگاه", ext: true },
@@ -15161,6 +15219,16 @@ document.querySelectorAll(".nav-item").forEach((el) => {
     } catch (_) {}
   }
 
+  // In Telegram, the platform color scheme is the default only while the
+  // user has not explicitly selected a manual Uimate theme.
+  const telegram = window.UimateTelegram;
+  const themeMode = localStorage.getItem("lms-theme-mode") || (saved ? "manual" : "system");
+  if (telegram?.isTelegram && themeMode === "system") {
+    const telegramTheme = window.Telegram?.WebApp?.colorScheme === "dark" ? "dark" : "light";
+    document.body.dataset.theme = telegramTheme;
+    $("#btn-theme").innerHTML = telegramTheme === "dark" ? ICON_SUN : ICON_MOON;
+  }
+
   refreshUserBox().catch(() => showLogin());
   refreshNavBadge();
   const dp = (window.LmsPrefs || {}).default_page || "dashboard";
@@ -15181,7 +15249,7 @@ document.querySelectorAll(".nav-item").forEach((el) => {
   uimateBrandSync(); uimateChrome();
 })();
 // PWA: ثبت Service Worker
-if ("serviceWorker" in navigator) {
+if (!window.UimateTelegram?.isTelegram && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
@@ -17513,8 +17581,8 @@ function mhNow() {
   return { hue: "var(--accent)", icon: "cloud-sun", text: "امروز روز آزادی است", em: "", go: () => (location.hash = "#/library") };
 }
 function mhOpenAssign(a) { if (typeof asgOpenDetail === "function" && typeof asgFind === "function" && asgFind(a.id)) return asgOpenDetail(a.id);
-  if (a.submit_url) return window.open(proxyUrl(a.submit_url), "_blank", "noopener"); location.hash = "#/assignments"; }
-function mhOpenEvent(e) { if (e.url) return window.open(proxyUrl(e.url), "_blank", "noopener"); location.hash = "#/calendar"; }
+  if (a.submit_url) return openProxyInNewTab(a.submit_url); location.hash = "#/assignments"; }
+function mhOpenEvent(e) { if (e.url) return openProxyInNewTab(e.url); location.hash = "#/calendar"; }
 
 /* ---------------- ساخت ---------------- */
 function mhBuild() {
@@ -17688,7 +17756,7 @@ function mhIndex() {
       em: p && !a.is_done ? shortLeft(p.ms) : "", go: () => mhOpenAssign(a) }); });
   M.d.contents.forEach((c) => out.push({ t: "محتوا", hue: "var(--primary)", icon: "file-text", title: c.title,
     sub: [c.course_name, c.content_type, c.filename].filter(Boolean).join(" · "),
-    go: () => window.open(proxyUrl(c.url), "_blank", "noopener") }));
+    go: () => openProxyInNewTab(c.url) }));
   M.d.events.forEach((e) => { const p = dt(e.start_at);
     out.push({ t: "رویداد", hue: e.event_type === "exam" ? "var(--warning)" : "var(--info)", icon: "calendar",
       title: e.title, sub: [e.course_name, p ? jal(p.ms) + (p.time ? " · " + fa(p.time) : "") : ""].filter(Boolean).join(" · "),
@@ -17772,7 +17840,7 @@ function mhNotifs() {
   M.d.posts.forEach((p) => out.push({ k: "post", hue: "var(--accent)", icon: "message-circle",
     title: p.author || "پیام وال", sub: (p.text || "").slice(0, 80), em: "جدید", id: p.id, go: () => (location.hash = "#/posts") }));
   M.d.contents.filter((c) => c.is_new).forEach((c) => out.push({ k: "content", hue: "var(--info)", icon: "file-text",
-    title: c.title, sub: c.course_name || "محتوا", em: "ندیده", id: c.id, go: () => window.open(proxyUrl(c.url), "_blank", "noopener") }));
+    title: c.title, sub: c.course_name || "محتوا", em: "ندیده", id: c.id, go: () => openProxyInNewTab(c.url) }));
   M.d.changes.slice(0, 12).forEach((c) => out.push({ k: "change", hue: "var(--primary)", icon: "refresh",
     title: c.title, sub: `${c.course_name || "سامانه"} · ${ago(c.detected_at)}`, em: "", go: () => (location.hash = "#/changes") }));
   return out;

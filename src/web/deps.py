@@ -21,6 +21,11 @@ def get_session_manager(request: Request):
 
 
 def get_raw_session_token(request: Request) -> str | None:
+    """Bearer برای Mini App؛ cookie برای وب معمولی."""
+    authorization = request.headers.get("authorization", "")
+    scheme, _, value = authorization.partition(" ")
+    if scheme.lower() == "bearer" and value.strip():
+        return value.strip()
     return request.cookies.get(SESSION_COOKIE_NAME)
 
 

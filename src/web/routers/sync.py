@@ -8,27 +8,19 @@ import json
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from src.storage.repositories.user_repo import UserRepository
-from src.web.security import SESSION_COOKIE_NAME
 
 router = APIRouter()
 
 
 def _require_user(request: Request) -> dict:
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        raise HTTPException(401, "ابتدا وارد شوید")
-    user = UserRepository(request.app.state.db).get_user_by_token(token)
-    if not user:
-        raise HTTPException(401, "نشست منقضی شده است")
-    return user
+    from src.web.deps import get_current_user
 
+    return get_current_user(request)
 
 @router.post("/start")
 async def start_sync(request: Request) -> dict:
     user = _require_user(request)
     session = request.app.state.session
-    session.set_active_user(user["id"])
     try:
         started = session.start_lms_sync(user["id"])
     except PermissionError as e:
@@ -42,7 +34,6 @@ async def start_sync(request: Request) -> dict:
 async def sync_status(request: Request) -> dict:
     user = _require_user(request)
     session = request.app.state.session
-    session.set_active_user(user["id"])
     p = session.latest_progress_for(user["id"])
     last_mem = session.last_result_for(user["id"])
     last = session.get_last_sync(user["id"])
@@ -73,7 +64,6 @@ async def sync_status(request: Request) -> dict:
 async def stream_sync(request: Request) -> StreamingResponse:
     user = _require_user(request)
     session = request.app.state.session
-    session.set_active_user(user["id"])
     queue = session.subscribe(user["id"])
 
     async def event_gen():
