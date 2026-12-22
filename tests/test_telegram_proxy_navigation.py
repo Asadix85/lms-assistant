@@ -106,6 +106,19 @@ def test_ticket_exchange_sets_scoped_cookie_and_is_single_use(tmp_path):
         db.close()
 
 
+def test_proxy_handoff_page_is_not_blocked_inside_telegram_webview(tmp_path):
+    client, db, _raw_token = _client_with_telegram_session(tmp_path)
+    try:
+        response = client.get("/api/jaam-proxy/open")
+        assert response.status_code == 200
+        assert "frame-ancestors" not in response.headers.get("content-security-policy", "")
+        assert response.headers.get("referrer-policy") == "no-referrer"
+        assert response.headers.get("cache-control") == "no-store"
+    finally:
+        client.close()
+        db.close()
+
+
 def test_navigation_ticket_requires_telegram_bearer_session(tmp_path):
     client, db, raw_token = _client_with_telegram_session(tmp_path)
     try:
