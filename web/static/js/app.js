@@ -15211,6 +15211,16 @@ document.querySelectorAll(".nav-item").forEach((el) => {
     } catch (_) {}
   }
 
+  // In Telegram, the platform color scheme is the default only while the
+  // user has not explicitly selected a manual Uimate theme.
+  const telegram = window.UimateTelegram;
+  const themeMode = localStorage.getItem("lms-theme-mode") || (saved ? "manual" : "system");
+  if (telegram?.isTelegram && themeMode === "system") {
+    const telegramTheme = window.Telegram?.WebApp?.colorScheme === "dark" ? "dark" : "light";
+    document.body.dataset.theme = telegramTheme;
+    $("#btn-theme").innerHTML = telegramTheme === "dark" ? ICON_SUN : ICON_MOON;
+  }
+
   refreshUserBox().catch(() => showLogin());
   refreshNavBadge();
   const dp = (window.LmsPrefs || {}).default_page || "dashboard";
