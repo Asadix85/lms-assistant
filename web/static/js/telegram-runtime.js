@@ -30,7 +30,7 @@
     const params = tg.themeParams || {};
     const savedMode = localStorage.getItem("lms-theme-mode");
     const savedTheme = localStorage.getItem("lms-theme");
-    if (savedMode !== "manual" && !savedTheme) {
+    if (savedMode === "system" || (savedMode !== "manual" && !savedTheme)) {
       document.body.dataset.theme = tg.colorScheme === "dark" ? "dark" : "light";
     }
     const cssVars = {
