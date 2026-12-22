@@ -5294,6 +5294,7 @@ const MORE_ITEMS = [
   { g: "account", page: "support", href: "#/support", icon: "headset", c: "--accent", t: "پشتیبانی", d: "گزارش باگ و پیگیری تیکت", badge: "tickets" },
   { g: "account", page: "help", href: "#/help", icon: "help", c: "--info", t: "راهنما", d: "حریم خصوصی و شروع کار" },
   { g: "account", page: "about", href: "#/about", icon: "spark", c: "--mx-metro", t: "درباره ما", d: "پروژه و سازنده" },
+  { g: "account", page: "telegram-connect", href: "/telegram-connect", icon: "send", c: "--info", t: "اتصال تلگرام", d: "اتصال امن مینی‌اپ به حساب Uimate" },
 
   { g: "export", page: "ics", href: "/api/calendar.ics", icon: "download", c: "--accent", t: "خروجی تقویم (ICS)", d: "تقویم گوشی و گوگل", dl: true },
   { g: "export", page: "lms", href: "https://lms4.ui.ac.ir/pages/nodemain", icon: "ext", c: "--primary", t: "پنل اصلی LMS", d: "ورود به سامانهٔ دانشگاه", ext: true },
