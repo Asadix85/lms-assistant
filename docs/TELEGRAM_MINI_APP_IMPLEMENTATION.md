@@ -51,6 +51,22 @@ Set the frontend API origin in `web/index.html` using the `uimate-api-base` meta
 
 Then configure the bot's Main Mini App or menu button to use the HTTPS URL assigned to the Telegram Serverless static app. Do not point the bot back to the legacy FastAPI `/telegram-app` page.
 
+## Telegram-native UI integration
+
+The shared runtime now integrates the Telegram WebApp presentation APIs:
+
+- Telegram color scheme and theme parameters are observed through `themeChanged`. An explicitly selected Uimate manual theme remains authoritative; system theme mode follows Telegram.
+- Safe-area and content-safe-area inset values are exposed as CSS custom properties (`--tg-safe-top`, `--tg-safe-bottom`, `--tg-content-safe-top`, and `--tg-content-safe-bottom`) and refreshed when Telegram reports viewport/inset changes.
+- Telegram BackButton is shown on non-root hash routes and returns the shared frontend to its root route. At the root, Telegram's native BackButton is hidden.
+
+These behaviors still require visual verification in current iOS and Android Telegram clients before release.
+
+## Known navigation-authentication gap
+
+The shared API helper and download handler can attach the in-memory Bearer token. A normal browser navigation to an LMS proxy URL cannot attach that header. The current `/api/jaam-proxy` and `/api/jaam-proxy/static` routes authenticate from request headers/cookies, so direct LMS/Jaam proxy navigation from the Mini App is not yet supported.
+
+Do not put the Bearer token in a URL, query string, fragment, or JavaScript-readable cookie. The safe follow-up design is a short-lived, single-use navigation ticket exchanged server-side for a narrowly scoped HttpOnly cookie, with database-backed expiry/consumption and tests. Until that is implemented, treat LMS proxy navigation as a launch blocker rather than weakening authentication.
+
 ## Security boundaries
 
 - Never authenticate from `initDataUnsafe`; account-linking codes are entered manually and are never placed in Telegram start parameters or URLs.
