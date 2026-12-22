@@ -116,54 +116,50 @@
     const panel = document.createElement("section");
     panel.style.cssText = "width:min(100%,440px);padding:26px;border:1px solid #ffffff26;border-radius:22px;background:#14213b;box-shadow:0 20px 70px #0008";
     const title = document.createElement("h2");
-    title.textContent = "اتصال امن به Uimate";
+    title.textContent = "ورود به Uimate";
     title.style.cssText = "margin:0 0 10px;font-size:20px";
     const description = document.createElement("p");
-    description.textContent = "برای ورود اولیه، در سایت Uimate وارد حساب خودت شو و از صفحه اتصال تلگرام یک کد یک‌بارمصرف بگیر.";
+    description.textContent = "برای ورود اولیه، نام کاربری و رمز عبور حساب LMS دانشگاه را وارد کن. در دفعات بعد، ورود با تلگرام خودکار انجام می‌شود.";
     description.style.cssText = "line-height:1.9;color:#b9c7df;font-size:14px";
-    const open = document.createElement("button");
-    open.type = "button";
-    open.textContent = "باز کردن صفحه اتصال Uimate";
-    open.style.cssText = "width:100%;padding:13px;border:0;border-radius:12px;background:#4f7cff;color:white;font:inherit;font-weight:bold;margin:8px 0;cursor:pointer";
-    open.addEventListener("click", () => {
-      const url = apiBase + "/telegram-connect";
-      try { tg.openLink(url); } catch (_) { window.open(url, "_blank", "noopener"); }
-    });
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "text";
-    input.autocomplete = "one-time-code";
-    input.maxLength = 8;
-    input.placeholder = "کد ۸ رقمی";
-    input.setAttribute("aria-label", "کد اتصال");
-    input.style.cssText = "width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #ffffff35;background:#0b1428;color:white;text-align:center;letter-spacing:5px;font-size:20px;margin:10px 0;direction:ltr";
-    input.addEventListener("input", () => { input.value = input.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, 8); });
+    const username = document.createElement("input");
+    username.type = "text";
+    username.autocomplete = "username";
+    username.placeholder = "نام کاربری LMS";
+    username.setAttribute("aria-label", "نام کاربری LMS");
+    username.style.cssText = "width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #ffffff35;background:#0b1428;color:white;font-size:16px;margin:10px 0;direction:auto";
+    const password = document.createElement("input");
+    password.type = "password";
+    password.autocomplete = "current-password";
+    password.placeholder = "رمز عبور LMS";
+    password.setAttribute("aria-label", "رمز عبور LMS");
+    password.style.cssText = username.style.cssText;
     const submit = document.createElement("button");
     submit.type = "button";
-    submit.textContent = "اتصال حساب";
-    submit.style.cssText = "width:100%;padding:13px;border:0;border-radius:12px;background:#2563eb;color:white;font:inherit;font-weight:bold;cursor:pointer";
+    submit.textContent = "ورود امن";
+    submit.style.cssText = "width:100%;padding:13px;border:0;border-radius:12px;background:#2563eb;color:white;font:inherit;font-weight:bold;cursor:pointer;margin-top:8px";
     const status = document.createElement("p");
     status.setAttribute("role", "status");
     status.style.cssText = "min-height:24px;color:#ffb4b4;font-size:13px;line-height:1.8";
     const note = document.createElement("p");
-    note.textContent = "کد فقط ۱۰ دقیقه اعتبار دارد و یک‌بار قابل استفاده است. آن را برای هیچ‌کس ارسال نکن.";
+    note.textContent = "اطلاعات ورود فقط برای احراز هویت به سرور Uimate ارسال می‌شود و رمز عبور به‌صورت رمزنگاری‌شده ذخیره خواهد شد.";
     note.style.cssText = "color:#92a4c4;font-size:12px;line-height:1.8";
-    panel.append(title, description, open, input, submit, status, note);
+    panel.append(title, description, username, password, submit, status, note);
     root.append(panel);
     document.body.append(root);
-    root._codeInput = input;
+    root._username = username;
+    root._password = password;
     root._submit = submit;
     root._status = status;
     return root;
   }
 
-  async function exchange(linkCode) {
+  async function exchange(credentials = {}) {
     const response = await fetch(apiBase + "/api/telegram/auth", {
       method: "POST",
       credentials: "omit",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ init_data: initData, ...(linkCode ? { link_code: linkCode } : {}) }),
+      body: JSON.stringify({ init_data: initData, ...credentials }),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -180,16 +176,15 @@
 
   async function start() {
     try {
-      await exchange("");
+      await exchange();
       return;
     } catch (error) {
       if (error.status !== 400) {
         const gate = makeGate();
         gate._status.textContent = error.message || "ارتباط با سرور برقرار نشد. دوباره تلاش کن.";
-        const expired = error.status === 401;
-        gate._submit.textContent = expired ? "بستن و باز کردن دوباره مینی‌اپ" : "تلاش دوباره";
+        gate._submit.textContent = error.status === 401 ? "بستن و باز کردن دوباره مینی‌اپ" : "تلاش دوباره";
         gate._submit.addEventListener("click", () => {
-          if (expired) {
+          if (error.status === 401) {
             try { tg.close(); } catch (_) { window.location.reload(); }
             return;
           }
@@ -202,26 +197,27 @@
     }
 
     const gate = makeGate();
-    gate._status.textContent = "حساب تلگرام هنوز متصل نیست. کد اتصال سایت را وارد کن.";
-    const submitCode = async () => {
-      const code = gate._codeInput.value.trim();
-      if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) {
-        gate._status.textContent = "کد باید دقیقاً ۸ حرف یا رقم معتبر باشد.";
+    gate._status.textContent = "برای اتصال اولیه، اطلاعات حساب LMS را وارد کن.";
+    const submitCredentials = async () => {
+      const username = gate._username.value.trim();
+      const password = gate._password.value;
+      if (!username || !password) {
+        gate._status.textContent = "نام کاربری و رمز عبور هر دو الزامی هستند.";
         return;
       }
       gate._submit.disabled = true;
-      gate._status.textContent = "در حال اتصال حساب…";
+      gate._status.textContent = "در حال بررسی اطلاعات ورود در LMS…";
       try {
-        await exchange(code);
-      } catch (error) {
-        gate._status.textContent = error.message;
+        await exchange({ lms_username: username, lms_password: password });
+      } catch (loginError) {
+        gate._status.textContent = loginError.message || "ورود ناموفق بود.";
       } finally {
         gate._submit.disabled = false;
       }
     };
-    gate._submit.addEventListener("click", submitCode);
-    gate._codeInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") submitCode();
+    gate._submit.addEventListener("click", submitCredentials);
+    gate._password.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") submitCredentials();
     });
   }
 
