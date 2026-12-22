@@ -27,9 +27,10 @@ on:
       - "web/telegram-connect.html"
       - "web/static/js/telegram-mini-app.js"
       - "tests/test_telegram_*.py"
+      - ".github/workflows/telegram-mini-app-ci.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   telegram-mini-app:
@@ -44,16 +45,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[web,dev]"
-      - name: Fix import ordering in changed Python files
-        run: |
-          ruff check --fix src/web/telegram_auth.py src/web/routers/telegram.py src/web/deps.py src/web/app.py src/storage/migrations.py tests/test_telegram_auth.py tests/test_telegram_migration.py
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add src/web/telegram_auth.py src/web/routers/telegram.py src/web/deps.py src/web/app.py src/storage/migrations.py tests/test_telegram_auth.py tests/test_telegram_migration.py
-            git commit -m "style: auto-fix Telegram Mini App imports"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
       - name: Lint Telegram implementation
         run: |
           ruff check src/web/telegram_auth.py src/web/routers/telegram.py src/web/deps.py src/web/app.py src/storage/migrations.py tests/test_telegram_auth.py tests/test_telegram_migration.py
