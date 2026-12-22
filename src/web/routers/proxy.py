@@ -113,8 +113,8 @@ async def create_proxy_navigation_ticket(
             ),
         )
 
-    open_url = str(request.url_for("jaam_proxy_open")) + "?ticket=" + quote(ticket, safe="")
-    return {"ok": True, "navigation_url": open_url, "expires_in_seconds": PROXY_TICKET_TTL_SECONDS}
+    open_path = "/api/jaam-proxy/open?ticket=" + quote(ticket, safe="")
+    return {"ok": True, "navigation_url": open_path, "expires_in_seconds": PROXY_TICKET_TTL_SECONDS}
 
 
 @router.get("/jaam-proxy/open", name="jaam_proxy_open")
@@ -150,6 +150,9 @@ async def open_proxy_navigation(request: Request, ticket: str):
         if consumed.rowcount != 1:
             raise HTTPException(status_code=410, detail="لینک ناوبری قبلاً استفاده شده است")
 
+        target_url = str(row["target_url"])
+        _check_url(target_url)
+
         conn.execute(
             """
             INSERT INTO telegram_proxy_sessions
@@ -164,9 +167,6 @@ async def open_proxy_navigation(request: Request, ticket: str):
                 now,
             ),
         )
-        target_url = str(row["target_url"])
-
-    _check_url(target_url)
     redirect_url = "/api/jaam-proxy?url=" + quote(target_url, safe="")
     response = RedirectResponse(url=redirect_url, status_code=303)
     secure_cookie = os.environ.get("LMS_COOKIE_SECURE", "").lower() in ("1", "true", "yes") or request.url.scheme == "https"
