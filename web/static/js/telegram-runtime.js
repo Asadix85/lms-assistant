@@ -225,8 +225,41 @@
     });
   }
 
-  // Browser navigation cannot attach the in-memory Bearer token. Exchange
-  // only LMS proxy page links for a one-time, short-lived navigation ticket.
+  async function createProxyNavigationUrl(url) {
+    const response = await fetch(apiBase + "/api/jaam-proxy/navigation-ticket", {
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + accessToken,
+      },
+      body: JSON.stringify({ url }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.navigation_url) {
+      throw new Error(data.detail || "باز کردن صفحه LMS ناموفق بود.");
+    }
+    return apiBase + data.navigation_url;
+  }
+
+  async function openProxy(url) {
+    const popup = window.open("about:blank", "_blank");
+    if (popup) popup.opener = null;
+    try {
+      const navigationUrl = await createProxyNavigationUrl(url);
+      if (popup) popup.location.replace(navigationUrl);
+      else window.location.assign(navigationUrl);
+    } catch (error) {
+      if (popup) popup.close();
+      window.alert(error.message || "باز کردن صفحه LMS ناموفق بود.");
+    }
+    return popup;
+  }
+
+  window.UimateTelegram.openProxy = openProxy;
+
+  // Intercept ordinary proxy anchors; the Bearer token never enters the URL.
   document.addEventListener("click", async (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target?.closest?.('a[href]');
@@ -236,26 +269,21 @@
     try { target = new URL(link.href, window.location.href); } catch (_) { return; }
     let apiOrigin;
     try { apiOrigin = new URL(apiBase).origin; } catch (_) { return; }
-    if (target.origin !== apiOrigin || target.pathname !== "/api/jaam-proxy" || !target.searchParams.has("url")) return;
+    if (
+      (target.origin !== window.location.origin && target.origin !== apiOrigin)
+      || target.pathname !== "/api/jaam-proxy"
+      || !target.searchParams.has("url")
+    ) return;
 
     event.preventDefault();
+    const popup = link.target === "_blank" ? window.open("about:blank", "_blank") : null;
+    if (popup) popup.opener = null;
     try {
-      const response = await fetch(apiBase + "/api/jaam-proxy/navigation-ticket", {
-        method: "POST",
-        credentials: "omit",
-        cache: "no-store",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + accessToken,
-        },
-        body: JSON.stringify({ url: target.searchParams.get("url") }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.navigation_url) {
-        throw new Error(data.detail || "باز کردن صفحه LMS ناموفق بود.");
-      }
-      window.location.assign(apiBase + data.navigation_url);
+      const navigationUrl = await createProxyNavigationUrl(target.searchParams.get("url"));
+      if (popup) popup.location.replace(navigationUrl);
+      else window.location.assign(navigationUrl);
     } catch (error) {
+      if (popup) popup.close();
       window.alert(error.message || "باز کردن صفحه LMS ناموفق بود.");
     }
   });
