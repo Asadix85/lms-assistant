@@ -3,7 +3,6 @@ from fastapi import APIRouter, Request, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from src.storage.repositories import QueraAssignmentRepository, QueraCourseRepository
 from src.storage.repositories.user_repo import UserRepository
-from src.web.security import SESSION_COOKIE_NAME
 from src.web.schemas import QueraAssignmentOut, QueraCourseOut
 from src.core.quera_auth import QueraAuth, parse_quera_cookies
 from src.core.quera_client import QueraHttpClient
