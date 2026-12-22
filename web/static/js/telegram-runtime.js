@@ -22,6 +22,75 @@
 
   try { tg.ready(); tg.expand(); } catch (_) {}
 
+  // Telegram-native presentation and navigation, without changing the
+  // shared app's saved/manual theme preference.
+  document.documentElement.classList.add("telegram-mini-app");
+
+  function applyTelegramTheme() {
+    const params = tg.themeParams || {};
+    const savedMode = localStorage.getItem("lms-theme-mode");
+    const savedTheme = localStorage.getItem("lms-theme");
+    if (savedMode !== "manual" && !savedTheme) {
+      document.body.dataset.theme = tg.colorScheme === "dark" ? "dark" : "light";
+    }
+    const cssVars = {
+      "--tg-theme-bg-color": params.bg_color,
+      "--tg-theme-text-color": params.text_color,
+      "--tg-theme-hint-color": params.hint_color,
+      "--tg-theme-link-color": params.link_color,
+      "--tg-theme-button-color": params.button_color,
+      "--tg-theme-button-text-color": params.button_text_color,
+      "--tg-theme-secondary-bg-color": params.secondary_bg_color,
+      "--tg-theme-header-bg-color": params.header_bg_color,
+      "--tg-theme-section-bg-color": params.section_bg_color,
+    };
+    for (const [name, value] of Object.entries(cssVars)) {
+      if (typeof value === "string" && value) {
+        document.documentElement.style.setProperty(name, value);
+      }
+    }
+    document.documentElement.style.colorScheme = tg.colorScheme === "dark" ? "dark" : "light";
+  }
+
+  function applyTelegramInsets() {
+    const safe = tg.safeAreaInset || {};
+    const content = tg.contentSafeAreaInset || {};
+    const setInset = (name, value) => {
+      const n = Number(value);
+      document.documentElement.style.setProperty(name, Number.isFinite(n) && n > 0 ? n + "px" : "0px");
+    };
+    setInset("--tg-safe-top", safe.top);
+    setInset("--tg-safe-bottom", safe.bottom);
+    setInset("--tg-content-safe-top", content.top);
+    setInset("--tg-content-safe-bottom", content.bottom);
+  }
+
+  function syncTelegramBackButton() {
+    const hash = window.location.hash || "#/";
+    const atRoot = hash === "#" || hash === "#/" || hash === "#";
+    if (atRoot) tg.BackButton?.hide();
+    else tg.BackButton?.show();
+  }
+
+  applyTelegramTheme();
+  applyTelegramInsets();
+  syncTelegramBackButton();
+  try {
+    tg.onEvent("themeChanged", applyTelegramTheme);
+    tg.onEvent("safeAreaChanged", applyTelegramInsets);
+    tg.onEvent("contentSafeAreaChanged", applyTelegramInsets);
+    tg.onEvent("viewportChanged", applyTelegramInsets);
+    tg.onEvent("viewportChanged", syncTelegramBackButton);
+    tg.BackButton?.onClick(() => {
+      if ((window.location.hash || "#/") !== "#/" && window.location.hash !== "#") {
+        window.location.hash = "#/";
+      } else {
+        tg.close();
+      }
+    });
+  } catch (_) {}
+  window.addEventListener("hashchange", syncTelegramBackButton);
+
   let accessToken = null;
   let resolveReady;
   let rejectReady;
