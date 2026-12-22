@@ -45,6 +45,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
+      - name: Verify frozen Render dependencies
+        run: |
+          python -m pip install --upgrade uv
+          uv sync --frozen --extra web --extra dev
+          uv run python -c "import python_multipart"
       - name: Install project and test dependencies
         run: |
           python -m pip install --upgrade pip
