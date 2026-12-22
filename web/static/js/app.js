@@ -24,6 +24,14 @@ function proxyUrl(url) {
   return `/api/jaam-proxy?url=${encodeURIComponent(url)}`;
 }
 
+function openProxyInNewTab(url) {
+  const telegram = window.UimateTelegram;
+  if (telegram?.isTelegram && typeof telegram.openProxy === "function") {
+    return telegram.openProxy(url);
+  }
+  return window.open(proxyUrl(url), "_blank", "noopener");
+}
+
 async function api(path, options = {}) {
   const telegram = window.UimateTelegram;
   if (telegram?.isTelegram) await telegram.ready;
@@ -17573,8 +17581,8 @@ function mhNow() {
   return { hue: "var(--accent)", icon: "cloud-sun", text: "امروز روز آزادی است", em: "", go: () => (location.hash = "#/library") };
 }
 function mhOpenAssign(a) { if (typeof asgOpenDetail === "function" && typeof asgFind === "function" && asgFind(a.id)) return asgOpenDetail(a.id);
-  if (a.submit_url) return window.open(proxyUrl(a.submit_url), "_blank", "noopener"); location.hash = "#/assignments"; }
-function mhOpenEvent(e) { if (e.url) return window.open(proxyUrl(e.url), "_blank", "noopener"); location.hash = "#/calendar"; }
+  if (a.submit_url) return openProxyInNewTab(a.submit_url); location.hash = "#/assignments"; }
+function mhOpenEvent(e) { if (e.url) return openProxyInNewTab(e.url); location.hash = "#/calendar"; }
 
 /* ---------------- ساخت ---------------- */
 function mhBuild() {
@@ -17748,7 +17756,7 @@ function mhIndex() {
       em: p && !a.is_done ? shortLeft(p.ms) : "", go: () => mhOpenAssign(a) }); });
   M.d.contents.forEach((c) => out.push({ t: "محتوا", hue: "var(--primary)", icon: "file-text", title: c.title,
     sub: [c.course_name, c.content_type, c.filename].filter(Boolean).join(" · "),
-    go: () => window.open(proxyUrl(c.url), "_blank", "noopener") }));
+    go: () => openProxyInNewTab(c.url) }));
   M.d.events.forEach((e) => { const p = dt(e.start_at);
     out.push({ t: "رویداد", hue: e.event_type === "exam" ? "var(--warning)" : "var(--info)", icon: "calendar",
       title: e.title, sub: [e.course_name, p ? jal(p.ms) + (p.time ? " · " + fa(p.time) : "") : ""].filter(Boolean).join(" · "),
@@ -17832,7 +17840,7 @@ function mhNotifs() {
   M.d.posts.forEach((p) => out.push({ k: "post", hue: "var(--accent)", icon: "message-circle",
     title: p.author || "پیام وال", sub: (p.text || "").slice(0, 80), em: "جدید", id: p.id, go: () => (location.hash = "#/posts") }));
   M.d.contents.filter((c) => c.is_new).forEach((c) => out.push({ k: "content", hue: "var(--info)", icon: "file-text",
-    title: c.title, sub: c.course_name || "محتوا", em: "ندیده", id: c.id, go: () => window.open(proxyUrl(c.url), "_blank", "noopener") }));
+    title: c.title, sub: c.course_name || "محتوا", em: "ندیده", id: c.id, go: () => openProxyInNewTab(c.url) }));
   M.d.changes.slice(0, 12).forEach((c) => out.push({ k: "change", hue: "var(--primary)", icon: "refresh",
     title: c.title, sub: `${c.course_name || "سامانه"} · ${ago(c.detected_at)}`, em: "", go: () => (location.hash = "#/changes") }));
   return out;
