@@ -46,3 +46,5 @@ debug*.html
 startup-error.txt
 *.db-shm
 *.db-wal
+.tgcloud/
+node_modules/
