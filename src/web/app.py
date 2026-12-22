@@ -11,6 +11,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+# Form/File endpoints require python-multipart, included in the project's web extra.
 from loguru import logger
 
 from config.settings import settings
