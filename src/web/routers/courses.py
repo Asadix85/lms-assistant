@@ -786,15 +786,7 @@ async def submit_assignment(
     description: str = Form("")
 ):
     """ارسال فایل تکلیف به LMS با استفاده از نشست فعال."""
-    from src.storage.repositories.user_repo import UserRepository
-    from src.web.security import SESSION_COOKIE_NAME
-
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        raise HTTPException(401, "ابتدا لاگین کنید")
-    user = UserRepository(request.app.state.db).get_user_by_token(token)
-    if not user:
-        raise HTTPException(401, "نشست منقضی شده است")
+    user = _require_user(request)
 
     session = request.app.state.session
     session.set_active_user(user["id"])
@@ -1056,8 +1048,8 @@ async def set_prefs(request: Request, body: PrefsBody) -> dict:
 @router.get("/account/sessions")
 async def list_my_sessions(request: Request) -> dict:
     """لیست نشست‌های کاربر — best-effort؛ اگر schema در دسترس نبود supported=false."""
-    from src.storage.repositories.user_repo import UserRepository
     user = _require_user(request)
+    from src.storage.repositories.user_repo import UserRepository
     repo = UserRepository(request.app.state.db)
 
     rows = []
