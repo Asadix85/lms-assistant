@@ -17,6 +17,7 @@ from config.settings import settings
 from src.storage.database import Database
 from src.storage.migrations import migrate
 from src.web.admin_bootstrap import ensure_local_admin
+from src.web.backup_service import BackupScheduler, restore_instructions
 from src.web.routers import (
     account,
     admin,
@@ -25,12 +26,11 @@ from src.web.routers import (
     library,
     proxy,
     quera,
-    settings as settings_router,
     support,
     sync,
     telegram,
 )
-from src.web.backup_service import BackupScheduler, restore_instructions
+from src.web.routers import settings as settings_router
 from src.web.security import enforce_production_security
 from src.web.session import SessionManager
 
