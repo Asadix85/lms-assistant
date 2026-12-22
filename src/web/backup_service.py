@@ -1,8 +1,9 @@
-"""بکاپ زمان‌بندی‌شده SQLite و نگهداری تعداد محدود."""
+"""بکاپ زمان‌بندی‌شده SQLite با snapshot سازگار در حالت WAL."""
 
 from __future__ import annotations
 
-import shutil
+import os
+import sqlite3
 import threading
 from datetime import datetime
 from pathlib import Path
@@ -20,17 +21,34 @@ def backup_dir() -> Path:
 
 
 def create_backup(*, keep: int = DEFAULT_KEEP) -> Path | None:
+    """Create a consistent SQLite snapshot, including committed WAL data."""
     db_path = Path(settings.db_path)
     if not db_path.exists():
         logger.warning("بکاپ: فایل DB نیست {}", db_path)
         return None
+
     bdir = backup_dir()
     bdir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     dest = bdir / f"lms_auto_{stamp}.db"
-    shutil.copy2(db_path, dest)
-    logger.info("بکاپ خودکار ساخته شد: {}", dest)
-    _prune(bdir, keep=keep)
+    temp_dest = dest.with_suffix(".db.tmp")
+
+    try:
+        with sqlite3.connect(str(db_path), timeout=30) as source:
+            with sqlite3.connect(str(temp_dest), timeout=30) as target:
+                source.backup(target, pages=256, sleep=0.1)
+                result = target.execute("PRAGMA integrity_check").fetchone()
+                if not result or result[0] != "ok":
+                    raise sqlite3.DatabaseError(
+                        f"Backup integrity check failed: {result[0] if result else 'no result'}"
+                    )
+        os.replace(temp_dest, dest)
+    except Exception:
+        temp_dest.unlink(missing_ok=True)
+        raise
+
+    logger.info("بکاپ سازگار SQLite ساخته شد: {}", dest)
+    _prune(bdir, keep=max(1, keep))
     return dest
 
 
@@ -74,7 +92,6 @@ class BackupScheduler:
         self._stop.set()
 
     def _run(self) -> None:
-        # یک بکاپ سریع در استارت
         try:
             create_backup(keep=self.keep)
         except Exception as e:
