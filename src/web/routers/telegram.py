@@ -102,7 +102,6 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
         UserRepository(db).create_session(
             user_id, access_token, user_agent="Telegram Mini App", days=1
         )
-        request.app.state.session.set_active_user(user_id)
         return {
             "ok": True,
             "access_token": access_token,
@@ -231,7 +230,6 @@ async def authenticate_mini_app(request: Request, body: TelegramAuthBody) -> dic
         user_agent="Telegram Mini App",
         days=1,
     )
-    request.app.state.session.set_active_user(user_id)
 
     return {
         "ok": True,
