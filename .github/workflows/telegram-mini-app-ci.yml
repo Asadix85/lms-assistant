@@ -15,6 +15,8 @@ on:
       - "web/static/js/**"
       - "tests/test_telegram_*.py"
       - ".github/workflows/telegram-mini-app-ci.yml"
+      - "pyproject.toml"
+      - "uv.lock"
   pull_request:
     paths:
       - "src/web/telegram_auth.py"
@@ -28,6 +30,8 @@ on:
       - "web/static/js/**"
       - "tests/test_telegram_*.py"
       - ".github/workflows/telegram-mini-app-ci.yml"
+      - "pyproject.toml"
+      - "uv.lock"
 
 permissions:
   contents: read
