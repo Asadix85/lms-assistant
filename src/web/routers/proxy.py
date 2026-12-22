@@ -24,12 +24,22 @@ SAFE_STATIC_PREFIXES = (
 
 
 def _check_url(url: str) -> None:
-    """فقط http(s) و فقط میزبان‌های LMS دانشگاه."""
-    p = urlparse(url or "")
-    if p.scheme not in ("http", "https"):
+    """فقط HTTP(S) استاندارد روی میزبان‌های مجاز؛ بدون userinfo یا پورت دلخواه."""
+    try:
+        parsed = urlparse(url or "")
+        port = parsed.port
+    except ValueError as exc:
+        raise HTTPException(400, "ساختار لینک معتبر نیست") from exc
+
+    if parsed.scheme not in ("http", "https"):
         raise HTTPException(400, "پروتکل لینک مجاز نیست")
-    if (p.hostname or "").lower() not in ALLOWED_HOSTS:
+    if parsed.username is not None or parsed.password is not None:
+        raise HTTPException(400, "اطلاعات ورود داخل لینک مجاز نیست")
+    if (parsed.hostname or "").lower() not in ALLOWED_HOSTS:
         raise HTTPException(403, "این میزبان در فهرست مجاز نیست")
+    allowed_ports = (None, 80) if parsed.scheme == "http" else (None, 443)
+    if port not in allowed_ports:
+        raise HTTPException(400, "پورت این لینک مجاز نیست")
 
 
 PROXY_COOKIE_NAME = "uimate_telegram_proxy"
