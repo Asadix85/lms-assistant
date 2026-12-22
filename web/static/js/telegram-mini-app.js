@@ -180,9 +180,6 @@
   if (!tg?.initData) {
     setStatus("#auth-status", "برای استفاده، این صفحه را از داخل تلگرام باز کن.", "error");
   } else {
-    const startParam = tg.initDataUnsafe?.start_param || "";
-    const match = startParam.match(/^connect_([A-HJ-NP-Z2-9]{8})$/);
-    if (match) $("#code").value = match[1];
-    authenticate(match ? match[1] : "");
+    authenticate();
   }
 })();
